@@ -4,7 +4,7 @@ The game lives in the repo root (the same files that go to Spacefast). This fold
 a native Android app with [Capacitor](https://capacitorjs.com).
 
 **Install:** download `Ridge-Ride.apk` from the latest release:
-https://github.com/slickysmason/ridge-ride/releases/latest/download/Ridge-Ride.apk
+https://github.com/slickysmason/Ridge-Ride/releases/latest/download/Ridge-Ride.apk
 
 Every push to `main` builds a new APK (GitHub Actions, `.github/workflows/android.yml`). The build
 result and the end of its log are written to the `ci-status` branch.
