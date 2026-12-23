@@ -76,6 +76,12 @@ jobs:
             for f in index.html native-bridge.js render-pro.js world.js central-florida/index.json vendor/three.min.js; do
               unzip -l "$apk" | grep -q " assets/public/$f\$" && echo "ok  $f" || echo "MISSING $f"
             done
+            echo "== map data in www vs APK:"
+            for d in central-florida terrain; do
+              echo "$d: www=$(find "app/www/$d" -type f | wc -l) apk=$(unzip -l "$apk" | grep -c " assets/public/$d/")"
+            done
+            echo "== sample central-florida entries:"; unzip -l "$apk" | grep " assets/public/central-florida/" | head -5
+            echo "== sample www central-florida:"; ls app/www/central-florida | head -5
             echo "== bridge first in <head>:"; unzip -p "$apk" assets/public/index.html | sed -n 3,4p
             echo "== badging:"; "$aapt2" dump badging "$apk" | grep -E "^package|uses-permission|launchable|sdkVersion|application-label:"
             echo "== signature:"; "$(dirname "$aapt2")/apksigner" verify --print-certs "$apk" | head -3
