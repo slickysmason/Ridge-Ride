@@ -586,9 +586,12 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     const context = canvas.getContext('2d');
     const texture = new T.CanvasTexture(canvas);
     texture.colorSpace = T.SRGBColorSpace;
+    // The screen sits just proud of the case and always wins the depth test against it, so the
+    // case can't flash through it on phone and tablet GPUs.
     const screen = new T.Mesh(new T.PlaneGeometry(.036,.051),
-      new T.MeshBasicMaterial({ map:texture, toneMapped:false }));
-    screen.position.set(0,.004,.0102);
+      new T.MeshBasicMaterial({ map:texture, toneMapped:false, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-4 }));
+    screen.position.set(0,.004,.0108);
+    screen.renderOrder = 1;
     unit.add(body,screen);
     unit.rotation.x = -.86;
     // A big-screen computer, drawn larger than life so the speed is easy to read while riding.
@@ -597,9 +600,17 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     const bracket = new T.Mesh(new T.BoxGeometry(.017,.013,.109),mountMaterial);
     bracket.position.set(0,.012,-.03);
     parent.add(bracket,unit);
-    let lastText = '', lastUnit = '';
+    let lastText = '', lastUnit = '', shown = null, nextDraw = 0, lastCall = 0;
+    // Like a real bike computer: a smoothed reading that refreshes a few times a second, instead
+    // of redrawing whenever the last digit flips (which looked like the screen blinking).
     return (speed, speedUnit) => {
-      const text = speed.toFixed(1);
+      const now = performance.now();
+      const dt = Math.min(.5, Math.max(0, (now - lastCall) / 1000));
+      lastCall = now;
+      shown = shown === null || Math.abs(speed - shown) > 15 ? speed : shown + (speed - shown) * (1 - Math.exp(-dt * 3.5));
+      if (now < nextDraw && speedUnit === lastUnit) return;
+      nextDraw = now + 250;
+      const text = (speed < .05 ? 0 : Math.max(0, shown)).toFixed(1);
       if (text === lastText && speedUnit === lastUnit) return;
       lastText = text;
       lastUnit = speedUnit;
