@@ -140,6 +140,11 @@
   let lastFitBackup = -Infinity;
   let workout = null;
   let sessionBest = null;
+  // `connecting` is true during any trainer connection. Automatic ones (saved trainer at launch,
+  // retries after a dropout) run in the background and must never block starting or choosing a
+  // ride, so the ride controls check userConnecting() instead.
+  let backgroundConnect = false;
+  const userConnecting = () => connecting && !backgroundConnect;
   let trainerInfo = null, connecting = false, livePower = null, liveCadence = null, powerReceivedAt = 0, cadenceReceivedAt = 0;
   let liveCadenceSource=null, autoPaused=false, previousGradeLimitAt=0, lastRoadGrade=null;
   const pedaling=new TrainerPedaling(),gradeFilter=new TrainerGradeFilter();
@@ -430,7 +435,7 @@
   const freeRide = () => !courier && !heist && !outbreak && !selectedWorkout;
   const lapTime = () => ride.time - lapStartedAt;
   const sagDistance = () => reverseMap ? reverseSeminoleDistance(elCheapoSagDistance) : elCheapoSagDistance;
-  const canScrub = () => freeRide() && !earth && !trainerInfo && !connecting;
+  const canScrub = () => freeRide() && !earth && !trainerInfo && !userConnecting();
   const recordKey = () => (mapped ? (reverseMap ? 'seminole-reverse-' : 'seminole-') : '') + (trainerInfo ? 'trainer' : 'simulator');
   const ridePoint = (route = currentRoute()) => route.at(heist ? ride.distance % route.length : ride.distance);
   const finalStop = courierStops.at(-1).station;
@@ -1492,7 +1497,7 @@
     if(inGranite() && earthRiders)earthRiders.autoTurns=event.target.checked;
   });
   graniteUI.bind((graph,start,itinerary,pacer)=>{
-    if(connecting || !ensureWorld())return false;
+    if(userConnecting() || !ensureWorld())return false;
     if(courier || heist || outbreak)selectMode('ride');
     earth=new earthGraph.Ride(graph,start,itinerary);
     mountainPacer=pacer;
@@ -1522,7 +1527,7 @@
     reset(0,false,false);
   }
   earthRoutes.bindUploaded((graph,start,itinerary,rideNow)=>{
-    if(connecting || (rideNow && !ensureWorld()))return;
+    if(userConnecting() || (rideNow && !ensureWorld()))return;
     prepareEarthRide(graph,start,itinerary);
     if(el('uploaded-route-preview').open)el('uploaded-route-preview').close();
     if(el('route-library').open)el('route-library').close();
@@ -1530,7 +1535,7 @@
     if(rideNow)openRide();
   });
   earthUI.bind((graph,start,itinerary,rideNow=true)=>{
-    if(connecting || (rideNow && !ensureWorld()))return false;
+    if(userConnecting() || (rideNow && !ensureWorld()))return false;
     prepareEarthRide(graph,start,itinerary);
     el('earth-dialog').close();
     window.dispatchEvent(new Event('ridge-uploaded-route-selected'));
@@ -1741,7 +1746,7 @@
   }
 
   function syncPreviewControls() {
-    el('open-ride').disabled=connecting;
+    el('open-ride').disabled=userConnecting();
     const visible = canScrub();
     el('preview-label').hidden = el('fullscreen-position-label').hidden = !visible;
     for (const input of positionInputs) input.hidden = !visible;
@@ -2174,7 +2179,7 @@
       world?.sceneryReady?.(currentRoute(),ridePoint())===false;
   }
   function armRide() {
-    if (!world || connecting || ride.active || sag==='stopped') return;
+    if (!world || userConnecting() || ride.active || sag==='stopped') return;
     if(sceneryPreparing())return;
     if (ride.finished && finishSummary && !structuredRide) { startNextLap(); return; }
     if (ride.finished || (!heist && ride.distance>=currentRoute().length)) reset();
@@ -2295,7 +2300,7 @@
     el('saved-ride-strava').hidden=el('saved-ride-download').hidden;
   }
   function playPause() {
-    if (!world || connecting || sag==='stopped') return;
+    if (!world || userConnecting() || sag==='stopped') return;
     if (ride.active) { pauseRide(true); return; }
     if (rideArmed) { cancelStart(); return; }
     if(autoPaused){autoPaused=false;armRide();return;}
@@ -2334,7 +2339,7 @@
   });
   paintSavedRide(load('ridge-ride-last-session-v1'));
   function openRide(){
-    if (connecting || !ensureWorld()) return;
+    if (userConnecting() || !ensureWorld()) return;
     document.body.dataset.screen='ride';
     void syncScreenWakeLock();
     el('ride-screen').hidden=false;
@@ -2939,7 +2944,7 @@
     box.hidden=false;
   }
   function startNextLap(carrySpeed = false) {
-    if (!ride.finished || !finishSummary || structuredRide || connecting || document.hidden) return;
+    if (!ride.finished || !finishSummary || structuredRide || userConnecting() || document.hidden) return;
     if (trainerInfo && !hasFreshPower()) {
       el('finish-note').textContent = 'Start pedaling to wake the trainer, then continue.';
       return;
@@ -3275,13 +3280,14 @@
     clearTimeout(trainerRetry);
     trainerRetry=setTimeout(async()=>{
       trainerRetry=null;
-      if (reconnectTrainerDevice===device && !await connectTrainer(device,true)) retryTrainer();
+      if (reconnectTrainerDevice===device && !await connectTrainer(device,true,true)) retryTrainer();
     },delay);
   }
 
-  async function connectTrainer(device,preserve=false) {
+  async function connectTrainer(device,preserve=false,background=false) {
     if (connecting || (trainerInfo && trainer.device?.gatt.connected)) return false;
     connecting=true;
+    backgroundConnect=background && Boolean(device);
     syncPreviewControls();
     el('trainer').disabled=true;
     updatePauseConnection();
@@ -3297,7 +3303,7 @@
       rideDevices.remember('trainer',trainer.device);
       observeTrainerControl('connected','FTMS · '+(info.controlPoint || info.simulation ? 'Control Point available' : 'telemetry only'));
       updateTrainerControls();
-      if (!preserve) reset();
+      if (!preserve && !ride.active && !ride.time && !rideArmed) reset();
       el('trainer-status').textContent=info.name+' connected for telemetry.';
       if (trainerControlPreference?.grade && !document.hidden) await setTrainerControl(true,Boolean(trainerControlPreference.gears),false);
       if (preserve && pendingPause && !document.hidden) showPauseDialog();
@@ -3307,6 +3313,7 @@
       return false;
     } finally {
       connecting=false;
+      backgroundConnect=false;
       syncPreviewControls();
       el('trainer').disabled=false;
       paintTrainerDiagnostic();
@@ -3399,7 +3406,7 @@
       try { known=await rideDevices.retrieve(); }
       catch (error) { if (!automatic) el('trainer-status').textContent=error.message; }
       const device=rideDevices.forRole('trainer',automatic)[0] ?? reconnectTrainerDevice;
-      if (device && !trainer.device?.gatt.connected) await connectTrainer(device,Boolean(trainerInfo));
+      if (device && !trainer.device?.gatt.connected) await connectTrainer(device,Boolean(trainerInfo),automatic);
       else if (!automatic && !trainer.device?.gatt.connected && rideDevices.names('trainer').length) {
         el('trainer-status').textContent='Saved permission unavailable. Tap Connect trainer and select the KICKR again.';
       }
@@ -4320,7 +4327,7 @@
     return [...edges.slice(0,edges.length-stem),...Array.from({length:laps-1},()=>loop).flat()];
   }
   async function startRace(entry){
-    if(connecting || benchmarkPage)return false;
+    if(userConnecting() || benchmarkPage)return false;
     if(courier || heist || outbreak)selectMode('ride');
     bucketTraining.clear();
     selectedWorkout=null;

@@ -292,7 +292,7 @@ class RidgeGattServer {
       const event = new Event('gattserverdisconnected');
       this.device.dispatchEvent(event);
       this.device.ongattserverdisconnected?.call(this.device, event);
-    }, { timeout: 20000 });
+    }, { timeout: 12000 });
     this.connected = true;
     this.services = (await BleClient.getServices(this.device.id)).map(item => new RidgeService(this.device, item));
     return this;
