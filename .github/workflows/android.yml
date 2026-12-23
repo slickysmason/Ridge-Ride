@@ -21,39 +21,54 @@ jobs:
     env:
       RIDGE_BUILD: ${{ github.run_number }}
     steps:
-      - uses: actions/checkout@v4
+      - id: checkout
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - id: node
+        uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: app/package-lock.json
 
-      - uses: actions/setup-java@v4
+      - id: java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
           cache: gradle
 
-      - uses: android-actions/setup-android@v3
+      - id: sdk
+        uses: android-actions/setup-android@v3
 
-      - name: Install app tools
+      - id: npm
+        name: Install app tools
         working-directory: app
-        run: npm ci
+        shell: bash
+        run: |
+          set -o pipefail
+          { echo "== node $(node -v), npm $(npm -v), java:"; java -version 2>&1; echo "ANDROID_HOME=$ANDROID_HOME"; } | tee -a "$RUNNER_TEMP/build.log"
+          npm ci 2>&1 | tee -a "$RUNNER_TEMP/build.log"
 
-      - name: Package the game into the app
+      - id: sync
+        name: Package the game into the app
         working-directory: app
-        run: npm run sync
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run sync 2>&1 | tee -a "$RUNNER_TEMP/build.log"
 
-      - name: Build APK
+      - id: gradle
+        name: Build APK
         working-directory: app/android
         shell: bash
         run: |
           set -o pipefail
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
+          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee -a "$RUNNER_TEMP/build.log"
 
-      - name: Publish release
+      - id: release
+        name: Publish release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -82,6 +97,7 @@ jobs:
             echo "run: ${{ github.run_number }}"
             echo "commit: ${GITHUB_SHA}"
             echo "result: ${{ job.status }}"
+            echo "steps: ${{ toJSON(steps) }}" | tr -d '\n'; echo
             echo "time: $(date -u +%FT%TZ)"
           } > status.txt
           if [ -f "$RUNNER_TEMP/build.log" ]; then tail -n 250 "$RUNNER_TEMP/build.log" > build-tail.log; fi
