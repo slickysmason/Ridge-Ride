@@ -94,6 +94,10 @@ function installServerCalls() {
     }
     const bytes = await bodyBytes(source);
     if (bytes && !headers['content-type']) headers['content-type'] = 'application/octet-stream';
+    // The server only accepts changes (sign-in, sync, coach) that come from its own site, which
+    // browsers prove with the Origin header. Native requests don't send one, so say it here.
+    for (const key of Object.keys(headers)) if (key.toLowerCase() === 'origin') delete headers[key];
+    headers.Origin = SERVER;
 
     const signal = init.signal ?? request?.signal;
     if (signal?.aborted) throw new DOMException('The operation was aborted.', 'AbortError');
