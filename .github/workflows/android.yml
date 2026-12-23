@@ -38,9 +38,6 @@ jobs:
           java-version: 21
           cache: gradle
 
-      - id: sdk
-        uses: android-actions/setup-android@v3
-
       - id: npm
         name: Install app tools
         working-directory: app
