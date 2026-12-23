@@ -1,0 +1,45 @@
+.setup-controls .game-modes:has(#mode-outbreak) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.view[data-outbreak="true"] :is(#ride-readings,#hud,#bear-status,#draft-status,#open-dashboard,.telemetry) { display:none; }
+#outbreak-hud {
+  position:absolute; top:14px; left:14px; z-index:4; width:min(370px,64%);
+  padding:11px; border:1px solid #58706b; border-left:4px solid #9de1ba; border-radius:10px;
+  color:#f2f9f7; background:#132223f2; font-variant-numeric:tabular-nums;
+}
+#outbreak-hud[data-phase="warning"],#outbreak-hud[data-phase="pursuit"] { border-left-color:#ffad73; }
+#outbreak-hud[data-phase="recovery"] { border-left-color:#85e6b2; }
+.outbreak-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.outbreak-heading h2 { margin:0; font-size:clamp(.86rem,2.2vw,1.12rem); }
+#outbreak-countdown { font-size:1.05rem; color:#f7c594; font-weight:800; flex:none; }
+#outbreak-hud dl { display:grid; margin:8px 0 0; gap:6px 9px; }
+.outbreak-readings { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.outbreak-progress { grid-template-columns:.66fr .78fr 1.25fr 1.25fr; border-block:1px solid #425859; padding:7px 0; }
+#outbreak-hud dt { color:#bfd0ce; font-size:clamp(.61rem,1.55vw,.77rem); }
+#outbreak-hud dd { margin:2px 0 0; font-size:clamp(.77rem,2vw,1.15rem); font-weight:800; }
+#outbreak-target { color:#a9edc3; }
+.outbreak-inventory { display:flex; align-items:center; gap:7px; justify-content:space-between; margin-top:5px; font-size:.77rem; }
+#outbreak-use { min-height:34px; padding:3px 7px; }
+#outbreak-message { margin-top:6px; color:#ffdbb1; font-size:.78rem; font-weight:600; }
+#outbreak-distance { margin-top:4px; color:#bfd0ce; font-size:.7rem; }
+#outbreak-options { margin:4px 0 10px; }
+.outbreak-settings { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:8px 0; }
+.outbreak-settings input { width:100%; padding:6px; border-radius:7px; color:var(--text); background:#202c23; border:1px solid #516353; }
+#outbreak-fork { display:flex; gap:5px; margin-top:6px; }
+#outbreak-fork button { flex:1; min-height:40px; padding:4px; }
+#outbreak-fork small { display:block; font-size:.67rem; }
+#outbreak-fork button[aria-pressed="true"] { border-color:#9de1ba; }
+#outbreak-best { color:#bfd0ce; font-size:.82rem; }
+.view[data-outbreak="true"] #bear-mirror:not([hidden]) { display:block; }
+@media(max-width:700px) {
+  .outbreak-settings { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .view[data-outbreak="true"] #route-nav { display:none; }
+  #outbreak-hud { top:8px; left:8px; width:min(350px,calc(100% - 58px)); padding:7px; }
+  .view[data-outbreak="true"] #bear-mirror { width:112px; height:63px; left:8px; bottom:10px; }
+  .view[data-outbreak="true"]:has(#bear-mirror:not([hidden])) .ride-session-actions { bottom:80px; }
+}
+@media(max-height:450px) and (orientation:landscape) {
+  #outbreak-hud { top:7px; left:8px; width:min(330px,50%); padding:6px; }
+  .outbreak-progress { padding:4px 0; }
+  #outbreak-hud dl { margin-top:5px; }
+  .view[data-outbreak="true"] #bear-mirror { width:112px; height:63px; }
+  .view[data-outbreak="true"]:has(#bear-mirror:not([hidden])) .ride-session-actions { bottom:86px; }
+}

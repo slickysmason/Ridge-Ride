@@ -1,0 +1,71 @@
+#intervals-dialog{width:min(42rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);overflow:auto}
+#intervals-dialog [hidden]{display:none!important}
+.integration-section{padding-block:.9rem;border-top:1px solid #ffffff26}
+.integration-section h3{margin:0 0 .4rem}
+.integration-section p{margin:.5rem 0;line-height:1.45;overflow-wrap:anywhere}
+.integration-row{display:flex;flex-wrap:wrap;align-items:end;gap:.65rem;margin-block:.65rem}
+.integration-section label{display:block;margin-block:.35rem}
+.integration-section input:not([type=checkbox]){display:block;max-width:100%;margin-top:.3rem}
+.integration-section details{margin-top:.85rem}
+.integration-section summary{cursor:pointer}
+.integration-table{overflow-x:auto;max-height:19rem}
+.integration-table table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.integration-table :is(th,td){padding:.42rem .6rem;white-space:nowrap;text-align:left;border-bottom:1px solid #ffffff26}
+#account-dialog { width:min(100% - 26px,440px); }
+#account-dialog p { color:#b8ccbf; overflow-wrap:anywhere; }
+#account-status { min-height:1.4em; }
+#account-login,#account-password-form,#account-reset-form { display:grid; gap:8px; }
+#account-password-form input,#account-reset-form input { width:100%; min-height:42px; padding:7px 10px; border:1px solid #516353; border-radius:7px; background:#202c23; color:inherit; font:inherit; }
+#account-password-form button,#account-reset-form button { margin-top:6px; justify-self:start; }
+#account-dialog details { border-top:1px solid #3a4f42; margin-top:14px; padding-top:10px; }
+#account-dialog summary { cursor:pointer; font-weight:600; }
+#account-riders { margin:8px 0; padding-left:18px; overflow-wrap:anywhere; }
+.account-modes { display:flex; gap:6px; margin-bottom:4px; }
+.account-modes button { flex:1; min-height:38px; border:1px solid #516353; border-radius:7px; background:#202c23; color:#b8ccbf; font:inherit; }
+.account-modes button[aria-selected=true] { background:#36503d; color:#fff; border-color:#7fa287; }
+.account-signup-only[hidden] { display:none; }
+#account-login input:not([type=checkbox]) { width:100%; min-height:42px; padding:7px 10px; border:1px solid #516353; border-radius:7px; background:#202c23; color:inherit; font:inherit; }
+#account-password-hint { color:#b8ccbf; }
+.account-show-password { display:flex; align-items:center; gap:5px; }
+#account-login button,#account-reload { margin-top:10px; justify-self:start; }
+#account-conflicts { border-top:1px solid #3a4f42; margin-top:16px; padding-top:10px; }
+#account-conflict-list { max-height:140px; overflow:auto; overflow-wrap:anywhere; }
+.strava-export,.export-actions .strava-export { display:inline-flex; align-items:center; min-height:34px; padding:4px 9px; border:1px solid #809654; border-radius:7px; color:#d7ff75; font-size:.81rem; font-weight:750; text-decoration:none; white-space:nowrap; }
+.strava-export:hover { background:#2b3923; }
+.strava-export:focus-visible { outline:2px solid #d7ff75; outline-offset:3px; }
+.calendar-activity-head { flex-wrap:wrap; }
+#account-login .account-modes button { margin-top:0; }
+
+#riders-dialog { width:min(100% - 26px,620px); }
+#riders-dialog p,#riders-dialog small { color:#b8ccbf; }
+.riders-share { display:flex; align-items:center; gap:8px; font-weight:600; margin:6px 0 2px; }
+.riders-share input { width:20px; height:20px; }
+.riders-note { display:block; line-height:1.35; margin-bottom:12px; }
+.riders-people { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:8px; }
+.rider-card { display:flex; gap:10px; align-items:center; text-align:left; padding:10px; border:1px solid #3a4f42; border-radius:10px; background:#1d2820; color:inherit; font:inherit; cursor:pointer; }
+.rider-card[aria-pressed=true] { border-color:#ff8a1f; background:#2a2a1d; }
+.rider-text { display:grid; gap:2px; min-width:0; }
+.rider-text strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rider-text small { color:#b8ccbf; font-size:.78rem; }
+.rider-avatar { flex:none; display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:#ff8a1f; color:#1a0d02; font-weight:800; font-size:.8rem; }
+.rider-avatar.small { width:26px; height:26px; font-size:.65rem; }
+.riders-bests { display:grid; grid-template-columns:repeat(auto-fill,minmax(90px,1fr)); gap:6px; margin-top:12px; }
+.riders-bests h3 { grid-column:1/-1; margin:0; font-size:.95rem; }
+.rider-best { display:grid; padding:8px; border-radius:8px; background:#1d2820; text-align:center; }
+.rider-best strong { font-size:1.05rem; }
+#riders-feed-title { margin:16px 0 6px; }
+.riders-feed { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+.rider-ride { position:relative; padding:10px 12px; border:1px solid #3a4f42; border-radius:10px; background:#18221b; }
+.rider-ride-head { display:flex; align-items:center; gap:8px; }
+.rider-ride-head small { margin-left:auto; padding-right:58px; }
+.rider-ride-title { margin:6px 0; color:#fff !important; font-weight:600; }
+.rider-race { color:#ffb15c; font-weight:700; }
+.rider-ride-stats { display:grid; grid-template-columns:repeat(6,1fr); gap:4px; }
+.rider-ride-stats span { display:grid; }
+.rider-ride-stats small { font-size:.7rem; }
+.rider-ride-stats strong { font-size:.9rem; }
+.rider-kudos { position:absolute; top:8px; right:10px; min-width:48px; min-height:32px; border:1px solid #516353; border-radius:16px; background:#202c23; color:inherit; font:inherit; }
+.rider-kudos[aria-pressed=true] { background:#ff8a1f; color:#1a0d02; border-color:#ff8a1f; }
+.rider-kudos:disabled { opacity:.75; }
+.riders-empty { font-style:italic; }
+@media (max-width:560px){ .rider-ride-stats { grid-template-columns:repeat(3,1fr); } }

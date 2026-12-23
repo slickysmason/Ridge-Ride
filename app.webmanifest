@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Ridge Ride",
+  "short_name": "Ridge Ride",
+  "description": "Indoor cycling with 3D routes, timed sprints and arcade rides.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#142219",
+  "background_color": "#142219",
+  "icons": [
+    { "src": "ridge-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "ridge-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "ridge-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

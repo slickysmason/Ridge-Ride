@@ -1,0 +1,585 @@
+/* Mobile ride HUD.
+   Loaded last and scoped to #ride-screen .view[data-hud="mobile"], so desktop keeps its
+   existing layout untouched. Every measurement is expressed against --m-* variables and
+   safe-area insets, and the layout controller (hud-layout.js) sets --m-hud-top and
+   --m-session-top from the actual panel heights so nothing can overlap. */
+
+#ride-screen {
+  height: 100dvh;
+  max-height: 100dvh;
+}
+
+body[data-screen="ride"] {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* The secondary-metrics toggle belongs to the mobile HUD only. */
+#ride-screen #hud-more {
+  display: none;
+}
+
+#ride-screen .view[data-hud="mobile"] {
+  --m-gap: 6px;
+  --m-pad: 7px;
+  --m-left: max(7px, env(safe-area-inset-left));
+  --m-right: max(7px, env(safe-area-inset-right));
+  --m-top: max(6px, env(safe-area-inset-top));
+  --m-bottom: max(6px, env(safe-area-inset-bottom));
+  --m-left-w: clamp(132px, 26vw, 196px);
+  --m-map-w: clamp(126px, 27vw, 196px);
+  --m-bar-h: 38px;
+  --m-controls-y: calc(var(--m-bar-h) + var(--m-bottom) + 8px);
+  --m-radius: 9px;
+  --m-edge: #ffffff1f;
+  --m-panel: #0c1218c4;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#ride-screen .view[data-hud="mobile"][data-earth="true"]:not([data-uploaded="true"]):not([data-earth-route="true"]) {
+  --m-bar-h: 0px;
+}
+
+/* HUD scale: scales the overlay panels only, never the 3D scene. */
+#ride-screen .view[data-hud="mobile"] :is(.ride-readings-stack, .ride-session-actions, .route-nav, #earth-hud,
+  .hud, .road-controls, #elevation-bar, #open-dashboard, #fullscreen, #center-play) {
+  zoom: var(--hud-scale, 1);
+}
+
+/* ---------- Left column: compact power and ride metrics ---------- */
+#ride-screen .view[data-hud="mobile"] .ride-readings-stack {
+  inset: var(--m-top) auto auto var(--m-left);
+  width: var(--m-left-w);
+  max-height: calc(100% - var(--m-top) - var(--m-controls-y) - 96px);
+  gap: 4px;
+  overflow: hidden;
+}
+
+#ride-screen .view[data-hud="mobile"] .ride-strip {
+  padding: 6px 7px 3px;
+  border-radius: var(--m-radius);
+  background: var(--m-panel);
+  border-color: var(--m-edge);
+  max-height: 100%;
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+#ride-screen .view[data-hud="mobile"] .ride-strip::-webkit-scrollbar {
+  display: none;
+}
+
+#ride-screen .view[data-hud="mobile"] .ride-hero {
+  padding-bottom: 5px;
+}
+
+#ride-screen .view[data-hud="mobile"] .hero-value strong {
+  font-size: 1.75rem;
+}
+
+#ride-screen .view[data-hud="mobile"] .hero-ratio {
+  padding: 2px 5px 1px;
+}
+
+#ride-screen .view[data-hud="mobile"] .hero-ratio strong {
+  font-size: 1.1rem;
+}
+
+#ride-screen .view[data-hud="mobile"] .hero-zone {
+  margin-top: 3px;
+  font-size: .58rem;
+  gap: 4px;
+}
+
+#ride-screen .view[data-hud="mobile"] .ride-grid {
+  column-gap: 8px;
+}
+
+#ride-screen .view[data-hud="mobile"] .ride-grid div {
+  padding: 4px 0 3px;
+}
+
+#ride-screen .view[data-hud="mobile"] .ride-grid dd strong {
+  font-size: .95rem;
+}
+
+#ride-screen .view[data-hud="mobile"] .ride-grid div:nth-child(n+5) {
+  display: none;
+}
+
+#ride-screen .view[data-hud="mobile"][data-hud-more="1"] .ride-grid div {
+  display: block;
+}
+
+/* Secondary metrics toggle, created by hud-layout.js. */
+#ride-screen .view[data-hud="mobile"] #hud-more {
+  display: block;
+  width: 100%;
+  min-height: 26px;
+  margin: 2px 0 0;
+  padding: 0;
+  font-size: .64rem;
+  letter-spacing: .04em;
+  color: #cfe0d6;
+  background: #ffffff0d;
+  border: 0;
+  border-radius: 5px;
+}
+
+/* Paceline information sits directly under the metrics, in the same column. */
+#ride-screen .view[data-hud="mobile"] .ride-group-dock:has(.groups-hud:not([hidden])) {
+  max-height: 34%;
+  width: 100%;
+}
+
+#ride-screen .view[data-hud="mobile"] .ride-group-dock :is(.groups-hud, .groups-quick) {
+  font-size: .68rem;
+  border-radius: var(--m-radius);
+}
+
+#ride-screen .view[data-hud="mobile"] .groups-hud summary {
+  padding: .4rem .5rem;
+  font-size: .72rem;
+}
+
+#ride-screen .view[data-hud="mobile"] .groups-body {
+  max-height: 30vh;
+  padding: .3rem .5rem .45rem;
+}
+
+/* Watt Lock plus the compact Setup / Settings icons, directly under the column. */
+#ride-screen .view[data-hud="mobile"] .ride-session-actions {
+  top: var(--m-session-top, 45%);
+  bottom: auto;
+  left: var(--m-left);
+  right: auto;
+  width: var(--m-left-w);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 4px;
+  padding: 0;
+}
+
+#ride-screen .view[data-hud="mobile"] .watt-lock-controls {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+#ride-screen .view[data-hud="mobile"] .watt-lock-buttons {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 34px;
+  gap: 3px;
+  width: 100%;
+}
+
+#ride-screen .view[data-hud="mobile"] .watt-lock-buttons button,
+#ride-screen .view[data-hud="mobile"] #watt-lock {
+  min-height: 34px;
+  padding: 0 6px;
+  font-size: .68rem;
+}
+
+#ride-screen .view[data-hud="mobile"] .ride-session-actions > button {
+  flex: 1 1 0;
+  min-width: 44px;
+  min-height: 34px;
+  padding: 0;
+  font-size: 0;
+  border-radius: 8px;
+  background: var(--m-panel);
+  border-color: var(--m-edge);
+}
+
+#ride-screen .view[data-hud="mobile"] .ride-session-actions > button::before {
+  font-size: 15px;
+  line-height: 1;
+}
+
+#ride-screen .view[data-hud="mobile"] #return-setup::before { content: "⌂"; }
+#ride-screen .view[data-hud="mobile"] #open-ride-options::before { content: "⚙"; }
+#ride-screen .view[data-hud="mobile"] #ride-devices::before { content: "📡"; }
+
+/* ---------- Right column: navigation above the map, gears below ---------- */
+#ride-screen .view[data-hud="mobile"] .route-nav,
+#ride-screen .view[data-hud="mobile"] #route-nav:not([data-phone-open]),
+#ride-screen .view[data-hud="mobile"] #route-nav[data-phone-open] {
+  top: var(--m-top);
+  right: var(--m-right);
+  left: auto;
+  width: var(--m-map-w);
+  max-height: calc(100% - var(--m-top) - var(--m-controls-y) - 44px);
+  overflow: hidden;
+  gap: 3px;
+}
+
+#ride-screen .view[data-hud="mobile"] #phone-map {
+  display: none;
+}
+
+/* Turn-by-turn cue: docked at the top of the map column, above the mini-map. */
+#ride-screen .view[data-hud="mobile"] #route-nav > #route-cue {
+  position: static;
+  inset: auto;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--m-edge);
+  border-radius: var(--m-radius);
+  background: var(--m-panel);
+  font-size: .64rem;
+  line-height: 1.25;
+}
+
+#ride-screen .view[data-hud="mobile"] #nav-map {
+  padding: 0;
+  border-radius: var(--m-radius);
+  background: var(--m-panel);
+  border-color: var(--m-edge);
+}
+
+#ride-screen .view[data-hud="mobile"] #nav-map #ride-map,
+#ride-screen .view[data-hud="mobile"] #route-nav:not([data-phone-open]) #ride-map,
+#ride-screen .view[data-hud="mobile"] #route-nav[data-phone-open] #ride-map {
+  height: clamp(78px, 21vh, 132px);
+  margin: 0;
+  border-radius: var(--m-radius);
+}
+
+#ride-screen .view[data-hud="mobile"] .ride-map-heading {
+  min-height: 0;
+  padding: 3px 4px 10px;
+}
+
+#ride-screen .view[data-hud="mobile"] #ride-map-distance {
+  display: block;
+  font-size: .6rem;
+  letter-spacing: .04em;
+  text-transform: none;
+}
+
+#ride-screen .view[data-hud="mobile"] .map-view-button {
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  font-size: 0;
+  border-radius: 7px;
+}
+
+#ride-screen .view[data-hud="mobile"] .map-view-button::before {
+  content: "⤢";
+  font-size: 14px;
+}
+
+#ride-screen .view[data-hud="mobile"] .map-view-button[data-map-overview][aria-pressed="true"]::before {
+  content: "⊙";
+}
+
+#ride-screen .view[data-hud="mobile"] #nav-restore {
+  padding: 2px;
+}
+
+#ride-screen .view[data-hud="mobile"] .nav-minimize {
+  min-width: 30px;
+  min-height: 30px;
+}
+
+/* Earth / Granite HUD: turn-by-turn first, then the map, then the footer. */
+#ride-screen .view[data-hud="mobile"] #earth-hud {
+  top: var(--m-top);
+  right: var(--m-right);
+  left: auto;
+  width: var(--m-map-w);
+  gap: 4px;
+  padding: 6px;
+  font-size: .68rem;
+  border-radius: var(--m-radius);
+  max-height: calc(100% - var(--m-top) - var(--m-controls-y) - 44px);
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+#ride-screen .view[data-hud="mobile"] #earth-hud::-webkit-scrollbar {
+  display: none;
+}
+
+#ride-screen .view[data-hud="mobile"] #earth-guidance {
+  gap: 4px;
+  padding: 4px 5px;
+}
+
+#ride-screen .view[data-hud="mobile"] #earth-turn-arrow {
+  font-size: 1.1rem;
+}
+
+#ride-screen .view[data-hud="mobile"] #earth-turn-instruction {
+  font-size: .72rem;
+}
+
+#ride-screen .view[data-hud="mobile"] #earth-turn-street {
+  font-size: .64rem;
+}
+
+#ride-screen .view[data-hud="mobile"] #earth-street {
+  font-size: .74rem;
+}
+
+#ride-screen .view[data-hud="mobile"] .earth-mini-wrap {
+  margin: 0;
+  border-radius: var(--m-radius);
+}
+
+#ride-screen .view[data-hud="mobile"] #earth-mini {
+  height: clamp(78px, 21vh, 132px);
+  border-radius: var(--m-radius);
+}
+
+#ride-screen .view[data-hud="mobile"] .earth-mini-controls {
+  inset: 3px 3px auto;
+  gap: 3px;
+}
+
+#ride-screen .view[data-hud="mobile"] .earth-mini-controls button {
+  min-height: 30px;
+  padding: 0 4px;
+  font-size: .6rem;
+}
+
+#ride-screen .view[data-hud="mobile"] .earth-map-footer {
+  gap: 3px;
+}
+
+#ride-screen .view[data-hud="mobile"] .earth-map-footer :is(button, small) {
+  min-height: 30px;
+  font-size: .64rem;
+}
+
+#ride-screen .view[data-hud="mobile"] #earth-hud > a {
+  font-size: .54rem;
+  opacity: .8;
+}
+
+/* Virtual gears sit directly under the map. --m-hud-top is measured by hud-layout.js. */
+#ride-screen .view[data-hud="mobile"] .hud {
+  top: var(--m-hud-top, calc(var(--m-top) + 190px));
+  right: var(--m-right);
+  left: auto;
+  bottom: auto;
+  width: var(--m-map-w);
+  padding: 4px;
+  border-radius: var(--m-radius);
+  background: var(--m-panel);
+  border-color: var(--m-edge);
+  pointer-events: auto;
+}
+
+#ride-screen .view[data-hud="mobile"] .hud .telemetry-grid {
+  display: none;
+}
+
+#ride-screen .view[data-hud="mobile"] .hud :is(#draft-status, #cave-status, #bear-status, #trainer-control-cue) {
+  display: none;
+}
+
+#ride-screen .view[data-hud="mobile"] .shift-controls {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+  gap: 4px;
+}
+
+#ride-screen .view[data-hud="mobile"] .shift-controls button {
+  min-height: 38px;
+  min-width: 44px;
+  font-size: 1.05rem;
+}
+
+#ride-screen .view[data-hud="mobile"] #gear-display {
+  font-size: .7rem;
+}
+
+/* ---------- Elevation profile along the bottom ---------- */
+#ride-screen .view[data-hud="mobile"] #elevation-bar,
+#ride-screen .view[data-hud="mobile"]:is([data-dashboard="readings"], [data-uploaded="true"]) #elevation-bar {
+  left: var(--m-left);
+  right: var(--m-right);
+  bottom: var(--m-bottom);
+  height: var(--m-bar-h);
+  border-radius: 8px;
+}
+
+#ride-screen .view[data-hud="mobile"] .elev-grade {
+  min-width: 54px;
+  padding: 0 7px;
+  gap: 0;
+}
+
+#ride-screen .view[data-hud="mobile"] .elev-grade small {
+  font-size: .5rem;
+}
+
+#ride-screen .view[data-hud="mobile"] #fullscreen-grade,
+#ride-screen .view[data-hud="mobile"] .view #fullscreen-grade {
+  font-size: .95rem;
+}
+
+#ride-screen .view[data-hud="mobile"] .elev-meta {
+  top: 1px;
+  right: 6px;
+  font-size: .56rem;
+}
+
+/* ---------- Bottom controls ---------- */
+#ride-screen .view[data-hud="mobile"] .road-controls {
+  bottom: var(--m-controls-y);
+  right: var(--m-right);
+  left: auto;
+  gap: 4px;
+}
+
+#ride-screen .view[data-hud="mobile"] .road-controls button {
+  min-height: 40px;
+  min-width: 46px;
+  padding: 0 8px;
+  font-size: .68rem;
+  border-radius: 8px;
+  background: var(--m-panel);
+  border-color: var(--m-edge);
+}
+
+#ride-screen .view[data-hud="mobile"] .road-controls kbd {
+  display: none;
+}
+
+#ride-screen .view[data-hud="mobile"] #center-play {
+  left: auto;
+  right: calc(var(--m-right) + 120px);
+  top: auto;
+  bottom: var(--m-controls-y);
+  transform: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+#ride-screen .view[data-hud="mobile"] #center-play:active {
+  transform: scale(.94);
+}
+
+#ride-screen .view[data-hud="mobile"] .dashboard-settings,
+#ride-screen .view[data-hud="mobile"] #fullscreen {
+  top: auto;
+  bottom: var(--m-controls-y);
+  min-height: 40px;
+  border-radius: 8px;
+  background: var(--m-panel);
+  border-color: var(--m-edge);
+}
+
+#ride-screen .view[data-hud="mobile"] #open-dashboard {
+  left: var(--m-left);
+  right: auto;
+  width: 40px;
+  padding: 0;
+  font-size: 0;
+}
+
+#ride-screen .view[data-hud="mobile"] #open-dashboard::before {
+  content: "▤";
+  font-size: 15px;
+}
+
+#ride-screen .view[data-hud="mobile"] #fullscreen {
+  left: calc(var(--m-left) + 46px);
+  right: auto;
+  width: 40px;
+  min-width: 40px;
+  font-size: 15px;
+}
+
+#ride-screen .view[data-hud="mobile"] .scenery-credit {
+  display: none;
+}
+
+#ride-screen .view[data-hud="mobile"] .bear-mirror {
+  display: none !important;
+}
+
+/* ---------- Mode panels stay clear of the two columns ---------- */
+#ride-screen .view[data-hud="mobile"] :is(#sprint-hud, #route-cue, .courier-hud, .heist-hud) {
+  top: var(--m-top);
+  left: calc(var(--m-left) + var(--m-left-w) + 6px);
+  right: calc(var(--m-right) + var(--m-map-w) + 6px);
+  width: auto;
+  max-width: none;
+  padding: 5px 7px;
+  font-size: .68rem;
+  border-radius: var(--m-radius);
+}
+
+#ride-screen .view[data-hud="mobile"] :is(#sprint-hud, #route-cue, .courier-hud, .heist-hud) h2 {
+  font-size: .78rem;
+}
+
+#ride-screen .view[data-hud="mobile"] #structured-hud,
+#ride-screen .view[data-hud="mobile"] #summit-hud,
+#ride-screen .view[data-hud="mobile"] #granite-turns,
+#ride-screen .view[data-hud="mobile"] #outbreak-hud {
+  max-width: calc(100% - var(--m-left) - var(--m-left-w) - var(--m-right) - var(--m-map-w) - 12px);
+  max-height: 46%;
+  overflow: auto;
+  font-size: .68rem;
+  border-radius: var(--m-radius);
+  scrollbar-width: thin;
+}
+
+#ride-screen .view[data-hud="mobile"] #summit-hud,
+#ride-screen .view[data-hud="mobile"] #outbreak-hud {
+  top: var(--m-top);
+  left: calc(var(--m-left) + var(--m-left-w) + 6px);
+  right: calc(var(--m-right) + var(--m-map-w) + 6px);
+  width: auto;
+}
+
+/* Workout data sits low in the free centre column so the horizon stays visible. */
+#ride-screen .view[data-hud="mobile"] #structured-hud {
+  top: auto;
+  bottom: calc(var(--m-controls-y) + 46px);
+  left: calc(var(--m-left) + var(--m-left-w) + 6px);
+  right: calc(var(--m-right) + var(--m-map-w) + 6px);
+  width: auto;
+  max-height: 52%;
+}
+
+#ride-screen .view[data-hud="mobile"] #granite-turns {
+  top: var(--m-top);
+  left: calc(var(--m-left) + var(--m-left-w) + 6px);
+  right: calc(var(--m-right) + var(--m-map-w) + 6px);
+  width: auto;
+}
+
+/* The effort bar and toasts keep their own place; they are transient. */
+#ride-screen .view[data-hud="mobile"] :is(#auto-pause-cue, #lap-toast, #groups-pull-alert) {
+  font-size: .68rem;
+}
+
+/* Landscape phones have very little height: trim the map and bar further. */
+@media (orientation: landscape) and (max-height: 420px) {
+  #ride-screen .view[data-hud="mobile"] {
+    --m-bar-h: 34px;
+    --m-left-w: clamp(124px, 25vw, 178px);
+    --m-map-w: clamp(120px, 26vw, 178px);
+  }
+
+  #ride-screen .view[data-hud="mobile"] #nav-map #ride-map,
+  #ride-screen .view[data-hud="mobile"] #route-nav:not([data-phone-open]) #ride-map,
+  #ride-screen .view[data-hud="mobile"] #route-nav[data-phone-open] #ride-map,
+  #ride-screen .view[data-hud="mobile"] #earth-mini {
+    height: clamp(64px, 18vh, 104px);
+  }
+}

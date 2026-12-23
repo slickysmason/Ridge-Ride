@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "sha256_cert_fingerprints": [
+        "54:8D:78:20:01:1C:D8:71:59:54:86:9E:08:D3:B3:7A:83:C6:9F:BA:9D:0B:58:B5:F6:BE:F5:67:95:FC:E7:EF"
+      ],
+      "package_name": "app.ridgeride.freshterrace",
+      "namespace": "android_app"
+    }
+  }
+]

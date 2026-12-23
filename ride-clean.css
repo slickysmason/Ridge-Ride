@@ -1,0 +1,175 @@
+/* ==================== Clean ride layout (Biketerra-style) ====================
+   Small see-through panels so the road and riders fill the screen: a compact stats box with
+   averages top left (the group panel under it), the map top right, a thin elevation strip. */
+.view[data-look="clean"] {
+  --clean-glass:#0d141bb8;
+  --clean-edge:#ffffff1c;
+  --clean-w:clamp(230px,19cqw,290px);
+  --clean-map-w:clamp(230px,20cqw,300px);
+  --clean-gap:10px;
+}
+.view[data-look="clean"] #ride-readings { display:none !important; }
+.clean-stats, .clean-riders { display:none; }
+
+/* ---------- Stats box ---------- */
+.view[data-look="clean"] .clean-stats {
+  position:relative; flex:none; width:100%;
+  display:grid; gap:1px; padding:10px 12px 9px; border:1px solid var(--clean-edge); border-radius:12px;
+  background:var(--clean-glass); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  color:#f3f6f8; font-variant-numeric:tabular-nums; pointer-events:none;
+}
+.clean-row { display:flex; align-items:baseline; justify-content:space-between; gap:8px; line-height:1.15; }
+.clean-now strong { font-size:1.28rem; font-weight:700; letter-spacing:.01em; }
+.clean-now small { margin-left:4px; color:#b8c4cf; font-size:.74rem; }
+.clean-side { color:#c9d3dc; font-size:.8rem; white-space:nowrap; }
+.clean-row.clean-power .clean-now strong { font-size:2.15rem; line-height:1; }
+.clean-row.clean-power { margin-bottom:3px; }
+.clean-zone { display:grid; grid-template-columns:1fr auto; gap:3px 8px; margin-top:6px; font-size:.74rem; font-weight:700; color:#dfe6ec; }
+.clean-zone-bar { grid-column:1 / -1; height:6px; border-radius:3px; background:#ffffff26; overflow:hidden; }
+.clean-zone-bar b { display:block; height:100%; width:0; border-radius:3px; background:#3f9bff; transition:width .4s, background .4s; }
+
+/* ---------- Elevation strip ---------- */
+.view[data-look="clean"] #elevation-bar {
+  left:var(--clean-gap); right:var(--clean-gap);
+  bottom:var(--clean-gap); height:clamp(48px,8vh,66px); border-radius:10px; background:#0d141b80;
+}
+.view[data-look="clean"] .elev-grade { min-width:64px; padding:0 10px; }
+.view[data-look="clean"] #fullscreen-grade { font-size:1.25rem; }
+.view[data-look="clean"] .elev-meta { font-size:.64rem; }
+
+/* ---------- Map: top right, as before; nearby riders list is not shown ---------- */
+#ride-screen .view[data-look="clean"] #earth-hud .earth-location { display:none !important; }
+
+.clean-riders { display:none !important; }
+
+/* ---------- Top-left column ---------- */
+.view[data-look="clean"] .ride-readings-stack { width:var(--clean-w) !important; top:var(--clean-gap) !important; left:var(--clean-gap) !important; }
+
+/* ---------- Phones and short screens ---------- */
+@media (max-height:520px), (max-width:760px) {
+  .view[data-look="clean"] { --clean-w:clamp(160px,24vw,200px); --clean-map-w:clamp(150px,22vw,200px); --clean-gap:6px; }
+  .view[data-look="clean"] .clean-stats { padding:6px 8px; }
+  .clean-now strong { font-size:.98rem; }
+  .clean-row.clean-power .clean-now strong { font-size:1.5rem; }
+  .clean-now small, .clean-side { font-size:.64rem; }
+  .clean-row.clean-time, .clean-row.clean-ascent { display:none; }
+  .clean-zone { font-size:.62rem; margin-top:3px; }
+  .view[data-look="clean"] #elevation-bar { height:40px; }
+  .view[data-look="clean"] #fullscreen-grade { font-size:.98rem; }
+  .view[data-look="clean"] .elev-grade { min-width:46px; padding:0 6px; }
+  .view[data-look="clean"] .clean-riders { font-size:.68rem; }
+  .clean-riders li { grid-template-columns:44px minmax(0,1fr) 26px; gap:5px; padding:1px 3px; }
+}
+
+/* Phone HUD: the box replaces the phone's power panel in the same top-left column. */
+#ride-screen .view[data-hud="mobile"][data-look="clean"] .ride-readings-stack { top:6px !important; left:6px !important; max-height:calc(100% - 60px); }
+#ride-screen .view[data-hud="mobile"][data-look="clean"] #elevation-bar { left:6px !important; right:6px !important; bottom:6px !important; height:40px !important; width:auto !important; }
+/* Ridge Ride riders are all bots for now: no nearby-riders list, and the clean box already
+   shows the readings, so the phone's "More metrics" button isn't needed. */
+#ride-screen .view[data-look="clean"] #earth-riders,
+#ride-screen .view[data-look="clean"] #hud-more { display:none !important; }
+
+/* Space Coast launch countdown. */
+.launch-toast { position:absolute; z-index:12; top:30%; left:50%; transform:translateX(-50%); padding:8px 16px; border:1px solid #ffb27a88;
+  border-radius:999px; background:#0b1428e0; color:#fff; font-weight:800; font-size:.95rem; white-space:nowrap; pointer-events:none; }
+.launch-toast[hidden] { display:none; }
+@media (max-height:520px) { .launch-toast { top:64px; font-size:.78rem; padding:5px 12px; } }
+.launch-cam { position:absolute; z-index:11; top:140px; left:50%; transform:translateX(-50%); width:min(36vw,360px); aspect-ratio:16/9;
+  border:2px solid #ffb27a; border-radius:12px; box-shadow:0 10px 30px #0008; pointer-events:none; overflow:hidden; }
+.launch-cam[hidden] { display:none; }
+.launch-cam-live { position:absolute; top:6px; left:8px; padding:2px 7px; border-radius:6px; background:#d8262bdd; color:#fff; font-size:.7rem; font-weight:800; }
+.launch-cam-label { position:absolute; left:0; right:0; bottom:0; padding:4px 8px; background:linear-gradient(transparent,#000a); color:#fff; font-size:.72rem; font-weight:700; }
+@media (max-height:520px) { .launch-cam { top:100px; width:min(34vw,240px); } }
+/* W/kg sits beside the power, as big as the watts. */
+.clean-row.clean-power .clean-side { color:#fff; font-size:1.55rem; font-weight:800; }
+@media (max-height:520px), (max-width:760px) { .clean-row.clean-power .clean-side { font-size:1.1rem; } }
+/* Heart rate right under power, in red, as easy to read as the watts. */
+.clean-row.clean-heart .clean-now strong { color:#ff6b6b; font-size:1.6rem; }
+@media (max-height:520px), (max-width:760px) { .clean-row.clean-heart .clean-now strong { font-size:1.2rem; } }
+
+/* ==================== Zwift-style layout (Option B) ==================== */
+.zw-centre, .zw-group { display:none; }
+.view[data-look="clean"] .zw-centre {
+  position:absolute; z-index:12; top:var(--clean-gap); left:50%; translate:-50% 0;
+  width:clamp(300px,38cqw,520px); display:flex; flex-direction:column; gap:8px; pointer-events:none;
+}
+.view[data-look="clean"] .zw-centre .effort-bar { position:static; translate:none; width:auto; }
+/* Ride panel and compact layouts have no speed strip, but the draft power bar (and a workout's
+   target box) still sit top centre. */
+.view:not([data-look="clean"]) .zw-centre:has(> :is(.effort-bar,.wo-target):not([hidden])) {
+  display:flex; flex-direction:column; gap:8px; position:absolute; z-index:12; top:.6rem; left:50%; translate:-50% 0;
+  width:min(26rem,34%); min-width:250px; pointer-events:none;
+}
+.view:not([data-look="clean"]) .zw-centre #zw-strip { display:none; }
+.view:not([data-look="clean"]) .zw-centre .effort-bar { position:static; translate:none; width:auto; }
+.zw-strip { padding:8px 16px 9px; border:1px solid var(--clean-edge); border-radius:12px; background:var(--clean-glass);
+  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); color:#fff; font-variant-numeric:tabular-nums; }
+.zw-strip-row { display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+.zw-strip strong { font-size:1.55rem; font-weight:800; }
+.zw-strip small { color:#b8c4cf; font-size:.72rem; font-weight:700; }
+.zw-strip .zw-speed strong { font-size:2.5rem; font-weight:900; line-height:1; }
+.zw-progress { margin-top:6px; height:6px; border-radius:3px; background:#ffffff26; overflow:hidden; }
+.zw-progress[hidden] { display:none; }
+.zw-progress b { display:block; height:100%; width:0; background:#38bdf8; border-radius:3px; transition:width .5s; }
+.zw-strip-foot { display:flex; justify-content:space-between; gap:10px; margin-top:4px; color:#b8c4cf; font-size:.74rem; }
+.zw-strip-foot span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* Power tile, top left. */
+.view[data-look="clean"] .clean-stats.zw-tile { display:block; padding:0; overflow:hidden; }
+.zw-power { display:flex; align-items:baseline; gap:6px; padding:8px 14px 4px; }
+.zw-power strong { font-size:3.4rem; font-weight:900; line-height:1; }
+.zw-power small { font-size:1.05rem; color:#b8c4cf; }
+.zw-zones { position:relative; display:flex; height:6px; }
+.zw-zones i { flex:1; }
+.zw-zones i:nth-child(1){background:#8a8f96}.zw-zones i:nth-child(2){background:#3b82f6}.zw-zones i:nth-child(3){background:#22c55e}
+.zw-zones i:nth-child(4){background:#facc15}.zw-zones i:nth-child(5){background:#f97316}.zw-zones i:nth-child(6){background:#ef4444}
+.zw-zone-mark { position:absolute; top:-3px; bottom:-3px; width:4px; margin-left:-2px; background:#fff; border-radius:2px; box-shadow:0 0 4px #000; transition:left .3s; }
+.zw-zone-mark[hidden] { display:none; }
+.zw-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; padding:8px 14px 9px; }
+.zw-grid strong { display:block; font-size:1.45rem; font-weight:800; line-height:1.1; }
+.zw-grid small { color:#b8c4cf; font-size:.64rem; font-weight:700; letter-spacing:.04em; }
+.zw-grid .zw-heart { color:#ff6b6b; }
+.zw-gear { padding:6px 14px; background:#ffffff12; font-size:.82rem; font-weight:800; letter-spacing:.04em; }
+.zw-gear:empty { display:none; }
+
+/* Group list under the map, right column. */
+.view[data-look="clean"] .zw-group { display:flex; flex-direction:column; gap:3px; margin-top:8px; padding:8px;
+  border:1px solid var(--clean-edge); border-radius:12px; background:var(--clean-glass); color:#fff; font-variant-numeric:tabular-nums; }
+.view[data-look="clean"] .zw-group[hidden] { display:none; }
+.zw-group-head { display:flex; justify-content:space-between; padding:0 4px 3px; color:#b8c4cf; font-size:.66rem; font-weight:800; letter-spacing:.07em; }
+.zw-group-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:3px; }
+.zw-group-list li { display:grid; grid-template-columns:18px minmax(0,1fr) auto 46px; align-items:center; gap:6px; padding:4px 8px; border-radius:6px; background:#ffffff0f; font-size:.8rem; }
+.zw-group-list li.you { background:#2f6fd6; }
+.zw-group-list span, .zw-group-list small { color:#b8c4cf; font-size:.7rem; }
+.zw-group-list li.you span, .zw-group-list li.you small { color:#dbe8ff; }
+.zw-group-list b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.zw-group-list em { font-style:normal; font-size:.74rem; }
+.zw-group-list small { text-align:right; }
+.zw-group-pull { padding:4px 4px 0; font-size:.8rem; font-weight:800; }
+.zw-group-bar { margin:3px 4px 2px; height:6px; border-radius:3px; background:#ffffff26; overflow:hidden; }
+.zw-group-bar b { display:block; height:100%; width:0; background:#baf16b; transition:width .2s linear; }
+.zw-group-bar[data-state=wait] b { background:#38bdf8; }
+
+@media (max-height:520px), (max-width:760px) {
+  .view[data-look="clean"] .zw-centre { width:clamp(220px,33cqw,330px); gap:4px; }
+  .zw-strip { padding:4px 10px 5px; }
+  .zw-strip strong { font-size:1rem; }
+  .zw-strip .zw-speed strong { font-size:1.6rem; }
+  .zw-strip-foot { display:none; }
+  .zw-progress { margin-top:3px; height:4px; }
+  .zw-power { padding:4px 10px 2px; }
+  .zw-power strong { font-size:2.1rem; }
+  .zw-grid { gap:2px 8px; padding:4px 10px 5px; }
+  .zw-grid strong { font-size:1rem; }
+  .zw-grid small { font-size:.56rem; }
+  .zw-gear { padding:3px 10px; font-size:.66rem; }
+  .view[data-look="clean"] .zw-group { margin-top:4px; padding:4px; }
+  .zw-group-list li { padding:2px 5px; font-size:.66rem; grid-template-columns:12px minmax(0,1fr) auto 38px; }
+  .zw-group-list li:nth-child(n+6) { display:none; }
+  .zw-group-head { font-size:.56rem; }
+  .zw-group-pull { font-size:.68rem; }
+}
+/* Phones: no room for the list under the map; the group pill top left keeps the pull timer. */
+#ride-screen .view[data-hud="mobile"][data-look="clean"] .zw-group { display:none !important; }
+/* No picture-in-picture launch camera any more. */
+.launch-cam { display:none !important; }

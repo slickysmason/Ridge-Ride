@@ -1,0 +1,129 @@
+/* Tablet and touch pass.
+   Everything here only applies to coarse pointers (fingers), so mouse and keyboard layouts are
+   untouched. Ride controls get finger-sized targets: the old 30-36 px buttons are below the
+   44-48 px that both iOS and Android recommend, and they sit right at the screen edges. */
+
+@media (pointer: coarse) {
+  .ride-session-actions {
+    gap: 10px;
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .ride-session-actions button,
+  #open-dashboard,
+  #brake,
+  #bell,
+  #fullscreen,
+  #center-play,
+  #zwift-play button,
+  .summary-actions button,
+  .finish-actions button {
+    min-height: 48px;
+    min-width: 48px;
+    padding: 0 14px;
+    font-size: .92rem;
+    touch-action: manipulation;
+  }
+
+  #shift-up,
+  #shift-down {
+    width: 48px;
+    height: 48px;
+    font-size: 1.1rem;
+  }
+
+  #brake,
+  #bell {
+    min-width: 64px;
+  }
+
+  #center-play {
+    min-width: 64px;
+    min-height: 64px;
+  }
+
+  /* Keep range inputs draggable without the page scrolling under the finger. */
+  input[type="range"] {
+    touch-action: pan-y;
+  }
+
+  /* Saved rides and the route library are the main way in on a tablet: give the rows and
+     their buttons full finger height. */
+  #home-my-routes .my-route {
+    min-height: 56px;
+  }
+
+  .route-library-list li {
+    padding: 14px 4px;
+  }
+
+  .route-library-list li > div:last-child button {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: .86rem;
+    touch-action: manipulation;
+  }
+
+  #uploaded-route-preview button {
+    min-height: 48px;
+    font-size: .95rem;
+  }
+
+  /* ---- Ride maps ------------------------------------------------------------------
+     Every ride now paints its map with the same renderer as an uploaded GPX. On a phone or
+     tablet the map is the main way to read the route, so give it more height and finger-sized
+     controls instead of the 22-27 px mouse targets. */
+  /* earth.css loads after this file, so these carry an extra element to win on weight. */
+  body #earth-hud {
+    width: min(52%, var(--map-w));
+  }
+
+  body #earth-mini {
+    height: min(calc(var(--map-w) * .74), 30dvh);
+  }
+
+  .earth-mini-wrap .earth-mini-controls {
+    inset: 6px 6px auto;
+    gap: 6px;
+  }
+
+  #earth-hud :is(.map-view-button, #earth-uturn, #granite-map-open) {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: .78rem;
+    touch-action: manipulation;
+  }
+
+  .ride-map-heading button,
+  .view[data-dashboard="readings"] .ride-map-heading button,
+  #ride-map-mode,
+  #phone-map,
+  .nav-minimize {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 12px;
+    font-size: .8rem;
+    touch-action: manipulation;
+  }
+
+  .route-nav #ride-map {
+    height: clamp(96px, 24vh, 168px);
+    opacity: .9;
+  }
+
+  #route-nav:not([data-phone-open]) #ride-map {
+    height: clamp(64px, 17vh, 104px);
+  }
+
+  #route-nav[data-phone-open] #ride-map {
+    height: clamp(104px, 30vh, 190px);
+  }
+
+  /* The readings dashboard sizes the map inline with its own weight; match it. */
+  .view[data-dashboard="readings"] #nav-map #ride-map,
+  .view[data-dashboard="readings"] #route-nav:not([data-phone-open]) #ride-map,
+  .view[data-dashboard="readings"] #route-nav[data-phone-open] #ride-map {
+    height: clamp(110px, 22vh, 180px);
+  }
+}

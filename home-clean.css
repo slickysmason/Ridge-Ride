@@ -1,0 +1,169 @@
+/* ================= Home screen: clean pass =================
+   Three plain questions (what, with whom, where), one category of ride types at a time,
+   and the detailed group settings folded behind a one-line summary. */
+
+body[data-screen="setup"] .home-step[hidden] { display: none; }
+
+/* ---- 1. Map cards ---- */
+.map-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.map-card {
+  display: grid; grid-template-rows: auto 1fr; padding: 0; overflow: hidden; text-align: left;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink);
+  transition: transform .15s, border-color .15s, box-shadow .15s;
+}
+.map-card img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.map-card-body { display: grid; gap: 4px; padding: 10px 12px 12px; }
+.map-card-body strong { font-size: 1rem; }
+.map-card-body span { color: var(--muted); font-size: .78rem; line-height: 1.3; }
+.map-card:hover { transform: translateY(-2px); border-color: #ffffff33; }
+.map-card[aria-checked="true"] { border-color: var(--lime); box-shadow: 0 0 0 2px var(--lime); background: #1b2a17; }
+.map-card:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+
+/* ---- 2. Ride type tiles ---- */
+.ride-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.ride-tile {
+  display: grid; gap: 3px; align-content: start; min-height: 74px; padding: 11px 13px; text-align: left;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink);
+  transition: border-color .15s, background .15s;
+}
+.ride-tile[hidden] { display: none; }
+.ride-tile:hover { border-color: #ffffff33; }
+.ride-tile[aria-checked="true"] { border-color: var(--lime); background: #1b2a17; box-shadow: inset 3px 0 0 var(--lime); }
+.ride-tile .mode-desc { grid-column: auto; -webkit-line-clamp: 3; }
+.ride-tile:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+/* Games only exist on the Granite Pass map; they get their own labelled row. */
+.ride-tiles-label { grid-column: 1 / -1; margin: 6px 0 -2px; color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.ride-tiles-label[hidden] { display: none; }
+
+/* The tiles above replace these; they stay in the page because the app still drives them. */
+.legacy-modes, .legacy-routes { display: none !important; }
+/* Who you ride with is picked with the ride-type tiles, so the old menu is hidden everywhere,
+   including inside the Granite and Earth map screens. */
+.pace-picker-head > label[for="pace-mode"], #pace-mode { display: none !important; }
+.pace-picker-head:first-child:not(:has(> :not([hidden]):not(label[for="pace-mode"]):not(#pace-mode))) { display: none; }
+.home-options-empty { margin: 0; color: var(--muted); font-size: .88rem; }
+#pace-home-host[hidden] { display: none; }
+
+/* ---- Who are you riding with? ---- */
+#home-company-step .pace-picker { margin: 0; }
+#home-company-step .pace-picker-head + .pace-picker-head { margin-top: 10px; }
+#home-company-step .pace-picker-head label { min-width: 6.5rem; color: var(--muted); font-size: .85rem; font-weight: 700; }
+#home-company-step .pace-mode-help { margin: 8px 0 0; color: var(--muted); }
+#home-company-step #pacer-warmup-options select { flex: 0 1 11rem; }
+#home-company-step #pacer-warmup-options input { width: 5rem; }
+
+#home-company-step .group-setup {
+  margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; background: #0f1714;
+}
+#home-company-step .group-setup > summary {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; padding: 12px 14px;
+  font-weight: 700; color: var(--ink); cursor: pointer; list-style: none;
+}
+#home-company-step .group-setup > summary::-webkit-details-marker { display: none; }
+#home-company-step .group-setup > summary::after {
+  content: "Edit"; margin-left: auto; color: var(--lime); font-size: .82rem; font-weight: 700;
+}
+#home-company-step .group-setup[open] > summary::after { content: "Done"; }
+.group-setup-summary { color: var(--muted); font-size: .82rem; font-weight: 600; }
+#home-company-step .group-setup[open] > :not(summary) { margin-inline: 14px; }
+#home-company-step .group-setup[open] { padding-bottom: 12px; }
+#home-company-step .group-setup details > summary { color: var(--muted); font-size: .85rem; }
+
+/* ---- Where are you riding? ---- */
+body[data-screen="setup"] :is(#seminole-direction-control, #seminole-start-control) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 12px;
+}
+body[data-screen="setup"] :is(#seminole-direction-control, #seminole-start-control)[hidden] { display: none; }
+body[data-screen="setup"] :is(#seminole-direction-control, #seminole-start-control) > label:first-child {
+  min-width: 6.5rem; color: var(--muted); font-size: .85rem; font-weight: 700;
+}
+body[data-screen="setup"] :is(#seminole-direction, #seminole-start) { flex: 1 1 14rem; min-width: 0; min-height: 40px; }
+body[data-screen="setup"] #seminole-start-note { padding-left: calc(6.5rem + 10px); }
+
+/* The developer benchmark link doesn't need to compete with the Ride button. */
+body[data-screen="setup"] .benchmark-link { opacity: .55; font-size: .72rem; }
+
+/* ---- Small landscape tablets / phones ---- */
+@media (orientation: landscape) and (max-height: 540px) {
+  .map-cards { gap: 6px; }
+  .map-card img { aspect-ratio: 21 / 9; }
+  .map-card-body { padding: 5px 7px 7px; }
+  .map-card-body strong { font-size: .8rem; }
+  .map-card-body span { display: none; }
+  .ride-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .ride-tile { min-height: 44px; padding: 6px 8px; border-radius: 8px; }
+  .ride-tile .mode-title { font-size: .78rem; }
+  .ride-tile .mode-desc { display: none; }
+  .ride-tiles-label { margin: 2px 0 -2px; font-size: .62rem; }
+  #home-company-step .pace-picker-head label,
+  body[data-screen="setup"] :is(#seminole-direction-control, #seminole-start-control) > label:first-child { min-width: 0; font-size: .78rem; }
+  #home-company-step .pace-mode-help, body[data-screen="setup"] #seminole-start-note { padding-left: 0; font-size: .72rem; }
+  #home-company-step .group-setup > summary { padding: 8px 10px; font-size: .85rem; }
+  .group-setup-summary { font-size: .72rem; }
+}
+@media (max-width: 640px) {
+  .map-cards { grid-template-columns: 1fr; }
+  .map-card { grid-template-columns: 110px 1fr; grid-template-rows: auto; }
+  .map-card img { height: 100%; aspect-ratio: auto; }
+}
+@media (max-width: 560px) {
+  #home-company-step .pace-picker-head label { min-width: 0; }
+  #home-company-step .pace-mode-help, body[data-screen="setup"] #seminole-start-note { padding-left: 0; }
+}
+
+/* ================= Quick ride options (aside) =================
+   The three settings people actually change between rides, next to the Ride button.
+   They mirror #quality / #lighting / #units, so the real settings model stays the source of truth. */
+body[data-screen="setup"] .quick-options {
+  display: grid; gap: 8px; margin: 0; padding: 12px 14px 14px;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--card);
+}
+.quick-options-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.quick-options-head h2 {
+  margin: 0; color: var(--muted); font-size: .7rem; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase;
+}
+#quick-options-all {
+  min-height: 0; padding: 0; border: 0; background: transparent; color: var(--lime);
+  font-size: .76rem; font-weight: 700; cursor: pointer;
+}
+#quick-options-all:hover { text-decoration: underline; }
+body[data-screen="setup"] .quick-options label {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  color: var(--muted); font-size: .82rem; font-weight: 600;
+}
+body[data-screen="setup"] .quick-options select {
+  flex: 0 1 9rem; min-width: 0; min-height: 34px; padding: 0 8px;
+  border: 1px solid #3d5148; border-radius: 8px; background-color: #0f1814; color: var(--ink);
+  font: inherit; font-size: .82rem;
+}
+body[data-screen="setup"] .quick-options select:focus-visible { outline: 2px solid #cfff5966; outline-offset: 1px; }
+
+/* ---- Step 3: give the company row a label so the step reads as finished ---- */
+#home-company-step .pace-picker { display: grid; gap: 6px; }
+#home-company-step .pace-picker-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+#home-company-step .pace-picker-head + .pace-picker-head { margin-top: 0; }
+#home-company-step .pace-picker-head:first-child::before {
+  content: "Ride company"; flex: 0 0 6.5rem; color: var(--muted); font-size: .85rem; font-weight: 700;
+}
+#home-company-step #group-paceline-options { min-height: 36px; padding: 0 12px; border-radius: 9px; }
+#home-company-step .pace-mode-help { margin: 0; padding-left: calc(6.5rem + 10px); }
+@media (max-width: 560px) {
+  #home-company-step .pace-picker-head:first-child::before { flex-basis: 100%; }
+  #home-company-step .pace-mode-help { padding-left: 0; }
+}
+
+/* Two maps now: Central Florida (home) and Granite Pass World. */
+.map-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.featured-local { margin-top: 12px; }
+.featured-local-title { margin: 0 0 8px; font-size: .74rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.featured-local-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.featured-ride {
+  display: grid; gap: 3px; text-align: left; padding: 10px 12px; border-radius: 12px;
+  background: #ffffff0a; border: 1px solid #ffffff1f; color: inherit; cursor: pointer;
+}
+.featured-ride strong { font-size: .9rem; }
+.featured-ride small { color: var(--lime); font-size: .72rem; font-weight: 700; }
+.featured-ride span { color: var(--muted); font-size: .74rem; line-height: 1.3; }
+.featured-ride:hover { border-color: #ffffff40; }
+.featured-ride[aria-pressed="true"] { border-color: var(--lime); box-shadow: 0 0 0 2px var(--lime); background: #1b2a17; }

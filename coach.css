@@ -1,0 +1,41 @@
+#coach-dialog {box-sizing:border-box;width:min(860px,calc(100% - 24px));max-width:none;max-height:94dvh;padding:clamp(12px,2.2vw,24px);border:1px solid #425546;border-radius:18px;background:#141d18;color:#f0f5ed;box-shadow:0 24px 70px #0009}
+#coach-dialog::backdrop {background:#050b08ba}
+#coach-dialog .setup-dialog-head {margin-bottom:12px}
+#coach-navigation,.coach-actions {display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#coach-navigation {border-bottom:1px solid #35483a;padding-bottom:10px;margin-bottom:12px}
+#coach-navigation [aria-pressed=true] {background:#cfff59;color:#142219;border-color:#cfff59}
+#coach-status {margin:0 0 10px;color:#f4d48c}
+.coach-chat:not([hidden]) {display:grid;grid-template-rows:auto minmax(100px,1fr) auto;gap:12px;height:min(630px,calc(94dvh - 165px))}
+#coach-thread {min-width:130px;max-width:46%}
+#coach-messages {overflow:auto;overscroll-behavior:contain;padding:4px 8px 10px;display:flex;flex-direction:column;gap:16px}
+.coach-message {max-width:94%;align-self:start;padding:10px 14px;border-radius:14px;background:#1d2b22;overflow-wrap:anywhere;line-height:1.45}
+.coach-message.user {align-self:end;background:#30422d}
+.coach-message p,.coach-message ul,.coach-message ol,.coach-message h3 {margin:0 0 .65em}
+.coach-message :last-child {margin-bottom:0}
+.coach-message pre {white-space:pre-wrap}
+.coach-muted,.coach-message small {color:#b7c8b8}
+.coach-card {margin:10px 0 0;padding:13px;background:#111b15;border:1px solid #405545;border-radius:12px}
+.coach-card .workout-profile {margin:8px 0}
+.coach-card output {display:block;margin-top:6px;color:#d7edb5}
+#coach-compose {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+#coach-ride-context {grid-column:1/-1;color:#d1ee99;font-size:.9rem}
+#coach-dialog textarea,#coach-dialog input,#coach-dialog select,#calendar-feedback input,#calendar-feedback textarea,#calendar-feedback select {box-sizing:border-box;width:100%;min-width:0;background:#101a14;color:#f1f6eb;border:1px solid #4c6452;border-radius:7px;padding:8px;font:inherit}
+#coach-dialog .coach-card input[type=date] {width:auto;max-width:100%}
+#coach-dialog textarea,#calendar-feedback textarea {resize:vertical}
+#coach-fields,.coach-feedback-ratings {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#coach-fields label:last-child {grid-column:1/-1}
+.coach-panel label,#calendar-feedback label {display:grid;gap:4px;color:#c4d6c5;margin-bottom:8px}
+#coach-usage {display:block;margin-top:12px}
+#calendar-feedback {margin:14px 0;padding:12px;border:1px solid #405545;border-radius:10px}
+#calendar-feedback h4 {margin:0 0 8px}
+.coach-feedback-ratings {grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:610px){.coach-feedback-ratings {grid-template-columns:repeat(2,minmax(0,1fr))} #coach-dialog button {min-height:36px;padding-inline:8px} #coach-thread {max-width:100%;flex:1 1 100%} #coach-fields {grid-template-columns:1fr}}
+@media(max-height:520px) and (orientation:landscape){
+  .coach-chat:not([hidden]) {height:calc(94dvh - 104px);gap:6px}
+  #coach-dialog {padding:10px 16px}
+  #coach-dialog .setup-dialog-head,#coach-navigation {margin-bottom:6px}
+  #coach-navigation {padding-bottom:6px}
+  .coach-card {padding:9px}
+  .coach-card .workout-profile {height:32px}
+  #coach-compose textarea {height:44px}
+}

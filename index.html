@@ -1,0 +1,1646 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#142219">
+<title>Ridge Ride | Cycling Simulator</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="ride.css?v=pacer-setup-1">
+<link rel="stylesheet" href="dashboard.css?v=profile-2">
+<link rel="stylesheet" href="home.css?v=accounts-2">
+<link rel="stylesheet" href="controller-diagnostics.css?v=hardware">
+<link rel="stylesheet" href="outbreak.css">
+<link rel="stylesheet" href="performance-benchmark.css">
+<link rel="stylesheet" href="ride-calendar.css?v=ride-details-1">
+<link rel="stylesheet" href="structured-workouts.css?v=ftp-tests-1">
+<link rel="stylesheet" href="coach.css">
+<link rel="stylesheet" href="training-performance.css">
+<link rel="stylesheet" href="integrations.css?v=career-29">
+<link rel="stylesheet" href="analysis.css?v=career-29">
+<link rel="stylesheet" href="power-buckets.css?v=upright">
+<link rel="stylesheet" href="tablet.css?v=tablet-3">
+<link rel="stylesheet" href="earth.css?v=profile-1">
+<link rel="stylesheet" href="granite.css?v=turn-compact-1">
+<link rel="stylesheet" href="home-v2.css?v=career-29">
+<link rel="stylesheet" href="home-clean.css?v=local-1">
+<link rel="stylesheet" href="speed-groups.css?v=pull-1">
+<link rel="stylesheet" href="race.css?v=career-29">
+<link rel="stylesheet" href="mobile-hud.css?v=devices-2">
+<link rel="stylesheet" href="ride-clean.css?v=effort-bar-1">
+<link rel="stylesheet" href="ride-map.css?v=streets-4">
+<link rel="stylesheet" href="home-dash.css?v=pair-1">
+<script defer src="install.js?v=tablet-4"></script>
+<script defer src="vendor/three.min.js"></script>
+<script defer src="graphics.js?v=pro-1"></script>
+<script defer src="render-pro.js?v=pro-1"></script>
+<script defer src="model.js?v=paceline-fix-17"></script>
+<script defer src="paceline.js?v=paceline-fix-17"></script>
+<script defer src="effort-bar.js?v=paceline-fix-17"></script>
+<script defer src="courier.js"></script>
+<script defer src="chase.js"></script>
+<script defer src="arcade.js?v=ftp-arcade-1"></script>
+<script defer src="heist.js?v=ftp-arcade-1"></script>
+<script defer src="outbreak.js?v=ftp-arcade-1"></script>
+<script defer src="scenery.js"></script>
+<script defer src="village.js"></script>
+<script defer src="forest.js?v=lod-contact-1"></script>
+<script defer src="mountains.js?v=snow-2"></script>
+<script defer src="cyclists.js?v=pro-1"></script>
+<script defer src="seminole-data.js"></script>
+<script defer src="seminole-route.js?v=race-weekend"></script>
+<script defer src="sprints.js?v=earth-live-1"></script>
+<script defer src="seminole-vegetation.js?v=pro-1"></script>
+<script defer src="seminole-buildings.js"></script>
+<script defer src="el-cheapo.js?v=race-weekend"></script>
+<script defer src="enterprise.js?v=race-weekend"></script>
+<script defer src="gpx-surface.js"></script>
+<script defer src="wildlife-models.js?v=florida-1"></script>
+<script defer src="florida-wildlife.js?v=florida-2"></script>
+<script defer src="seminole-world.js?v=computer-1"></script>
+<script defer src="ride-map.js?v=one-map-2"></script>
+<script defer src="world.js?v=pro-1"></script>
+<script defer src="ride-devices.js"></script>
+<script defer src="trainer.js?v=shift-1"></script>
+<script defer src="export.js?v=performance"></script>
+<script defer src="dashboard.js?v=zwift-1"></script>
+<script defer src="zwift-controller-protocol.js?v=hardware"></script>
+<script defer src="controller-diagnostics.js?v=zwift-menu-1"></script>
+<script defer src="performance-benchmark.js?v=group-ride-1"></script>
+<script defer src="ride-history.js?v=ride-details-1"></script>
+<script defer src="training-metrics.js?v=earth-live-1"></script>
+<script defer src="fit-import.js?v=route-upload-1"></script>
+<script defer src="power-buckets.js"></script>
+<script defer src="power-buckets-ui.js?v=account"></script>
+<script defer src="earth-graph.js?v=turnfix-1"></script>
+<script defer src="granite-summit.js?v=world-2"></script>
+<script defer src="granite-christmas.js?v=kit-2"></script>
+<script defer src="christmas-theme.js?v=xmas-3"></script>
+<script defer src="night-theme.js?v=xmasnight-1"></script>
+<script defer src="season-theme.js?v=season-2"></script>
+<script defer src="space-center.js?v=nocam-1"></script>
+<script defer src="city-towers.js?v=city-6"></script>
+<script defer src="granite-world.js?v=computer-1"></script>
+<script defer src="earth-guidance.js?v=profile-1"></script>
+<script defer src="earth-florida.js?v=street-search-1"></script>
+<script defer src="earth-planner.js?v=routes-2"></script>
+<script defer src="earth-elevation.js?v=stable-scenery-1"></script>
+<script defer src="earth-riders.js?v=career-29"></script>
+<script defer src="granite-scenery.js?v=world-1"></script>
+<script defer src="granite-mountain-scenery.js?v=world-2"></script>
+<script defer src="earth-world.js?v=pro-1"></script>
+<script defer src="earth-ui.js?v=flags-1"></script>
+<script defer src="granite-ui.js?v=draw-routes-1"></script>
+<script defer src="granite-climb.js?v=world-2"></script>
+<script defer src="uploaded-routes.js?v=streets-3"></script>
+<script defer src="featured-routes.js?v=routes-2"></script>
+<script defer src="builtin-gpx-routes.js?v=festive-1"></script>
+<script defer src="earth-routes.js?v=www-2"></script>
+<script defer src="structured-workouts.js?v=ftp-tests-1"></script>
+<script defer src="workout-catalog.js?v=ftp-tests-1"></script>
+<script defer src="workout-library.js?v=ftp-tests-1"></script>
+<script defer src="coach-data.js?v=library-1"></script>
+<script defer src="coach-ui.js?v=gemini-1"></script>
+<script defer src="activity-archive.js"></script>
+<script defer src="intervals-sync.js?v=ride-details-1"></script>
+<script defer src="ride-calendar.js?v=saturday-1"></script>
+<script defer src="training-performance.js"></script>
+<script defer src="account-sync.js?v=career-29"></script>
+<script defer src="speed-groups.js?v=career-29"></script>
+<script defer src="speed-groups-ui.js?v=setup-1"></script>
+<script defer src="race.js?v=career-29"></script>
+<script defer src="race-courses.js?v=race-1"></script>
+<script defer src="race-stages.js?v=race-1"></script>
+<script defer src="music.js?v=career-29"></script>
+<script defer src="social.js?v=career-29"></script>
+<script defer src="analysis.js?v=career-29"></script>
+<script defer src="coach-voice.js?v=career-29"></script>
+<script defer src="steering.js?v=career-29"></script>
+<script defer src="tour.js?v=career-29"></script>
+<script defer src="race-coach.js?v=career-29"></script>
+<script defer src="race-ui.js?v=career-29"></script>
+<script defer src="career.js?v=career-29"></script>
+<script defer src="ride.js?v=pro-1"></script>
+<script defer src="home-v2.js?v=career-29"></script>
+<script defer src="hud-layout.js?v=mobile-3"></script>
+<script defer src="themes.js?v=xmasnight-1"></script>
+<script defer src="home-dash.js?v=accounts-2"></script>
+<script defer src="live.js?v=live-2"></script>
+<script defer src="devices.js?v=pair-2"></script>
+</head>
+<body data-screen="setup">
+<header>
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="7" fill="#cfff59"/><path d="m6 23 7-12 5 8 4-6 6 10M6 26h22" fill="none" stroke="#142219" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><div>Ridge Ride</div></div>
+  <div class="header-actions">
+    <button type="button" id="nav-home" class="nav-item" data-icon="home" aria-current="page">Home</button>
+    <button type="button" id="calendar-open" class="nav-item" data-icon="calendar" aria-haspopup="dialog">Calendar</button>
+    <button type="button" id="performance-open" class="nav-item" data-icon="chart" aria-haspopup="dialog">Performance</button>
+    <button type="button" id="intervals-open" class="nav-item" data-icon="link" aria-haspopup="dialog">Integrations</button>
+    <button type="button" id="riders-open" class="nav-item" data-icon="riders" aria-haspopup="dialog">Riders</button>
+    <button type="button" id="coach-open" class="nav-item" data-icon="coach" aria-haspopup="dialog">Coach</button>
+    <button type="button" id="nav-devices" class="nav-item" data-icon="devices" aria-haspopup="dialog">Devices</button>
+    <button type="button" id="nav-settings" class="nav-item" data-icon="settings" aria-haspopup="dialog">Settings</button>
+    <span class="nav-spacer" aria-hidden="true"></span>
+    <button type="button" id="account-open" class="nav-item" data-icon="account" aria-haspopup="dialog">Sign in</button>
+    <a id="install-android" href="Ridge-Ride-Android-v1.3.apk" download aria-label="Install Ridge Ride for Android" hidden>Install</a>
+    <button type="button" id="install-app" aria-label="Install Ridge Ride" hidden>Install</button>
+    <button type="button" id="profile-open" aria-haspopup="dialog" aria-label="Rider profile">
+      <span id="profile-initials" aria-hidden="true"></span><span id="profile-short-name">Rider profile</span>
+    </button>
+  </div>
+</header>
+<dialog id="account-dialog" class="setup-dialog" aria-labelledby="account-title">
+  <div class="setup-dialog-head"><h2 id="account-title">Ridge Ride account</h2><form method="dialog"><button aria-label="Close account">×</button></form></div>
+  <p>One account per rider. Your profile, rides and FIT files, career, calendar, workouts and coach history sync to every device you sign in on.</p>
+  <p id="account-status" role="status">Sign in to sync this device.</p>
+  <form id="account-login">
+    <div class="account-modes" role="tablist">
+      <button type="button" id="account-mode-signin" role="tab" aria-selected="true">Sign in</button>
+      <button type="button" id="account-mode-signup" role="tab" aria-selected="false">Create account</button>
+    </div>
+    <label for="account-email">Email</label>
+    <input id="account-email" type="email" autocomplete="username" required maxlength="254">
+    <label for="account-password">Password</label>
+    <input id="account-password" type="password" autocomplete="current-password" required maxlength="128" aria-describedby="account-password-hint">
+    <small id="account-password-hint">Your Ridge Ride password.</small>
+    <label for="account-invite" class="account-signup-only" hidden>Invite code</label>
+    <input id="account-invite" class="account-signup-only" type="text" autocomplete="off" maxlength="128" hidden>
+    <label class="account-show-password"><input id="account-show-password" type="checkbox"> Show password</label>
+    <button type="submit" id="account-submit" class="primary">Sign in and sync</button>
+  </form>
+  <section id="account-signed-in" hidden>
+    <p>Signed in as <strong id="account-identity"></strong></p>
+    <div class="integration-row"><button type="button" id="account-sync" class="primary">Sync now</button><button type="button" id="account-logout">Sign out</button></div>
+    <button type="button" id="account-reload" hidden>Reload to apply synced settings</button>
+    <details id="account-password-box">
+      <summary>Change password</summary>
+      <form id="account-password-form">
+        <label for="account-current">Current password</label>
+        <input id="account-current" type="password" autocomplete="current-password" required maxlength="128">
+        <label for="account-new">New password</label>
+        <input id="account-new" type="password" autocomplete="new-password" required minlength="8" maxlength="128">
+        <button type="submit" id="account-change">Change password</button>
+      </form>
+    </details>
+    <details id="account-riders-box" hidden>
+      <summary>Riders on this site</summary>
+      <ul id="account-riders"></ul>
+      <p>A rider forgot their password? Set a new one here and tell them what it is. They can change it after signing in.</p>
+      <form id="account-reset-form">
+        <label for="account-reset-email">Rider’s email</label>
+        <input id="account-reset-email" type="email" required maxlength="254">
+        <label for="account-reset-password">New password</label>
+        <input id="account-reset-password" type="text" autocomplete="off" required minlength="8" maxlength="128">
+        <button type="submit" id="account-reset">Set new password</button>
+      </form>
+    </details>
+    <div id="account-conflicts" hidden>
+      <h3>Changes on two devices</h3>
+      <ul id="account-conflict-list"></ul>
+      <div class="integration-row"><button type="button" id="account-keep-local">Keep this device’s versions</button><button type="button" id="account-keep-cloud">Keep cloud versions</button></div>
+    </div>
+  </section>
+</dialog>
+<dialog id="an-dialog" class="analysis-page" aria-labelledby="an-heading">
+  <header class="an-head">
+    <h2 id="an-heading">Analysis</h2>
+    <div class="an-tabs" role="tablist">
+      <button type="button" id="an-tab-ride" role="tab" aria-selected="true">Ride</button>
+      <button type="button" id="an-tab-fitness" role="tab" aria-selected="false">Fitness &amp; progress</button>
+    </div>
+    <button type="button" id="an-close" class="an-close" aria-label="Close analysis">×</button>
+  </header>
+  <p id="an-status" role="status"></p>
+  <section id="an-ride">
+    <div class="an-ride-head">
+      <button type="button" id="an-prev" aria-label="Previous ride">‹</button>
+      <div><h3 id="an-ride-title"></h3><p id="an-ride-date"></p></div>
+      <button type="button" id="an-next" aria-label="Next ride">›</button>
+      <button type="button" id="an-details" class="an-link">Notes, feedback &amp; file</button>
+    </div>
+    <div id="an-ride-body">
+      <div id="an-tiles" class="an-tiles"></div>
+      <p id="an-no-data" class="an-note" hidden>Only the summary of this ride is on this device. Sign in and tap Sync now on the device that recorded it, then here, to see the full graphs.</p>
+      <section id="an-chart-card" class="an-card an-wide">
+        <div class="an-card-head"><h4>Ride graphs</h4>
+          <div class="an-controls">
+            <label>Smoothing <select id="an-smoothing"><option value="1">1 s</option><option value="5" selected>5 s</option><option value="10">10 s</option><option value="30">30 s</option></select></label>
+            <label>X axis <select id="an-axis"><option value="time">Time</option><option value="distance">Distance</option></select></label>
+            <button type="button" id="an-zoom" hidden>Zoom to selection</button>
+            <button type="button" id="an-unzoom" hidden>Show whole ride</button>
+            <button type="button" id="an-clear-selection" hidden>Clear selection</button>
+          </div>
+        </div>
+        <p id="an-readout" class="an-readout"></p>
+        <div class="an-canvas"><canvas id="an-chart" aria-label="Power, W′ balance, heart rate, cadence, speed and elevation over the ride"></canvas></div>
+        <div id="an-selection" class="an-selection" hidden><h4>Selection</h4><div id="an-selection-stats" class="an-tiles small"></div></div>
+      </section>
+      <div class="an-grid">
+        <section id="an-effect-card" class="an-card an-wide"><h4>What this ride did for you</h4><div id="an-effect" class="an-tiles effect"></div></section>
+        <section id="an-curve-card" class="an-card"><h4>Power curve</h4>
+          <p class="an-legend"><i style="background:#ff8a1f"></i>This ride / selection <i style="background:#3d9be9"></i>90-day best <i class="dash"></i>All-time best</p>
+          <div class="an-canvas"><canvas id="an-curve"></canvas><p class="an-readout small"></p></div><p id="an-curve-prs" class="an-pr"></p></section>
+        <section id="an-zones-card" class="an-card"><h4>Time in zones</h4>
+          <div class="an-canvas"><canvas id="an-zones-power"></canvas></div>
+          <div id="an-zones-heart-wrap"><h5>Heart rate</h5><div class="an-canvas"><canvas id="an-zones-heart"></canvas></div></div></section>
+        <section id="an-intervals-card" class="an-card an-wide"><h4>Intervals found <small>tap one to zoom to it</small></h4>
+          <div class="an-table"><table><thead><tr><th></th><th>Start</th><th>Time</th><th>Avg</th><th>%FTP</th><th>NP</th><th>Max</th><th>W/kg</th><th>HR</th><th>Cad</th><th>Dist</th></tr></thead><tbody id="an-intervals-body"></tbody></table></div>
+          <p id="an-intervals-empty" class="an-note" hidden>No hard efforts found: a steady ride.</p></section>
+        <section id="an-map-card" class="an-card"><h4>Route <small>coloured by power zone</small></h4><div class="an-canvas"><canvas id="an-map"></canvas></div></section>
+        <section id="an-dist-card" class="an-card"><h4>Distribution</h4>
+          <div id="an-hist-power-wrap"><h5>Power</h5><div class="an-canvas"><canvas id="an-hist-power"></canvas></div></div>
+          <div id="an-hist-cadence-wrap"><h5>Cadence</h5><div class="an-canvas"><canvas id="an-hist-cadence"></canvas></div></div></section>
+      </div>
+    </div>
+  </section>
+  <section id="an-fitness" hidden>
+    <div class="an-ride-head">
+      <div id="an-range" class="an-range">
+        <button type="button" data-range="42">6 weeks</button><button type="button" data-range="90">3 months</button><button type="button" data-range="182">6 months</button><button type="button" data-range="365">1 year</button><button type="button" data-range="all">All</button>
+      </div>
+      <button type="button" id="an-goals" class="an-link">Goals &amp; FTP log</button>
+    </div>
+    <div id="an-fit-tiles" class="an-tiles"></div>
+    <section class="an-card an-wide"><h4>Fitness, fatigue &amp; form</h4>
+      <p class="an-legend"><i style="background:#3d9be9"></i>Fitness (CTL) <i style="background:#ff6bb5"></i>Fatigue (ATL) <i style="background:#f2c230"></i>Form (TSB) <i style="background:rgba(255,255,255,.3)"></i>Daily load</p>
+      <p id="an-pmc-readout" class="an-readout">Tap the graph to read a day</p>
+      <div class="an-canvas"><canvas id="an-pmc"></canvas></div></section>
+    <div class="an-grid">
+      <section class="an-card"><h4>Weekly hours &amp; load</h4><p class="an-legend"><i style="background:#3d9be9"></i>Hours <i style="background:#ff8a1f"></i>Load</p><div class="an-canvas"><canvas id="an-weekly"></canvas></div></section>
+      <section class="an-card"><h4>Estimated FTP</h4><p class="an-legend"><i style="background:#ff8a1f"></i>95% of best 20 min (6 weeks) <i class="dash"></i>Your FTP setting</p><div class="an-canvas"><canvas id="an-ftp-trend"></canvas></div></section>
+      <section class="an-card"><h4>Power curve</h4><p class="an-legend"><i style="background:#ff8a1f"></i>This period <i style="background:#3d9be9"></i>Previous period <i class="dash"></i>All-time</p><div class="an-canvas"><canvas id="an-fit-curve"></canvas><p class="an-readout small"></p></div></section>
+      <section class="an-card"><h4>Time in power zones</h4><div class="an-canvas"><canvas id="an-fit-zones"></canvas></div></section>
+      <section class="an-card an-wide"><h4>Rides</h4><div id="an-ride-list" class="an-ride-list"></div><p id="an-ride-list-empty" class="an-note" hidden>No rides in this period.</p></section>
+    </div>
+  </section>
+</dialog>
+<dialog id="riders-dialog" class="setup-dialog" aria-labelledby="riders-title">
+  <div class="setup-dialog-head"><h2 id="riders-title">Riders</h2><form method="dialog"><button aria-label="Close riders">×</button></form></div>
+  <p id="riders-status" role="status"></p>
+  <label class="riders-share"><input id="riders-share" type="checkbox" disabled> Share my rides with other riders on this site</label>
+  <small class="riders-note">Shared: your name, ride titles, time, distance, climbing, power and W/kg, race results, career level and best efforts.
+    Never shared: heart rate, ride files, coach chats or your calendar. Turning it off removes your rides from the feed.</small>
+  <div id="riders-people" class="riders-people"></div>
+  <p id="riders-people-empty" class="riders-empty" hidden>Nobody is sharing yet.</p>
+  <section id="riders-bests" class="riders-bests" hidden></section>
+  <h3 id="riders-feed-title">Recent rides</h3>
+  <ol id="riders-feed" class="riders-feed"></ol>
+  <p id="riders-feed-empty" class="riders-empty" hidden>No shared rides yet.</p>
+</dialog>
+<dialog id="intervals-dialog" class="setup-dialog" aria-labelledby="intervals-title">
+  <div class="setup-dialog-head"><h2 id="intervals-title">Integrations</h2><form method="dialog"><button aria-label="Close integrations">×</button></form></div>
+  <section class="integration-section">
+    <h3>Intervals.icu</h3>
+    <p id="intervals-status" role="status">Checking connection…</p>
+    <form id="intervals-unlock" class="integration-row" hidden>
+      <label>Ridge Ride integration access token<input id="intervals-token" type="password" autocomplete="off" required></label>
+      <button type="submit" class="primary">Unlock</button>
+    </form>
+    <button id="intervals-connect" type="button" class="primary" hidden>Connect my account</button>
+    <button id="intervals-clear" type="button" hidden>Clear old connection</button>
+    <div id="intervals-account" hidden>
+      <p id="intervals-last"></p>
+      <div class="integration-row"><button id="intervals-sync" class="primary" type="button">Sync now</button><button id="intervals-disconnect" type="button">Disconnect</button></div>
+      <form id="intervals-backfill" class="integration-row">
+        <label>History start date<input id="intervals-since" type="date" min="2000-01-01" required></label>
+        <button type="submit">Import history</button>
+        <button id="intervals-all" type="button">Import all history</button>
+      </form>
+      <p id="intervals-progress"></p>
+      <form id="intervals-settings">
+        <label><input id="intervals-auto" type="checkbox"> Poll automatically about four times an hour</label>
+        <label><input id="intervals-wellness" type="checkbox"> Sync available wellness data</label>
+        <label><input id="intervals-plans" type="checkbox"> Import planned cycling workouts and enable publishing</label>
+        <div class="integration-row"><button type="submit">Save sync settings</button><button id="intervals-publish" type="button" hidden>Publish planned workouts</button></div>
+      </form>
+      <details><summary>Sync history</summary><ul id="intervals-history"></ul></details>
+      <details id="intervals-wellness-panel" hidden><summary>Wellness · Last 90 days</summary>
+        <p>Values may include data from Garmin devices.</p><div id="intervals-wellness-data" class="integration-table"></div>
+      </details>
+    </div>
+    <p id="intervals-notice" role="status"></p>
+  </section>
+  <section class="integration-section">
+    <h3>Import a Strava account ZIP</h3>
+    <p>Original cycling FIT, TCX and GPX files import directly on this device.</p>
+    <div class="integration-row">
+      <label>Choose archive<input id="intervals-zip" type="file" accept=".zip,application/zip"></label>
+      <button id="intervals-zip-stop" type="button" hidden>Stop import</button>
+    </div>
+    <p id="intervals-zip-status" role="status"></p>
+  </section>
+  <section class="integration-section">
+    <h3>Link a Windows Power Buckets session</h3>
+    <label>Choose session file<input id="buckets-overlay-import" type="file" accept=".json,application/json"></label>
+    <p id="buckets-overlay-status" role="status"></p>
+  </section>
+</dialog>
+
+<dialog id="performance-dialog" aria-labelledby="performance-title">
+  <div class="setup-dialog-head"><h2 id="performance-title">Performance</h2><form method="dialog"><button aria-label="Close Performance">×</button></form></div>
+  <div class="performance-controls">
+    <label>Training history <select id="performance-range"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="6m">6 months</option><option value="1y">1 year</option><option value="all">All time</option></select></label>
+    <label class="performance-check"><input id="performance-simulator" type="checkbox"> Include simulator in totals</label>
+    <label class="performance-import">Import FIT rides<input id="performance-import" type="file" accept=".fit" multiple></label>
+  </div>
+  <p id="performance-dialog-status" role="status" hidden></p>
+  <dl id="performance-summary" class="performance-metrics"></dl>
+  <p id="performance-coverage" class="performance-note" hidden></p>
+  <div class="performance-grid">
+    <section class="performance-card"><h3>Weekly goals</h3><div id="performance-goals"></div></section>
+    <section class="performance-card"><h3>Recent activities</h3><div id="performance-activities"></div></section>
+    <section class="performance-card"><h3>Training consistency</h3><div id="performance-consistency"></div></section>
+    <section class="performance-card"><h3>Training workload</h3><div id="performance-workload" class="performance-table"></div>
+      <details><summary>Weekly session-RPE trend</summary><div id="performance-effort-chart"></div>
+        <p class="performance-note">Session-RPE is ride minutes × your effort rating. It can describe load on rides without power and has its own scale.</p>
+      </details>
+    </section>
+    <section class="performance-card performance-wide">
+      <h3>Fitness, fatigue and form</h3><div id="performance-load-chart"></div><p id="performance-load-note" class="performance-note"></p>
+    </section>
+    <section class="performance-card performance-wide">
+      <div class="performance-heading"><h3>Power duration</h3><label>Power units <select id="performance-power-unit"><option value="watts">Watts</option><option value="relative">W/kg at the time</option></select></label></div>
+      <div id="performance-power-chart"></div><div id="performance-records"></div>
+    </section>
+    <section class="performance-card">
+      <h3>FTP and weight history</h3><div id="performance-ftp-chart"></div><div id="performance-weight-chart"></div><div id="performance-ftp-history"></div>
+      <button id="performance-edit-current" type="button">Edit current FTP</button>
+      <details><summary>Log an FTP result</summary>
+        <form id="performance-log-ftp" class="performance-form">
+          <label>Date<input name="date" type="date" required></label><label>FTP (W)<input name="watts" type="number" min="50" max="550" required></label>
+          <label>Weight (kg)<input name="weight" type="number" min="25" max="250" step=".1"></label>
+          <label>Entry<select name="type"><option value="test">FTP test</option><option value="manual">Historical FTP</option></select></label>
+          <button class="primary">Save history entry</button>
+        </form>
+      </details>
+    </section>
+    <section class="performance-card"><h3>Time in zones</h3><div id="performance-zones"></div></section>
+  </div>
+  <details id="performance-settings"><summary>Training goals, heart rate zones and load settings</summary>
+    <form id="performance-config" class="performance-form">
+      <label>Hours per week<input name="hours" type="number" min="1" max="40" step=".5" required></label>
+      <label>Rides per week<input name="rides" type="number" min="1" max="21" required></label>
+      <label>FTP goal (W)<input name="ftpGoal" type="number" min="50" max="550" required></label>
+      <label>Fitness time constant (days)<input name="ctl" type="number" min="8" max="180" required></label>
+      <label>Fatigue time constant (days)<input name="atl" type="number" min="1" max="90" required></label>
+      <label>HR zone upper limits (bpm)<input name="hr" required placeholder="110, 130, 150, 170"></label>
+      <button class="primary">Save settings</button>
+    </form>
+  </details>
+  <details><summary>How Ridge Ride calculates these metrics</summary>
+    <p class="performance-note">NP uses the fourth root of the mean fourth power of 30-second rolling power. IF is NP divided by the activity FTP. TSS is hours × IF² × 100. VI is NP divided by average power. Coasting zeroes count. Power coverage below 80% suppresses NP and TSS. Short power records require contiguous one-second samples.</p>
+    <p class="performance-note">Fitness and fatigue are end-of-day exponentially weighted TSS. Form is the previous day's fitness minus fatigue. Missing TSS is flagged, and days without measured TSS have zero input. These estimates depend on your recorded history. The highest recent 20-minute power × 95% is an FTP estimate and never updates your profile.</p>
+    <p class="performance-note">Power zones use activity FTP with limits at 55%, 75%, 90%, 105%, 120% and 150%. The final band is a practical sprint proxy. Heart rate zones use your configured upper limits. Zone percentages use time with usable sensor readings.</p>
+  </details>
+</dialog>
+<dialog id="coach-dialog" aria-labelledby="coach-title">
+  <div class="setup-dialog-head"><h2 id="coach-title">Cycling coach</h2><form method="dialog"><button aria-label="Close coach">×</button></form></div>
+  <nav id="coach-navigation" aria-label="Coach sections">
+    <button type="button" data-panel="chat" aria-pressed="true">Chat</button>
+    <button type="button" data-panel="athlete" aria-pressed="false">Athlete profile</button>
+    <button type="button" data-panel="memory" aria-pressed="false">Memory</button>
+    <button type="button" data-panel="settings" aria-pressed="false">Settings</button>
+  </nav>
+  <p id="coach-status" role="status" hidden></p>
+  <section id="coach-chat" class="coach-chat">
+    <div class="coach-actions">
+      <select id="coach-thread" aria-label="Conversation"></select>
+      <button type="button" id="coach-new">New conversation</button>
+      <button type="button" id="coach-delete">Delete conversation</button>
+    </div>
+    <div id="coach-messages" aria-label="Conversation messages"></div>
+    <form id="coach-compose">
+      <div id="coach-ride-context" hidden></div>
+      <textarea id="coach-prompt" aria-label="Message to your cycling coach" placeholder="What should I ride today?" rows="2" maxlength="3000" required></textarea>
+      <button class="primary" id="coach-send">Send</button>
+    </form>
+  </section>
+  <section id="coach-athlete" class="coach-panel" hidden>
+    <p id="coach-identity"></p>
+    <form id="coach-profile-form"><div id="coach-fields"></div>
+      <div class="coach-actions"><button class="primary">Save profile</button><button type="button" id="coach-export-profile">Export profile</button></div>
+    </form>
+    <label>Import a written profile or Ridge Ride profile file <input id="coach-import-profile" type="file" accept=".txt,.md,.json"></label>
+  </section>
+  <section id="coach-memory" class="coach-panel" hidden>
+    <form id="coach-memory-form">
+      <label>Coaching memories, one per line<textarea id="coach-memory-text" rows="10"></textarea></label>
+      <div class="coach-actions"><button class="primary">Save memories</button><button type="button" id="coach-export-memory">Export coach memory</button></div>
+    </form>
+    <label>Import memories <input id="coach-import-memory" type="file" accept=".txt,.json"></label>
+  </section>
+  <section id="coach-settings" class="coach-panel" hidden>
+    <label><span><input id="coach-ride-consent" type="checkbox" style="width:auto"> Allow the Coach to read eligible activities from my ride history</span></label>
+    <p class="coach-muted">Includes Ridge Ride recordings, original files you import, and eligible Intervals.icu activities. Wellness is kept out of the Coach.</p>
+    <form id="coach-config">
+      <label>Coach server URL<input id="coach-endpoint" type="url" placeholder="https://coach.example.com" required></label>
+      <label>Coach access token<input id="coach-token" type="password" autocomplete="off" required></label>
+      <label class="coach-check"><input id="coach-remember" type="checkbox" checked> Remember the token on this device (lets the race coach speak with a real voice)</label>
+      <label>Coach AI model<select id="coach-model">
+        <optgroup label="Google Gemini · free tier (GEMINI_API_KEY)">
+          <option value="gemini-3.5-flash">Gemini 3.5 Flash · free</option>
+          <option value="gemini-2.5-flash">Gemini 2.5 Flash · free</option>
+          <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite · free, fastest</option>
+        </optgroup>
+        <optgroup label="OpenAI · paid per use (OPENAI_API_KEY)">
+          <option value="gpt-6.2-sol">GPT-6.2 Sol</option>
+          <option value="gpt-6.2-astra">GPT-6.2 Astra</option>
+          <option value="gpt-6-luna">GPT-6 Luna</option>
+        </optgroup>
+      </select></label>
+      <p class="coach-muted">Use the access token from your coach server. Ridge Ride keeps it in this session. The AI keys live on the server: GEMINI_API_KEY for Gemini (free from Google AI Studio) or OPENAI_API_KEY for OpenAI.</p>
+      <button class="primary">Save &amp; test connection</button>
+    </form>
+    <output id="coach-usage" aria-live="polite"></output>
+  </section>
+</dialog>
+<dialog id="career-dialog" class="setup-dialog career-dialog" aria-labelledby="career-dialog-title">
+  <div class="setup-dialog-head"><h2 id="career-dialog-title">Career</h2><form method="dialog"><button aria-label="Close career">×</button></form></div>
+  <p id="career-status" role="status"></p>
+  <div id="career-body"></div>
+</dialog>
+<dialog id="music-dialog" class="setup-dialog music-dialog" aria-labelledby="music-title">
+  <div class="setup-dialog-head"><h2 id="music-title">Music</h2><form method="dialog"><button aria-label="Close music">×</button></form></div>
+  <div class="music-choices">
+    <button type="button" data-music="spotify" class="music-spotify"><b>Spotify</b><span>Open Spotify</span></button>
+    <button type="button" data-music="ytmusic" class="music-yt"><b>YouTube Music</b><span>Open YouTube Music</span></button>
+  </div>
+  <p class="music-tip"></p>
+  <p class="music-tip-2">Your coach plays over the music. If he’s hard to hear, turn the music down a little in its app rather than the phone volume.</p>
+</dialog>
+<dialog id="tour-dialog" class="setup-dialog career-dialog tour-dialog" aria-labelledby="tour-title">
+  <div class="setup-dialog-head"><h2 id="tour-title">Stage races</h2><form method="dialog"><button aria-label="Close stage races">×</button></form></div>
+  <p id="tour-status" role="status"></p>
+  <div id="tour-body"></div>
+</dialog>
+<dialog id="race-dialog" class="setup-dialog race-dialog" aria-labelledby="race-dialog-title">
+  <div class="setup-dialog-head"><h2 id="race-dialog-title">Race</h2><button type="button" class="race-head-music" data-open-music aria-haspopup="dialog">♫ Music</button><form method="dialog"><button aria-label="Close races">×</button></form></div>
+  <p class="race-intro">Race an AI peloton on your trainer. Riders draft, attack, chase and sprint; stay in the bunch, follow the moves and go for the line. Laps are set to fit the time you choose.</p>
+  <div class="race-options">
+    <label>Field<select id="race-riders"><option value="25">25 riders</option><option value="50">50 riders</option><option value="75">75 riders</option></select></label>
+    <label>Level<select id="race-level"><option value="easy">Club</option><option value="even">Matched</option><option value="hard">Elite</option><option value="pro">Pro</option></select><small id="race-level-note"></small></label>
+    <label>Length<select id="race-minutes"><option value="30">About 30 min</option><option value="45">About 45 min</option><option value="60">About 60 min</option></select></label>
+    <label>Warm up first<select id="race-warmup"><option value="">No warm-up</option><option value="rr-rce-001">10 min warm-up</option><option value="rr-rce-002">15 min warm-up</option><option value="rr-rce-003">20 min warm-up</option></select></label>
+    <label>Coach radio<select id="race-coach"><option value="voice">Voice and text</option><option value="text">Text only</option><option value="off">Off</option></select></label>
+  </div>
+  <p id="race-status" role="status"></p>
+  <div id="race-list" class="race-list"></div>
+</dialog>
+<dialog id="workout-library" class="setup-dialog" aria-labelledby="workout-library-title">
+  <div class="setup-dialog-head"><h2 id="workout-library-title">ERG workout library</h2><form method="dialog"><button aria-label="Close workout library">×</button></form></div>
+  <nav id="workout-tabs" aria-label="Workout lists">
+    <button type="button" data-tab="library" aria-pressed="true">Ridge Ride library</button><button type="button" data-tab="mine" aria-pressed="false">My workouts</button><button type="button" data-tab="favorites" aria-pressed="false">★ Favorites</button><button type="button" data-tab="recent" aria-pressed="false">Recently completed</button>
+  </nav>
+  <div class="workout-actions" id="workout-library-actions">
+    <button type="button" id="workout-new">New workout</button>
+    <label class="workout-import">Import ZWO · MRC · ERG · JSON<input type="file" id="workout-import" accept=".zwo,.mrc,.erg,.json,.xml,text/xml,application/xml,application/json,text/plain"></label>
+    <button type="button" id="workout-folder-new">New folder</button>
+    <button type="button" id="workout-export-csv" title="Every library workout with ID, category, minutes, TSS, IF and structure, for an outside coach">Export catalog (CSV)</button>
+    <button type="button" id="workout-export-json" title="The full library with every interval, for an outside coach or another app">Export catalog (JSON)</button>
+  </div>
+  <form id="workout-folder-form" hidden>
+    <label>Folder name<input id="workout-folder-name" required maxlength="48"></label>
+    <button type="submit" class="primary">Create folder</button>
+    <button type="button" id="workout-folder-cancel">Cancel</button>
+  </form>
+  <div id="workout-filters">
+    <label>Search workouts<input type="search" id="workout-search" placeholder="Search names, goals, IDs"></label>
+    <label>Category<select id="workout-filter-category"><option value="">All categories</option></select></label>
+    <label>Folder<select id="workout-filter-folder"></select></label>
+    <label>Duration<select id="workout-filter-time">
+      <option value="">Any duration</option><option value="short">Under 30 min</option><option value="medium">30–59 min</option>
+      <option value="long">60–89 min</option><option value="extra">90 min or longer</option>
+    </select></label>
+    <label>Difficulty<select id="workout-filter-difficulty">
+      <option value="">Any difficulty</option><option value="1">1 · Very easy</option><option value="2">2 · Easy</option>
+      <option value="3">3 · Moderate</option><option value="4">4 · Hard</option><option value="5">5 · Very hard</option>
+    </select></label>
+    <label>Sort by<select id="workout-sort">
+      <option value="category">Category</option><option value="name">Name A–Z</option><option value="newest">Newest first</option>
+      <option value="shortest">Shortest first</option><option value="longest">Longest first</option><option value="difficulty">Easiest first</option><option value="tss">Lowest TSS first</option>
+    </select></label>
+  </div>
+  <p id="workout-library-status" role="status" hidden></p>
+  <p id="workout-count" aria-live="polite"></p>
+  <div id="workout-list"></div>
+  <section id="workout-detail" hidden aria-label="Workout details"></section>
+  <form id="workout-editor" hidden>
+    <label>Workout name<input id="workout-name" required maxlength="100"></label>
+    <label>Notes<textarea id="workout-notes" maxlength="3000" rows="2"></textarea></label>
+    <div class="workout-editor-meta">
+      <label>Folder<select id="workout-edit-folder"></select></label>
+      <label>Difficulty<select id="workout-edit-difficulty">
+        <option value="">Automatic from intervals</option><option value="easy">Easy</option>
+        <option value="moderate">Moderate</option><option value="hard">Hard</option><option value="very-hard">Very hard</option>
+      </select></label>
+    </div>
+    <div id="workout-blocks"></div>
+    <div class="workout-actions">
+      <button type="button" id="workout-add-block">Add block</button><button class="primary">Save workout</button>
+      <button type="button" id="workout-cancel">Cancel</button>
+    </div>
+  </form>
+  <form id="workout-schedule" hidden>
+    <h3 id="workout-schedule-title"></h3>
+    <label>Calendar date<input id="workout-schedule-date" type="date" required></label>
+    <button class="primary">Add to Calendar</button><button type="button" id="workout-schedule-cancel">Cancel</button>
+  </form>
+</dialog>
+<dialog id="calendar-dialog" aria-labelledby="calendar-title">
+  <header class="calendar-header">
+    <div><p>Ridge Ride</p><h2 id="calendar-title">Ride calendar</h2></div>
+    <button type="button" id="calendar-add" class="primary">Plan a ride</button>
+    <form method="dialog"><button aria-label="Close calendar">×</button></form>
+  </header>
+  <p id="calendar-status" role="status" hidden></p>
+  <div id="calendar-overview">
+    <small id="calendar-excluded-simulator" hidden></small>
+    <div class="calendar-month">
+      <h3 id="calendar-month"></h3>
+      <div><button type="button" id="calendar-today">Today</button><button type="button" id="calendar-previous" aria-label="Previous month">‹</button><button type="button" id="calendar-next" aria-label="Next month">›</button></div>
+    </div>
+    <dl id="calendar-totals" class="calendar-totals"></dl>
+    <div class="calendar-layout">
+      <section aria-label="Month view">
+        <div class="calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+        <div id="calendar-days"></div>
+      </section>
+      <section class="calendar-agenda" aria-labelledby="calendar-date"><h3 id="calendar-date"></h3><div id="calendar-items"></div></section>
+    </div>
+  </div>
+  <article id="calendar-detail" hidden>
+    <button type="button" id="calendar-back">‹ Back to calendar</button>
+    <div class="calendar-activity-head"><div><p id="calendar-activity-date"></p><h3 id="calendar-activity-title"></h3><p id="calendar-activity-meta"></p></div><div class="export-actions"><button id="calendar-fit" type="button" hidden>Download FIT</button><a id="calendar-strava" class="strava-export" href="https://www.strava.com/upload/select" target="_blank" rel="noopener noreferrer" hidden>Upload to Strava</a></div></div>
+    <section id="calendar-buckets" class="bucket-results" hidden></section>
+    <section id="calendar-group-ride" class="bucket-results" hidden><h3>Group ride analysis</h3><dl id="calendar-group-stats"></dl></section>
+    <dl id="calendar-metrics" class="calendar-totals"></dl>
+    <p id="calendar-coverage" class="performance-note" hidden></p>
+    <div id="calendar-recovery" class="performance-note" hidden>
+      <p>Distance and summary totals are available. Attach this ride’s original activity file to recover its recorded graphs.</p>
+      <label>Attach activity file <input id="calendar-recovery-file" type="file" accept=".fit,.tcx,.gpx,.gz"></label>
+      <output id="calendar-recovery-status" role="status"></output>
+    </div>
+    <details id="calendar-activity-ftp" hidden><summary>Set FTP for this activity</summary>
+      <form id="calendar-activity-ftp-form" class="performance-form">
+        <label>Activity FTP (W)<input id="calendar-activity-ftp-value" type="number" min="50" max="550" required></label>
+        <button class="primary">Recalculate this activity</button>
+      </form>
+      <p class="performance-note">Applies to this ride's power zones and stress. Your rider profile keeps its current FTP.</p>
+    </details>
+    <div id="calendar-track" hidden><h4>Route trace</h4><canvas id="calendar-map" aria-label="Recorded route trace"></canvas></div>
+    <section id="calendar-analysis" aria-labelledby="calendar-analysis-title" hidden>
+      <div class="calendar-analysis-head"><h4 id="calendar-analysis-title">Ride analysis</h4><output id="calendar-chart-time" for="calendar-scrub"></output></div>
+      <input id="calendar-scrub" aria-label="Explore ride time" type="range" min="0" max="1" step="1" value="0">
+      <div class="calendar-window"><label>Zoom start <input id="calendar-window-start" type="range" min="0" value="0"></label>
+        <label>Zoom end <input id="calendar-window-end" type="range" min="0" value="0"></label><button id="calendar-window-reset" type="button">Reset zoom</button></div>
+      <p id="calendar-window-stats" class="performance-note"></p>
+      <div id="calendar-charts"></div>
+      <section id="calendar-zones" hidden><h4>Power zones</h4><div id="calendar-zone-list"></div></section>
+      <section id="calendar-heart-zones" hidden><h4>Heart rate zones</h4><div id="calendar-heart-zone-list"></div></section>
+      <section id="calendar-efforts" hidden><h4>Best sustained power</h4><div id="calendar-effort-list"></div></section>
+      <section id="calendar-splits" hidden><h4>Laps and intervals</h4><div id="calendar-split-list"></div></section>
+      <p id="calendar-records" class="performance-note" hidden></p>
+    </section>
+    <form id="calendar-feedback">
+      <h4>Post-ride feedback</h4>
+      <div class="coach-feedback-ratings">
+        <label>Effort (RPE)<input name="rpe" type="number" min="1" max="10" placeholder="1–10"></label>
+        <label>Leg fatigue<input name="legs" type="number" min="1" max="10" placeholder="1–10"></label>
+        <label>Cardio fatigue<input name="cardio" type="number" min="1" max="10" placeholder="1–10"></label>
+        <label>Energy level<input name="energy" type="number" min="1" max="10" placeholder="1–10"></label>
+        <label>Workout difficulty<input name="difficulty" type="number" min="1" max="10" placeholder="1–10"></label>
+        <label>Cramping<select name="cramping"><option value="">—</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+      </div>
+      <label>Pain or discomfort<input name="pain" maxlength="400"></label>
+      <label>Comments<textarea name="notes" rows="2" maxlength="1200"></textarea></label>
+      <div class="coach-actions"><button>Save feedback</button><button type="submit" id="calendar-coach-analyze" class="primary">Analyze my ride</button><output id="calendar-feedback-status" role="status"></output></div>
+    </form>
+  </article>
+  <form id="calendar-plan" hidden>
+    <button type="button" id="calendar-plan-back">‹ Back to calendar</button>
+    <h3 id="calendar-plan-title">Plan a ride</h3>
+    <label>Workout name<input id="calendar-plan-name" required maxlength="100"></label>
+    <div class="calendar-plan-fields">
+      <label>Date<input id="calendar-plan-date" type="date" required></label>
+      <label>Duration (minutes)<input id="calendar-plan-duration" type="number" min="1" max="1200" step="1" required></label>
+      <label>Target FTP (%) <input id="calendar-plan-power" type="number" min="1" max="250" step="1"></label>
+    </div>
+    <label>Workout notes<textarea id="calendar-plan-notes" maxlength="3000" rows="4"></textarea></label>
+    <div class="calendar-plan-controls"><button class="primary" type="submit">Save workout</button><button id="calendar-plan-start" type="button" hidden>Start workout</button><button id="calendar-plan-remove" type="button" hidden>Remove workout</button></div>
+  </form>
+</dialog>
+<dialog id="install-help" class="dashboard-editor" aria-labelledby="install-title">
+  <form method="dialog">
+    <div class="dashboard-editor-head"><h2 id="install-title">Install Ridge Ride</h2></div>
+    <p id="install-status" role="status">Waiting for Chrome to make installation available.</p>
+    <div class="dashboard-editor-foot"><button class="primary">Done</button></div>
+  </form>
+</dialog>
+<dialog id="buckets-dialog" class="setup-dialog" aria-labelledby="buckets-title">
+  <div class="setup-dialog-head"><h2 id="buckets-title">Power Buckets</h2><form method="dialog"><button aria-label="Close Power Buckets">×</button></form></div>
+  <p id="buckets-ftp"></p>
+  <div class="workout-actions"><button id="buckets-calendar" type="button">Today's workout</button><button id="buckets-workload" type="button">Use recent load</button><button id="buckets-coach" type="button">Today's Coach plan</button></div>
+  <form id="buckets-form">
+    <div class="bucket-fields">
+      <label>Training focus<select id="buckets-preset">
+        <option value="recovery">Recovery</option><option value="endurance">Endurance</option><option value="tempo">Tempo</option>
+        <option value="sweetspot">Sweet spot</option><option value="threshold">Threshold</option><option value="vo2">VO₂ max</option>
+        <option value="sprint">Sprint</option><option value="mixed">Mixed intensity</option>
+      </select></label>
+      <label>Available minutes<input id="buckets-minutes" type="number" min="10" max="360" required></label>
+    </div>
+    <fieldset class="bucket-fields"><legend>Target points</legend>
+      <label>Endurance<input id="buckets-goal-endurance" type="number" min="0" step="0.1" required></label>
+      <label>High Intensity<input id="buckets-goal-high" type="number" min="0" step="0.1" required></label>
+      <label>Explosive<input id="buckets-goal-explosive" type="number" min="0" step="0.1" required></label>
+    </fieldset>
+    <label><input id="buckets-audio" type="checkbox"> Speak training cues</label>
+    <p id="buckets-status" role="status"></p>
+    <button class="primary">Use these targets</button>
+  </form>
+</dialog>
+<dialog id="granite-dialog" class="setup-dialog granite-dialog" aria-labelledby="granite-title">
+  <form method="dialog" class="granite-heading"><h2 id="granite-title">Granite Pass World</h2><button aria-label="Close Granite Pass setup">Close</button></form>
+  <div class="granite-picker-top">
+    <label for="granite-ride-kind">Ride type<select id="granite-ride-kind"><option value="course">Ride a course</option><option value="explore">Explore from a starting point</option></select></label>
+    <label for="granite-units">Display units<select id="granite-units"><option value="imperial">Imperial · mi, mph, ft</option><option value="metric">Metric · km, km/h, m</option></select></label>
+  </div>
+  <div class="granite-picker">
+    <div class="granite-form">
+      <label id="granite-course-label" for="granite-course">Course<select id="granite-course"></select></label>
+      <label id="granite-start-label" for="granite-start-region">Start in</label>
+      <select id="granite-start-region">
+        <option value="village">Granite Village</option><option value="lakeWest">Crystal Lake</option>
+        <option value="forestSouth">Timber Valley</option><option value="pass">Granite Pass</option>
+        <option value="summitGate">Granite Ascent start</option><option value="summit">Summit Observatory</option>
+        <option value="foothillCross">The Foothills</option><option value="falls">Thunder Falls approach</option>
+        <option value="northPole">North Pole Village</option>
+      </select>
+      <label for="granite-traffic">Local cyclists</label>
+      <select id="granite-traffic"><option value="off">Off</option><option value="light">Light</option><option value="normal" selected>Normal</option><option value="busy">Busy</option></select>
+      <label class="granite-follow"><input type="checkbox" id="granite-follow"> Follow pacer turns in free ride</label>
+      <label for="granite-climb-pacer">Climbing pacer</label>
+      <select id="granite-climb-pacer">
+        <option value="">Use ride setup</option><option value="1">1.0 W/kg</option><option value="1.5">1.5 W/kg</option>
+        <option value="2">2.0 W/kg</option><option value="2.5">2.5 W/kg</option><option value="3">3.0 W/kg</option>
+        <option value="3.5">3.5 W/kg</option><option value="4">4.0 W/kg</option>
+      </select>
+      <div id="pace-granite-host"></div>
+      <p class="granite-route-summary" id="granite-route-summary"></p>
+      <canvas id="granite-profile" role="img" aria-label="Selected course elevation profile"></canvas>
+      <button type="button" class="primary" id="granite-open-ride">Open ride</button>
+    </div>
+    <div class="granite-map-panel">
+      <h3>Granite Pass World map</h3>
+      <canvas id="granite-preview" role="img" aria-label="All Granite Pass roads"></canvas>
+      <div class="granite-map-legend"><span>All roads</span><span id="granite-map-selected" hidden>Selected course</span></div>
+    </div>
+  </div>
+  <details class="summit-records"><summary id="granite-badge-count">Route badges</summary><ul id="granite-badge-list"></ul></details>
+  <details class="summit-records"><summary>Granite Ascent records</summary>
+    <label for="summit-record-source">Source</label>
+    <select id="summit-record-source"><option value="trainer">Trainer rides</option><option value="simulator">Simulator</option></select>
+    <div id="summit-record-data"></div>
+  </details>
+</dialog>
+
+<dialog id="earth-dialog" class="setup-dialog" aria-labelledby="earth-title">
+  <div class="setup-dialog-head"><h2 id="earth-title">Central Florida</h2><form method="dialog"><button aria-label="Close Earth setup">×</button></form></div>
+  <div id="earth-top-launch"></div>
+  <div class="earth-fields"><label>Map coverage<select id="earth-scope"><option value="florida">Central Florida</option><option value="debary">DeBary detailed map</option></select></label><button id="earth-overview" type="button">Show coverage</button></div>
+  <form id="earth-search"><label>Street, city or coordinates <input id="earth-query" type="search" placeholder="Main St, Enterprise or 28.55, -81.77" maxlength="120"></label><button>Search</button></form>
+  <div id="earth-results" class="earth-actions"></div>
+  <p id="earth-search-status" role="status"></p>
+  <div class="earth-actions">
+    <button id="earth-draw" type="button" aria-pressed="false">Draw route</button>
+    <span id="earth-draw-tools" hidden>
+      <button id="earth-draw-undo" type="button">Undo point</button>
+      <button id="earth-draw-build" type="button">Preview route</button>
+      <button id="earth-draw-loop" type="button">Close loop</button>
+      <button id="earth-draw-cancel" type="button">Cancel drawing</button>
+    </span>
+  </div>
+  <p id="earth-draw-status" role="status" hidden></p>
+  <div class="earth-map-wrap">
+    <canvas id="earth-map" aria-label="Earth map. Drag to move, pinch or scroll to zoom, tap to choose a starting point. Arrow keys pan, plus and minus zoom." tabindex="0"></canvas>
+    <div class="earth-map-zoom" role="group" aria-label="Map zoom">
+      <button id="earth-zoom-in" type="button" aria-label="Zoom in">+</button><button id="earth-zoom-out" type="button" aria-label="Zoom out">−</button>
+    </div>
+    <p class="earth-map-hint" aria-hidden="true">Drag to move · Pinch to zoom · Tap to set start</p>
+    <a class="earth-map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
+    <span hidden><button id="earth-north" type="button" tabindex="-1">↑</button><button id="earth-south" type="button" tabindex="-1">↓</button><button id="earth-west" type="button" tabindex="-1">←</button><button id="earth-east" type="button" tabindex="-1">→</button></span>
+  </div>
+  <div class="earth-fields">
+    <label>Initial direction<select id="earth-heading"><option value="0">North</option><option value="90">East</option><option value="180">South</option><option value="270">West</option></select></label>
+    <label>Favorite start<select id="earth-favorites"></select></label>
+    <label>Save a start<input id="earth-favorite-name" maxlength="48" placeholder="Home"></label><button id="earth-save" type="button">Save location</button>
+  </div>
+  <p id="earth-candidate"></p>
+  <details id="earth-route-builder" class="earth-route-builder">
+    <summary>Route planner</summary>
+    <form id="earth-route-form" class="earth-fields">
+      <label>Route shape<select id="earth-route-shape"><option value="loop">Loop</option><option value="outback">Out and back</option></select></label>
+      <label id="earth-route-unit" for="earth-route-target">Approximate distance</label>
+      <input id="earth-route-target" type="number" min="1" max="60" step="any" required>
+      <button id="earth-route-generate" type="submit">Find route</button>
+      <button id="earth-route-cancel" type="button" hidden>Cancel search</button>
+    </form>
+    <p id="earth-route-status" role="status"></p>
+    <form id="earth-route-save" class="earth-fields" hidden>
+      <label>Route name<input id="earth-route-name" maxlength="80" required></label>
+      <button type="submit">Save route</button>
+      <button id="earth-route-clear" type="button">Clear route</button>
+      <span id="earth-drawn-launch"></span>
+    </form>
+  </details>
+  <div class="earth-fields">
+    <label>Target pacers<select id="earth-pacers"></select></label>
+    <label>Draft helpers<select id="earth-helpers"></select></label>
+    <label>Local cyclists<select id="earth-population"><option value="off">Off</option><option value="light">Light</option><option value="normal" selected>Normal</option><option value="busy">Busy</option></select></label>
+    <label>Rotating paceline<select id="earth-paceline"></select></label>
+    <label>Scenery<select id="earth-quality"></select></label>
+  </div>
+  <div id="pace-earth-host"></div>
+  <div id="earth-ride-launch"><button type="button" class="primary" id="earth-select" disabled hidden>Select route</button><button type="button" class="primary" id="earth-start" disabled>Open Earth ride</button></div>
+  <p class="performance-note">Orange, Seminole, Volusia, Lake, and Brevard. Roads load around your start and as you ride. <a href="earth-data-license.txt" target="_blank" rel="noopener">Map and elevation credits</a></p>
+</dialog>
+<dialog id="route-library" class="setup-dialog" aria-labelledby="route-library-title">
+  <div class="setup-dialog-head"><h2 id="route-library-title">Route library</h2><form method="dialog"><button aria-label="Close route library">×</button></form></div>
+  <fieldset class="route-library-maps">
+    <legend>Choose a map</legend>
+    <div id="route-library-map-options"></div>
+    <p id="route-library-map-note" hidden></p>
+  </fieldset>
+  <div id="pace-library-host"></div>
+  <section class="route-library-routes" aria-labelledby="route-library-map-title">
+    <div class="route-library-heading">
+      <h3 id="route-library-map-title"></h3>
+      <button id="route-library-explore" type="button" hidden></button>
+    </div>
+    <div id="route-library-upload" hidden>
+      <label>Upload a route file <input id="route-library-upload-file" type="file" accept=".gpx,.tcx,.fit,.kml,.gz" multiple></label>
+      <p class="performance-note">GPX, TCX, FIT, and KML files with a GPS track.</p>
+      <p id="route-library-upload-status" role="status"></p>
+    </div>
+    <div class="route-library-query">
+      <label>Search this map<input id="route-library-search" type="search" placeholder="Route name or area"></label>
+      <label>Sort by<select id="route-library-sort"><option value="newest">Newest saved</option><option value="name">Name</option><option value="shortest">Shortest first</option><option value="longest">Longest first</option><option value="least-climb">Least climbing</option><option value="most-climb">Most climbing</option></select></label>
+    </div>
+    <details id="route-library-filters">
+      <summary>Route filters</summary>
+      <div class="earth-fields">
+        <label>Route shape<select id="route-library-shape"><option value="">Any shape</option><option value="loop">Loop</option><option value="outback">Out and back</option><option value="course">Course</option></select></label>
+        <label>Show<select id="route-library-view"><option value="">All routes</option><option value="saved">My saved routes</option><option value="favorite">Favorites</option></select></label>
+        <label id="route-library-min-label">Minimum distance<input id="route-library-min" type="number" min="0" step="any"></label>
+        <label id="route-library-max-label">Maximum distance<input id="route-library-max" type="number" min="0" step="any"></label>
+        <label id="route-library-min-ascent-label">Minimum elevation gain<input id="route-library-min-ascent" type="number" min="0" step="any"></label>
+        <label id="route-library-max-ascent-label">Maximum elevation gain<input id="route-library-max-ascent" type="number" min="0" step="any"></label>
+      </div>
+    </details>
+    <p id="route-library-status" role="status"></p>
+    <button id="route-library-calculate-ascent" type="button" hidden>Calculate missing elevation</button>
+    <small id="route-library-ascent-status" role="status" hidden></small>
+    <button id="route-library-clear" class="text-button" type="button" hidden>Clear route filters</button>
+    <ul id="route-library-list" class="route-library-list"></ul>
+  </section>
+</dialog>
+<dialog id="uploaded-route-preview" class="setup-dialog" aria-labelledby="uploaded-route-title">
+  <div class="setup-dialog-head">
+    <h2 id="uploaded-route-title">Uploaded route</h2>
+    <form method="dialog"><button aria-label="Close route preview">×</button></form>
+  </div>
+  <p id="uploaded-route-summary"></p>
+  <canvas id="uploaded-route-map" role="img" aria-label="Uploaded route map"></canvas>
+  <canvas id="uploaded-route-profile" role="img" aria-label="Uploaded route elevation profile"></canvas>
+  <button id="uploaded-route-select" class="primary" type="button">Select route</button>
+  <button id="uploaded-route-ride" type="button">Ride now</button>
+</dialog>
+<section id="setup-screen" aria-labelledby="setup-title">
+  <div class="home-top">
+    <div>
+      <p class="home-eyebrow" id="home-greeting">Welcome back</p>
+      <h1 id="setup-title">Ready to ride?</h1>
+    </div>
+    <dl class="home-week" aria-label="Your last 7 days">
+      <div><dt>Last 7 days</dt><dd id="week-rides">—</dd></div>
+      <div><dt>Time</dt><dd id="week-time">—</dd></div>
+      <div><dt>Distance</dt><dd id="week-distance">—</dd></div>
+      <div><dt>Climbing</dt><dd id="week-climb">—</dd></div>
+    </dl>
+  </div>
+
+  <div class="home-layout">
+    <div class="home-main">
+      <section class="home-section home-step" id="home-map-step" aria-labelledby="home-map-title">
+        <div class="step-head"><span class="step-num" aria-hidden="true">1</span><h2 id="home-map-title">Choose your map</h2></div>
+        <div class="map-cards" id="map-cards" role="radiogroup" aria-labelledby="home-map-title"></div>
+        <button id="uploaded-route-open" type="button" aria-haspopup="dialog">Uploaded Routes</button>
+      </section>
+
+      <section class="home-section home-step" id="home-type-step" aria-labelledby="home-modes-title">
+        <div class="step-head"><span class="step-num" aria-hidden="true">2</span><h2 id="home-modes-title">How do you want to ride?</h2></div>
+        <div class="ride-tiles" id="ride-tiles" role="radiogroup" aria-labelledby="home-modes-title"></div>
+        <div class="legacy-modes" hidden>
+        <nav class="game-modes" aria-label="Ride mode"><button id="mode-ride" aria-pressed="true">Free ride</button><button id="mode-traditional" type="button" aria-pressed="false" title="A paceline ridden to power: set the pull W/kg and the draft W/kg follows. Everyone, including you, takes turns on the front.">Traditional Paceline</button><button id="mode-group" type="button" aria-pressed="false" title="A club-style group ride at a set speed, such as 21–22 mph, with single or double pace lines, drop rules and sprints.">Group Ride</button><button id="mode-granite" type="button" aria-haspopup="dialog" aria-pressed="false">Granite Pass World</button><button id="mode-earth" type="button" aria-haspopup="dialog" aria-pressed="false">Ridge Rider Earth</button><button id="mode-buckets" type="button" aria-haspopup="dialog" aria-pressed="false">Power Buckets</button><button id="workout-open" type="button" aria-haspopup="dialog" aria-pressed="false">ERG workout</button><button id="mode-race" type="button" aria-haspopup="dialog" aria-pressed="false">Race</button><button id="mode-career" type="button" aria-haspopup="dialog">Career</button><button id="mode-courier" aria-pressed="false">Courier run</button><button id="mode-heist" aria-pressed="false">Teddy Heist</button><button id="mode-outbreak" aria-pressed="false">Zombie Outbreak</button></nav>
+        </div>
+      </section>
+
+      <section class="home-section home-step" id="home-company-step" aria-labelledby="home-company-title">
+        <div class="step-head"><span class="step-num" aria-hidden="true">3</span><h2 id="home-company-title">Ride options</h2></div>
+        <div class="earth-start-card" id="earth-start-card" hidden>
+          <div><strong id="network-start-title">Start anywhere in Central Florida</strong><span id="network-start-hint">Pick a start on the map, or generate a loop or out-and-back of any length.</span></div>
+          <button id="earth-route-reopen" class="primary" type="button" aria-haspopup="dialog" hidden>Choose start on map</button>
+        </div>
+        <div id="seminole-direction-control" hidden>
+          <label for="seminole-direction">Direction</label>
+          <select id="seminole-direction"><option value="reverse">Saturday direction</option><option value="gpx">As drawn in GPX</option></select>
+        </div>
+        <div id="seminole-start-control" class="seminole-start" hidden>
+          <label for="seminole-start">Start at</label>
+          <select id="seminole-start"></select>
+          <label id="seminole-start-mile-label" hidden>At <span id="seminole-start-unit">mi</span>
+            <input id="seminole-start-mile" type="number" min="0" step=".1" inputmode="decimal"></label>
+          <small id="seminole-start-note"></small>
+        </div>
+        <div class="arcade-level-picker" id="arcade-level-picker" hidden>
+          <label for="arcade-level">Chase difficulty</label>
+          <select id="arcade-level"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select>
+          <small id="arcade-level-target"></small>
+          <button id="arcade-use-ftp" type="button" hidden>Use full FTP targets</button>
+        </div>
+        <div id="pace-home-host"><section id="pace-picker" class="pace-picker" aria-label="Ride company">
+        <div class="pace-picker-head">
+          <label for="pace-mode">Riding with</label>
+          <select id="pace-mode">
+            <option value="">Custom (from Ride settings)</option>
+            <option value="solo">Solo</option>
+            <option value="pacers">Target pacers and draft helpers</option>
+            <option value="traditional">Traditional Paceline (set W/kg)</option>
+            <option value="group">Group Ride (set speed)</option>
+          </select>
+          <label id="groups-layout-control" hidden>Groups
+            <select id="groups-layout"><option value="single">Single group</option><option value="multiple">Multiple groups</option></select>
+          </label>
+          <button id="group-paceline-options" type="button" aria-haspopup="dialog">Bot settings</button>
+        </div>
+        <p id="pace-mode-help" class="pace-mode-help"></p>
+        <div class="pace-picker-head" id="pacer-warmup-options">
+          <label for="pacer-warmup-mode">Warm-up</label>
+          <select id="pacer-warmup-mode"><option value="none">None</option><option value="time">By time</option><option value="distance">By distance</option></select>
+          <label id="pacer-warmup-time" hidden>Minutes <input id="pacer-warmup-minutes" type="number" min="1" max="60" step="1" value="5"></label>
+          <label id="pacer-warmup-length" hidden>Distance (<span id="pacer-warmup-unit">mi</span>)
+            <input id="pacer-warmup-distance" type="number" min=".1" step="any" value="1"></label>
+        </div>
+        <details class="group-setup" id="groups-setup" hidden>
+          <summary><span id="groups-setup-name">Group ride settings</span> <span id="groups-setup-summary" class="group-setup-summary"></span></summary>
+          <div class="group-fields">
+<select id="groups-kind" hidden><option value="speed">Speed</option><option value="power">Power</option></select>
+            <label id="groups-pull-wkg-label" hidden>Pull (W/kg on the front)<input id="groups-pullWkg" type="number" min="0.5" max="8" step="0.1"></label>
+            <label id="groups-draft-wkg-label" hidden>Draft (W/kg on the wheel)<input id="groups-draftWkg" type="number" min="0.3" max="6" step="0.1"></label>
+            <label id="groups-band-label">Group speed
+              <select id="groups-band"><option value="speed:21">21 mph</option></select>
+            </label>
+            <label id="groups-custom-label">Other speed (<span id="groups-custom-unit">mph</span>)<input id="groups-custom" type="number" min="8" max="34" step=".5"></label>
+            <label><span id="groups-count-name">Riders per group</span><input id="groups-count" type="number" min="2" max="8"></label>
+            <label>Pull duration (s)<input id="groups-pull" type="number" min="10" max="180"></label>
+            <label>Group policy<select id="groups-policy"><option value="competitive">Competitive</option><option value="friendly">Friendly</option><option value="nodrop">No Drop</option></select><small id="groups-policy-help" class="group-policy-help"></small></label>
+            <label class="group-check"><input id="groups-sitIn" type="checkbox"> Sit in (skip my pulls)</label>
+          </div>
+          <output id="groups-estimate"></output>
+          <details><summary>More options</summary>
+            <div class="group-fields">
+              <label id="groups-interval-label">Start interval between groups (s)<input id="groups-interval" type="number" min="0" max="300"></label>
+              <label>Formation<select id="groups-formation"><option value="single">Single file</option><option value="double">Double paceline</option></select></label>
+              <label id="groups-recovery-label">Pickup recovery (s)<input id="groups-recovery" type="number" min="0" max="120"></label>
+              <label>Regroup after sprints (s)<input id="groups-regroup" type="number" min="5" max="120"></label>
+              <label id="groups-catchTime-label">Chase target time (s)<input id="groups-catchTime" type="number" min="15" max="300"></label>
+              <label class="group-check"><input id="groups-coach" type="checkbox"> Live pace suggestions</label>
+            </div>
+          </details>
+        </details>
+        </section></div>
+        <div class="my-routes" id="home-my-routes-block" hidden>
+          <h3>Your saved routes</h3>
+          <ul class="my-routes-list" id="home-my-routes"></ul>
+        </div>
+        <div class="legacy-routes" hidden><button id="route-library-open" type="button" aria-haspopup="dialog">Browse maps &amp; routes</button><div class="route-cards" id="route-cards" role="radiogroup" aria-label="Route"></div><div class="route-select-native"><label for="route-map">Route</label><select id="route-map"><option value="granite">Original Granite Pass</option><option value="seminole">Seminole Cyclists Signature Saturday</option></select></div></div>
+        <p class="home-options-empty" id="home-options-empty" hidden>Nothing else to set. Press Ride when you’re ready.</p>
+      </section>
+    </div>
+
+    <aside class="home-aside" aria-label="Your ride">
+      <figure class="setup-preview ride-card">
+        <div class="ride-card-media">
+          <img id="setup-route-image" src="route-granite.webp" alt="The road through Granite Pass">
+          <span class="hero-chip" id="home-mode-label">Free ride</span>
+        </div>
+        <figcaption class="ride-card-body">
+          <span class="ride-card-eyebrow">Your ride</span>
+          <strong class="hero-title" id="home-route-name">Granite Pass</strong>
+          <span id="home-route-pending" class="hero-sub" hidden>Choose a course or start below, then ride.</span>
+          <span class="hero-sub"><span id="setup-route-region">Alpine route</span> · <span id="setup-route-stats"></span></span>
+          <p id="workout-loaded" hidden><strong></strong> <button type="button" id="workout-unload">Clear workout</button></p>
+          <button type="button" id="open-ride" class="primary">Ride</button>
+          <button type="button" id="open-setup-options" aria-haspopup="dialog">Ride settings</button>
+        </figcaption>
+      </figure>
+      <div class="setup-device">
+    <div><strong id="source">Simulator</strong><p id="trainer-status" role="status">Try a ride without hardware.</p></div>
+    <div class="device-buttons"><button type="button" id="open-controllers" aria-haspopup="dialog">Controllers &amp; sensors</button><button type="button" id="trainer">Connect trainer</button><button type="button" id="connect-all" hidden>Connect All</button></div>
+  </div>
+      <section class="quick-options" id="home-quick-options" aria-labelledby="quick-options-title">
+        <div class="quick-options-head"><h2 id="quick-options-title">Ride options</h2><button type="button" id="quick-options-all" aria-haspopup="dialog">All settings</button></div>
+        <label>Scenery<select id="quick-quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+        <label>Lighting<select id="quick-lighting"><option value="day">Daylight</option><option value="gold">Golden hour</option><option value="cloud">Overcast</option></select></label>
+        <label>Sharpness<select id="quick-sharpness"><option value="auto">Balanced</option><option value="sharp">Sharp</option></select></label>
+        <label>Units<select id="quick-units"><option value="metric">Metric</option><option value="imperial">Imperial</option></select></label>
+        <p id="build-label" style="margin:4px 0 0;font-size:.72rem;opacity:.65">Build: Dec 17 · Zwift rides everywhere</p>
+      </section>
+      <div id="saved-ride-banner" role="status" hidden><span id="saved-ride-summary"></span> <button id="saved-ride-download" type="button" hidden>Download FIT</button> <a id="saved-ride-strava" class="strava-export" href="https://www.strava.com/upload/select" target="_blank" rel="noopener noreferrer" hidden>Upload to Strava</a> <button id="saved-ride-feedback" type="button" hidden>Add ride feedback</button></div>
+      <p id="setup-error" role="alert" hidden></p>
+    </aside>
+  </div>
+  <a class="benchmark-link" href="?benchmark=1" target="_blank" rel="noopener">Performance benchmark</a>
+</section>
+<dialog id="ride-summary" class="setup-dialog" aria-labelledby="ride-summary-title">
+  <form method="dialog">
+    <div class="summary-head">
+      <p class="home-eyebrow">Ride complete</p>
+      <h2 id="ride-summary-title">Nice ride!</h2>
+      <p id="ride-summary-note"></p>
+    </div>
+    <dl id="ride-summary-stats"></dl>
+    <div class="summary-actions">
+      <button type="button" id="ride-summary-fit" hidden>Download FIT</button>
+      <a id="ride-summary-strava" class="strava-export" href="https://www.strava.com/upload/select" target="_blank" rel="noopener noreferrer" hidden>Upload to Strava</a>
+      <button type="button" id="ride-summary-feedback" hidden>Add ride feedback</button>
+      <button value="ok" class="primary" id="ride-summary-ok" autofocus>OK</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="rider-profile" class="setup-dialog" aria-labelledby="profile-title">
+  <form method="dialog" id="profile-form">
+    <div class="setup-dialog-head"><h2 id="profile-title">Rider profile</h2><button value="cancel" type="submit" formnovalidate aria-label="Close profile">×</button></div>
+    <label for="profile-name">Display name</label>
+    <input id="profile-name" maxlength="32" autocomplete="nickname" required>
+    <label for="mass">Rider weight <output id="mass-val">75 kg</output></label>
+    <input id="mass" type="range" min="37" max="152" value="75">
+    <label for="profile-ftp">FTP (watts)</label>
+    <input id="profile-ftp" type="number" min="50" max="550" step="1" required>
+    <label for="profile-max-hr">Max heart rate (optional, for HR zones)</label>
+    <input id="profile-max-hr" type="number" min="120" max="230" step="1" placeholder="e.g. 185">
+    <label>Units<select id="units"><option value="metric">Metric</option><option value="imperial">Imperial</option></select></label>
+    <button type="submit" class="primary" value="save">Save profile</button>
+  </form>
+</dialog>
+<dialog id="controller-dialog" class="setup-dialog" aria-labelledby="controller-title">
+  <div class="setup-dialog-head">
+    <h2 id="controller-title">Devices and controls</h2>
+    <form method="dialog"><button aria-label="Close controllers">×</button></form>
+  </div>
+  <p>Wake both sides and choose your controller in Chrome. If Chrome lists both sides separately, connect each one. Press the buttons and move the paddles to test them.</p>
+  <section id="zwift-play" aria-labelledby="zwift-play-title">
+    <h3 id="zwift-play-title">Zwift Play</h3>
+    <p>Each Play half pairs on its own. Wake a half with a button press, then connect it here — left shifts down, right shifts up. These buttons only look for Zwift Play, so a paired Zwift Ride stays out of the way.</p>
+    <div class="controller-actions">
+      <button type="button" id="zwift-play-left">Connect left half</button>
+      <button type="button" id="zwift-play-right">Connect right half</button>
+    </div>
+    <p id="zwift-play-status" role="status">No Zwift Play half connected yet.</p>
+    <ul id="zwift-play-actions" aria-label="Zwift Play button assignments"></ul>
+  </section>
+  <div class="controller-actions">
+    <button type="button" id="controller-connect" class="primary">Connect controller</button>
+    <button type="button" id="controller-reconnect" hidden>Reconnect saved</button>
+    <button type="button" id="controller-export">Export log</button>
+  </div>
+  <section id="trainer-diagnostics" aria-labelledby="trainer-diag-title">
+    <h3 id="trainer-diag-title">Trainer control</h3>
+    <p id="trainer-diagnostic-mode"></p>
+    <button type="button" id="trainer-test-control" disabled>Enable virtual shifting</button>
+    <pre id="trainer-diagnostic-log" aria-label="Trainer control messages"></pre>
+    <button id="trainer-copy-log" type="button">Download trainer diagnostics</button>
+  </section>
+  <div class="controller-actions">
+    <button type="button" id="device-heart">Connect heart rate</button><span id="device-heart-status"></span>
+    <button type="button" id="device-cadence">Connect cadence</button><span id="device-cadence-status"></span>
+  </div>
+  <p id="remembered-devices"></p>
+  <p id="controller-status" role="status">Pair your Zwift Ride or Play controllers.</p>
+  <p id="controller-trainer"></p>
+  <div id="controller-devices"></div>
+  <details id="controller-mapping"><summary>Button assignments</summary>
+    <p>Paired shifters and the Earth D-pad work automatically in the ride view. Close this screen to ride.</p>
+    <label class="check"><input id="controller-enable-actions" type="checkbox"> Enable other handlebar actions</label>
+    <div id="controller-mapping-list"></div>
+    <button type="button" id="controller-mapping-defaults">Restore default assignments</button>
+  </details>
+  <h3>Recent input</h3>
+  <pre id="controller-events" aria-label="Recent controller activity" tabindex="0"></pre>
+  <h3>Raw controller packets</h3>
+  <pre id="controller-raw" aria-label="Raw controller packets" tabindex="0"></pre>
+</dialog>
+<section id="benchmark-screen" aria-labelledby="benchmark-title" hidden>
+  <h1 id="benchmark-title">Performance benchmark</h1>
+  <p>Run the same simulated ride before and after an update. Keep this tab visible and use the same orientation and graphics settings.</p>
+  <form id="benchmark-form">
+    <div class="benchmark-fields">
+      <label>Workload<select id="benchmark-workload"></select></label>
+      <label>Length<select id="benchmark-duration"><option value="60">Quick · 1 minute</option><option value="1200">Extended · 20 minutes</option><option value="2700">Soak · 45 minutes</option></select></label>
+      <label>Scenery<select id="benchmark-quality"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
+      <label>Frame rate<select id="benchmark-limit"><option value="30">Stable 30 FPS</option><option value="auto">Uncapped</option></select></label>
+    </div>
+    <label class="check"><input id="benchmark-adaptive" type="checkbox"> Adaptive detail</label>
+    <label>Run label <input id="benchmark-label" maxlength="60" placeholder="e.g. Lenovo baseline"></label>
+    <div class="benchmark-controls"><button class="primary" id="benchmark-start" type="submit">Start benchmark</button><a href="./">Return to Ridge Ride</a></div>
+    <p id="benchmark-error" role="alert" hidden></p>
+  </form>
+  <section id="benchmark-results" aria-labelledby="benchmark-results-title" hidden>
+    <h2 id="benchmark-results-title" tabindex="-1">Last result</h2>
+    <dl id="benchmark-metrics"></dl>
+    <p id="benchmark-trend"></p>
+    <p id="benchmark-compare"></p>
+    <div class="benchmark-controls"><button type="button" id="benchmark-pin">Save as baseline</button><button type="button" id="benchmark-download">Export benchmark JSON</button></div>
+  </section>
+</section>
+<main id="ride-screen" hidden>
+<section class="view" aria-label="Ride view" tabindex="0" data-dashboard="readings">
+<section id="buckets-hud" aria-label="Power Buckets points remaining" hidden>
+  <div class="bucket-bar" id="buckets-fill-endurance"><span class="bucket-track" aria-hidden="true"></span><strong id="buckets-total-endurance"></strong></div>
+  <div class="bucket-bar" id="buckets-fill-high"><span class="bucket-track" aria-hidden="true"></span><strong id="buckets-total-high"></strong></div>
+  <div class="bucket-bar" id="buckets-fill-explosive"><span class="bucket-track" aria-hidden="true"></span><strong id="buckets-total-explosive"></strong></div>
+</section>
+<div id="scene"></div>
+<dialog id="granite-map-dialog" class="setup-dialog granite-dialog" aria-labelledby="granite-map-title">
+  <form method="dialog" class="granite-heading"><h2 id="granite-map-title">Granite Pass World Map</h2><button>Close</button></form>
+  <canvas id="granite-overview" role="img" aria-label="World map with your current position"></canvas>
+</dialog>
+<div id="street-banner" role="status" aria-live="polite" hidden></div>
+<section id="earth-hud" aria-label="Earth navigation" hidden>
+  <div class="earth-location"><strong id="earth-street"></strong><small id="earth-from-start"></small><small id="earth-finish-estimate" hidden></small></div>
+  <section id="earth-guidance" aria-label="Turn-by-turn navigation" hidden>
+    <span id="earth-turn-arrow" aria-hidden="true"></span><div><strong id="earth-turn-instruction"></strong><small id="earth-turn-street"></small></div>
+  </section>
+  <div class="earth-mini-wrap">
+    <canvas id="earth-mini" role="img" aria-label="Route map and rider position"></canvas>
+    <div class="earth-mini-controls" role="group" aria-label="Map view">
+      <button type="button" class="map-view-button" data-map-size aria-controls="earth-mini" aria-pressed="false">Small map</button>
+      <button type="button" class="map-view-button" data-map-overview id="earth-mini-overview" aria-controls="earth-mini" aria-pressed="false" hidden>Full route</button>
+    </div>
+  </div>
+  <div class="earth-map-footer"><small id="earth-grade">Loading elevation…</small><button id="granite-map-open" type="button" hidden>World map</button><button id="earth-uturn" type="button">U-turn</button></div>
+  <small id="earth-draft" hidden></small>
+  <section id="race-nearby" class="race-nearby" aria-label="Riders around you" hidden>
+    <div class="race-nearby-head"><span>Near you</span><span>gap</span><span>W/kg</span><span id="race-nearby-unit">mph</span></div>
+    <ol id="race-nearby-list"></ol>
+  </section>
+  <section id="earth-junction" aria-label="Upcoming intersection" hidden><strong id="earth-distance"></strong><div id="earth-choices"></div></section>
+  <details id="earth-riders" hidden>
+    <summary id="earth-riders-summary">Nearby riders</summary>
+    <div id="earth-following"></div>
+    <label><input id="earth-auto-turns" type="checkbox"> Follow pacer turns</label>
+    <label id="granite-live-follow-label" hidden><input id="granite-live-follow" type="checkbox"> Follow pacer turns</label>
+    <div id="earth-rider-list"></div>
+  </details>
+  <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+</section>
+<div id="benchmark-overlay" hidden><span id="benchmark-progress" role="status"></span><button id="benchmark-stop" type="button">Stop test</button></div>
+<div class="ride-readings-stack">
+<dl id="ride-readings" class="ride-strip" aria-label="Live ride metrics"></dl>
+<div class="ride-group-dock">
+<details id="groups-hud" class="groups-hud" hidden>
+  <summary id="groups-summary"><span id="groups-headline">Speed group</span><span id="groups-pullbar" hidden><i></i></span></summary>
+  <div class="groups-body">
+    <label class="groups-switch">Riding with<select id="groups-switch" aria-label="Choose a group speed or ride on your own"></select></label>
+    <dl><div><dt>Group speed</dt><dd id="groups-speed"></dd></div><div><dt>Current power</dt><dd id="groups-power"></dd></div>
+      <div><dt>Optimal effort</dt><dd id="groups-optimal"></dd></div><div><dt>Draft</dt><dd id="groups-saving"></dd></div></dl>
+    <strong id="groups-pull-clock"></strong><p id="groups-message" role="status"></p>
+    <div id="groups-prompt" hidden><p id="groups-prompt-text"></p><div class="group-actions">
+      <button id="groups-join" class="primary" type="button">Join group</button><button id="groups-decline" type="button">Let group pass</button>
+    </div></div>
+    <fieldset id="groups-pace"><legend id="groups-pace-legend">Adjust current group speed</legend><div class="group-actions">
+      <button type="button" id="groups-slower" aria-label="Slow group by half a mile per hour">−</button>
+      <button type="button" id="groups-faster" aria-label="Speed group up by half a mile per hour">+</button>
+      <select id="groups-pace-band" aria-label="Set the group to a speed"><option value="">Set speed…</option></select>
+      <button id="groups-leave" type="button">Leave group</button>
+    </div></fieldset>
+    <button id="groups-radar-button" type="button" aria-controls="groups-radar" aria-expanded="false">Speed Group Radar</button>
+    <section id="groups-radar" aria-label="Speed Group Radar" hidden><ul id="groups-radar-list"></ul></section>
+  </div>
+</details>
+<p id="groups-quick" class="groups-quick" role="status" hidden></p>
+</div>
+</div>
+<section id="granite-turns" aria-label="Upcoming turn" hidden>
+  <div class="granite-turn-heading"><strong id="granite-turn-title"></strong><span id="granite-turn-distance"></span></div>
+  <div id="granite-turn-buttons"></div>
+  <small id="granite-turn-default"></small>
+</section>
+<div id="granite-badge-toast" role="status" hidden>
+  <div class="granite-badge-icon" aria-hidden="true">★</div>
+  <div><strong id="granite-badge-title"></strong><span id="granite-badge-route"></span><small id="granite-badge-detail"></small></div>
+</div>
+<section id="summit-hud" aria-label="Climb metrics" hidden>
+  <div class="summit-hud-head"><strong id="summit-headline">Granite Ascent</strong><button id="summit-minimize" type="button" aria-controls="summit-details" aria-expanded="true">Minimize</button></div>
+  <div id="summit-switchbacks"></div>
+  <div id="summit-details">
+    <dl>
+      <div><dt>Grade</dt><dd id="summit-grade"></dd></div><div><dt>Avg grade</dt><dd id="summit-average"></dd></div><div><dt>To summit</dt><dd id="summit-left"></dd></div>
+      <div><dt>Climb left</dt><dd id="summit-up"></dd></div><div><dt>Elevation</dt><dd id="summit-height"></dd></div><div><dt>VAM</dt><dd id="summit-vam"></dd></div>
+      <div><dt>Time</dt><dd id="summit-elapsed"></dd></div><div><dt>Avg power</dt><dd id="summit-power"></dd></div><div><dt>ETA</dt><dd id="summit-eta"></dd></div>
+    </dl>
+    <canvas id="summit-profile" role="img" aria-label="Upcoming climb profile. Green is easier and red is steepest."></canvas>
+    <small id="summit-comparison"></small>
+  </div>
+</section>
+<p id="auto-pause-cue" role="status" hidden>Auto-paused · Pedal to resume</p>
+<button id="warmup-ready" class="warmup-ready" type="button" hidden>I’m ready · start the race ▶</button>
+<div id="race-radio" class="race-radio" hidden aria-live="polite"><span class="race-radio-tag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H5a1 1 0 0 1-1-1zM20 14h-3v5h2a1 1 0 0 0 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Coach</span><small class="race-radio-voice"></small><p></p></div>
+<section id="race-hud" class="race-hud" hidden aria-label="Race">
+  <div class="race-hud-head"><strong id="race-name"></strong><span id="race-lap"></span></div>
+  <div class="race-hud-place"><strong id="race-position">—</strong><span id="race-field"></span><span id="race-togo"></span></div>
+  <p id="race-goal" class="race-hud-goal"></p>
+  <p id="race-tour" class="race-hud-goal race-hud-tour"></p>
+  <p id="race-leader" class="race-hud-leader"></p>
+  <ol id="race-rivals" class="race-hud-rivals" aria-label="Your rivals" hidden></ol>
+  <ol id="race-groups" class="race-hud-groups" aria-label="Groups on the road"></ol>
+  <p id="race-feed" class="race-hud-feed" aria-live="polite"></p>
+</section>
+<section id="structured-hud" class="wo-panel" hidden aria-label="Workout intervals">
+  <div class="wo-head"><strong id="structured-name"></strong><span id="structured-finish"></span></div>
+  <div class="wo-bar" aria-hidden="true"><b id="structured-finish-bar"></b></div>
+  <ol id="structured-steps" aria-label="Intervals"></ol>
+  <div class="wo-controls">
+    <button type="button" id="structured-back" aria-label="Back to the start of this interval (twice for the previous one)">⏮</button>
+    <button type="button" id="structured-skip" aria-label="Skip to the next interval">⏭</button>
+    <button type="button" id="structured-endtest" class="wo-endtest" hidden>End test</button>
+    <button type="button" id="structured-erg" class="wo-erg" aria-pressed="true">ERG</button>
+    <button type="button" id="structured-down" aria-label="Lower workout intensity">▼</button>
+    <output id="structured-intensity" aria-label="Workout intensity">100%</output>
+    <button type="button" id="structured-up" aria-label="Raise workout intensity">▲</button>
+    <button type="button" id="structured-match">Match</button>
+  </div>
+</section>
+<section id="structured-target" class="wo-target" hidden aria-label="Current interval" aria-live="off">
+  <div class="wo-goal">
+    <small id="structured-interval"></small>
+    <strong><span id="structured-goal">—</span><small>W</small></strong>
+    <span class="wo-for">for <b id="structured-left">—</b></span>
+    <small id="structured-rpm-goal"></small>
+  </div>
+  <div class="wo-now">
+    <strong><span id="structured-power">—</span><small>W</small></strong>
+    <span class="wo-now-row"><span><b id="structured-wkg">—</b> W/KG</span><span><b id="structured-rpm">—</b> RPM</span><span class="wo-hr"><b id="structured-hr">—</b> BPM</span></span>
+  </div>
+  <div class="wo-bar wo-interval-bar" aria-hidden="true"><b id="structured-interval-bar"></b></div>
+  <div class="wo-foot"><span id="structured-next"></span><span id="structured-status"></span></div>
+</section>
+<dialog id="ftp-test-dialog" class="setup-dialog ftp-test-dialog" aria-labelledby="ftp-test-title">
+  <div class="setup-dialog-head"><h2 id="ftp-test-title">Test result</h2></div>
+  <p id="ftp-test-headline" class="ftp-test-headline"></p>
+  <p id="ftp-test-detail" class="ftp-test-detail"></p>
+  <dl id="ftp-test-lines" class="ftp-test-lines"></dl>
+  <form method="dialog" class="ftp-test-actions">
+    <button type="button" id="ftp-test-undo" hidden>Undo</button>
+    <button class="primary" value="keep" autofocus>Done · keep riding</button>
+  </form>
+</dialog>
+<section id="structured-graph" class="wo-graph" hidden aria-label="Workout profile">
+  <div class="wo-grade"><small>Grade</small><strong id="structured-grade">—</strong></div>
+  <div class="wo-graph-track"><canvas id="structured-chart" role="img" aria-label="Workout profile with your power"></canvas></div>
+</section>
+<section id="outbreak-hud" aria-label="Zombie Outbreak ride data" hidden>
+  <div class="outbreak-heading">
+    <h2 id="outbreak-objective"></h2><span id="outbreak-countdown" hidden></span>
+  </div>
+  <dl class="outbreak-readings">
+    <div><dt>Power</dt><dd id="outbreak-power"></dd></div>
+    <div><dt>Target</dt><dd id="outbreak-target"></dd></div>
+    <div><dt>Cadence</dt><dd id="outbreak-cadence"></dd></div>
+    <div><dt>Arcade speed</dt><dd id="outbreak-speed"></dd></div>
+    <div><dt>Heart rate</dt><dd id="outbreak-heart"></dd></div>
+    <div><dt>Survival time</dt><dd id="outbreak-elapsed"></dd></div>
+  </dl>
+  <dl class="outbreak-progress">
+    <div><dt>Lives</dt><dd id="outbreak-lives"></dd></div>
+    <div><dt>Score</dt><dd id="outbreak-score"></dd></div>
+    <div><dt>Zombies behind</dt><dd id="outbreak-gap"></dd></div>
+    <div><dt>Next safe zone</dt><dd id="outbreak-safe"></dd></div>
+  </dl>
+  <div class="outbreak-inventory"><span id="outbreak-item"></span><button id="outbreak-use" type="button" hidden>Use power-up</button></div>
+  <div id="outbreak-distance"></div>
+  <div id="outbreak-message" role="status" hidden></div>
+  <div id="outbreak-fork" hidden>
+    <button id="outbreak-left" type="button" aria-pressed="true">← Hillside <small>Fewer zombies</small></button>
+    <button id="outbreak-right" type="button" aria-pressed="false">Cave → <small>More zombies</small></button>
+  </div>
+</section>
+<section id="outbreak-finish" class="ride-start-panel" aria-labelledby="outbreak-result" hidden>
+  <h2 id="outbreak-result"></h2><p id="outbreak-summary"></p><p id="outbreak-achievements" hidden></p>
+  <button type="button" class="primary" id="outbreak-retry">Play again</button>
+  <button type="button" id="outbreak-home">Setup</button>
+</section>
+<div id="groups-pull-alert" class="pull-alert" role="alert" hidden><strong id="groups-pull-alert-title"></strong><span id="groups-pull-alert-detail"></span></div>
+<div id="lap-toast" class="lap-toast" role="status" hidden><strong id="lap-toast-title"></strong><span id="lap-toast-detail"></span></div>
+<div id="effort-bar" class="effort-bar" role="status" aria-live="off" hidden><div class="effort-track"><div class="effort-zones"></div><div class="effort-marker"></div></div><div class="effort-text"><strong class="effort-label"></strong><span class="effort-detail"></span></div></div>
+<div id="pacer-warmup-hud" class="pacer-warmup-hud" hidden><strong>Pacer warm-up</strong><span id="pacer-warmup-remaining"></span></div>
+<section id="sprint-hud" aria-label="Sprint timing" hidden>
+  <div role="status" aria-atomic="true">
+    <small id="sprint-phase"></small>
+    <h2><span id="sprint-name"></span> <span id="sprint-length" hidden></span></h2>
+  </div>
+  <dl id="sprint-live" hidden>
+    <div><dt>Elapsed</dt><dd id="sprint-elapsed"></dd></div>
+    <div><dt>To finish</dt><dd id="sprint-remaining"></dd></div>
+  </dl>
+  <strong id="sprint-gap"></strong>
+  <div id="sprint-clock"></div>
+  <div id="sprint-reference"></div>
+  <ol id="sprint-standings" aria-label="Sprint finish standings" hidden></ol>
+</section>
+<div id="route-cue" role="status" hidden></div>
+<button class="dashboard-settings" id="open-dashboard" type="button" aria-haspopup="dialog">Metrics</button>
+<dialog class="dashboard-editor" id="dashboard-editor" aria-labelledby="dashboard-title">
+  <form method="dialog">
+    <div class="dashboard-editor-head">
+      <h2 id="dashboard-title">Ride dashboard</h2>
+      <button aria-label="Close dashboard settings" value="close" type="submit">✕</button>
+    </div>
+    <label for="dashboard-layout">Layout</label>
+    <select id="dashboard-layout"><option value="clean">Clean · small panels</option><option value="readings">Ride panel</option><option value="compact">Compact telemetry</option></select>
+    <label for="hud-layout">HUD layout</label>
+    <select id="hud-layout"><option value="auto">Auto · fit this screen</option><option value="desktop">Desktop</option><option value="mobile">Mobile</option></select>
+    <label for="hud-scale">HUD scale <output id="hud-scale-value">100%</output></label>
+    <input id="hud-scale" type="range" min="85" max="120" step="5" value="100">
+    <p class="setting-note" id="hud-layout-note">Auto uses the mobile HUD on phone-sized screens and the desktop HUD everywhere else.</p>
+    <div id="gauge-fields"></div>
+    <div class="dashboard-editor-foot">
+      <button id="dashboard-defaults" type="button">Restore defaults</button>
+      <button class="primary" value="done" type="submit">Done</button>
+    </div>
+  </form>
+</dialog>
+<div class="route-nav" id="route-nav" role="region" aria-label="Ride navigation">
+  <button id="phone-map" type="button" aria-controls="nav-map nav-full nav-near" aria-expanded="false">Expand map</button>
+  <section class="nav-panel ride-map" id="nav-map" aria-label="Live route map">
+    <div class="nav-heading ride-map-heading"><strong id="ride-map-distance"></strong>
+      <button class="map-view-button" type="button" data-map-size aria-controls="ride-map" aria-pressed="false">Small map</button>
+      <button class="map-view-button" id="ride-map-mode" type="button" data-map-overview aria-controls="ride-map" aria-pressed="false">Full route</button>
+      <button class="nav-minimize" type="button" data-minimize="map" aria-label="Minimize map" title="Minimize map">−</button>
+    </div>
+    <canvas id="ride-map" role="img" aria-label="Live position and heading on the route"></canvas>
+  </section>
+  <div class="nav-restore" id="nav-restore" role="group" aria-label="Restore minimized panels" hidden>
+    <button type="button" data-restore="map" aria-controls="nav-map" aria-label="Restore map" title="Restore map" hidden></button>
+  </div>
+</div>
+<section id="elevation-bar" aria-label="Route elevation and grade">
+  <div class="elev-grade"><small>Grade</small><strong id="fullscreen-grade">+0.0%</strong></div>
+  <div class="elev-track">
+    <canvas id="fullscreen-profile" role="img" aria-label="Route elevation and current position"></canvas>
+    <div class="elev-meta"><span id="elev-progress"></span></div>
+  </div>
+  <div class="elev-hidden" hidden>
+    <label id="fullscreen-position-label" for="fullscreen-position">Drag to preview <output id="fullscreen-position-val">0 m</output></label>
+    <input id="fullscreen-position" type="range" min="0" max="1" step="1" value="0">
+    <canvas id="near-profile"></canvas><span id="near-profile-range"></span>
+  </div>
+</section>
+<section id="sag-panel" aria-label="El Cheapo SAG stop" hidden>
+  <strong id="sag-title"></strong>
+  <p id="sag-detail" role="status"></p>
+  <div>
+    <button id="sag-accept" class="primary" type="button">Take SAG stop</button>
+    <button id="sag-skip" type="button">Keep riding</button>
+    <button id="sag-resume" class="primary" type="button" hidden>Resume simulation</button>
+  </div>
+</section>
+<section id="finish-panel" aria-labelledby="finish-title" hidden>
+  <div class="finish-checkers" aria-hidden="true"></div>
+  <div class="finish-content">
+    <div class="finish-heading">
+      <div><h2 id="finish-title" aria-live="polite"></h2><p id="finish-note"></p></div>
+      <button id="close-finish" type="button" aria-label="Close ride summary">✕</button>
+    </div>
+    <dl id="finish-stats"></dl>
+    <section id="race-results" class="race-results" hidden aria-label="Race results"><h3>Results</h3><ol></ol><p></p><p class="race-debrief" hidden></p><div class="race-tour-summary" hidden><div></div><button type="button">Tour standings</button></div></section>
+    <div class="finish-actions">
+      <button id="finish-done" type="button" class="primary">Save &amp; finish</button>
+      <button id="next-lap" type="button">Ride another lap</button>
+      <button id="end-at-finish" type="button">Stay here</button>
+      <button id="finish-download" type="button" hidden>Download FIT</button>
+      <a id="finish-strava" class="strava-export" href="https://www.strava.com/upload/select" target="_blank" rel="noopener noreferrer" hidden>Upload to Strava</a>
+      <button id="finish-feedback" type="button" hidden>Add ride feedback</button>
+    </div>
+  </div>
+</section>
+<section id="heist-finish" aria-labelledby="heist-finish-title" hidden>
+  <h2 id="heist-finish-title" role="status"></h2>
+  <p id="heist-finish-detail"></p>
+  <dl id="heist-finish-stats">
+    <div><dt>Ride time</dt><dd id="heist-finish-time"></dd></div>
+    <div><dt>Sprint targets</dt><dd id="heist-finish-sprints"></dd></div>
+    <div><dt>Easy recoveries</dt><dd id="heist-finish-recoveries"></dd></div>
+  </dl>
+  <div class="finish-actions">
+    <button id="heist-again" type="button" class="primary">Play again</button>
+    <button id="heist-free-ride" type="button">Return to Free Ride</button>
+    <button id="heist-download" type="button" hidden>Download FIT</button>
+    <a id="heist-strava" class="strava-export" href="https://www.strava.com/upload/select" target="_blank" rel="noopener noreferrer" hidden>Upload to Strava</a>
+  </div>
+</section>
+<dialog id="ride-confirm" class="setup-dialog" aria-labelledby="ride-confirm-title">
+  <form method="dialog">
+    <h2 id="ride-confirm-title"></h2>
+    <p id="ride-confirm-detail"></p>
+    <div class="confirm-actions">
+      <button value="cancel" id="ride-confirm-cancel" autofocus>Cancel</button>
+      <button value="confirm" id="ride-confirm-ok" class="primary"></button>
+    </div>
+  </form>
+</dialog>
+<button id="center-play" type="button" aria-label="Pause ride" data-state="pause"><span aria-hidden="true"></span></button>
+<dialog id="fullscreen-paused" aria-labelledby="pause-title" class="setup-dialog">
+  <form method="dialog">
+    <div class="setup-dialog-head"><h2 id="pause-title">Ride paused</h2><button id="pause-close" value="resume" aria-label="Close and resume ride">×</button></div>
+    <div class="pause-actions">
+      <button id="fullscreen-resume" value="resume" class="primary" autofocus>Resume Ride</button>
+      <button id="pause-save-end" type="button">Save &amp; End Ride</button>
+      <button id="pause-discard" type="button" class="danger">Discard Ride</button>
+    </div>
+    <p id="pause-connection-note" hidden>Waiting for your trainer connection.</p>
+    <button id="pause-reconnect" type="button" hidden>Reconnect trainer</button>
+  </form>
+</dialog>
+<section id="ride-start-panel" class="ride-start-panel" aria-labelledby="ride-start-title" hidden>
+  <h2 id="ride-start-title">Ready to ride</h2>
+  <p id="ride-start-detail" role="status"></p>
+  <button type="button" id="stage-start" class="primary">Start ride</button>
+  <button type="button" id="stage-pedal" class="primary" hidden>Simulate pedaling</button>
+  <button type="button" id="stage-cancel" hidden>Cancel start</button>
+</section>
+<div class="ride-session-actions">
+  <div id="watt-lock-controls" class="watt-lock-controls" hidden>
+    <div class="watt-lock-buttons">
+      <button type="button" id="watt-down" aria-label="Lower power target" hidden>−</button>
+      <button type="button" id="watt-lock" aria-pressed="false">Watt Lock</button>
+      <button type="button" id="watt-up" aria-label="Raise power target" hidden>+</button>
+    </div>
+    <p id="watt-lock-status" role="status" hidden></p>
+  </div>
+  <button type="button" id="return-setup" aria-haspopup="dialog" aria-controls="ride-options">Setup</button>
+  <button type="button" id="open-ride-options" aria-haspopup="dialog">Settings</button>
+  <button type="button" id="ride-devices" aria-haspopup="dialog" onclick="window.ridgeDevices?.open()">Devices</button>
+  <button type="button" id="ride-music" aria-haspopup="dialog" data-open-music>♫ Music</button>
+</div>
+<div class="scenery-credit" id="seminole-credit" hidden><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></div>
+<div class="bear-mirror" id="bear-mirror" hidden><span>Rear view</span></div>
+<div class="route-title"><small>Alpine route</small><h1>Granite Pass</h1><span id="route-length"></span></div>
+<section id="courier-hud" class="courier-hud" aria-label="Courier mission" hidden>
+  <div class="courier-stats">
+    <div><span id="courier-clock-label">Time left</span><strong id="courier-clock">6:00</strong></div>
+    <div><span>Deliveries</span><strong id="courier-count">0 / 8</strong></div>
+    <div><span>Score</span><strong id="courier-score">0</strong></div>
+  </div>
+  <strong id="courier-destination"></strong>
+  <div id="courier-detail"></div>
+  <div id="courier-notice"></div>
+  <div id="cargo-hud" hidden><span id="cargo-name"></span><meter id="cargo-condition" min="0" max="100" low="35" high="70" optimum="100"></meter><strong id="cargo-value"></strong><small id="cargo-warning"></small></div>
+  <div id="rival-status" hidden></div>
+  <div id="courier-fork" hidden>
+    <div>Choose your road · Passenger can pick</div>
+    <div class="fork-buttons">
+      <button type="button" id="choose-hill" aria-pressed="false">1 · Left<strong>Hillside group</strong></button>
+      <button type="button" id="choose-cave" aria-pressed="true">2 · Right<strong>Cave shortcut · Teddy risk</strong></button>
+    </div>
+  </div>
+</section>
+<section id="heist-hud" class="courier-hud heist-hud" aria-label="Teddy Heist workout" hidden>
+  <div class="heist-heading"><strong id="heist-stage" role="status"><span id="heist-stage-full"></span><span id="heist-stage-short"></span></strong><strong id="heist-time"></strong></div>
+  <div id="heist-cue"></div>
+  <div id="heist-effort" class="heist-effort"><span id="heist-band"><span id="heist-band-value"></span><span id="heist-band-label"> target</span></span><strong id="heist-match"></strong></div>
+  <progress id="heist-progress" max="450" value="0" aria-label="Workout progress"></progress>
+  <div id="heist-round"></div>
+  <div id="heist-result"></div>
+  <button type="button" id="heist-sim">Match target</button>
+</section>
+<button id="fullscreen" class="icon-button" type="button" aria-label="Toggle fullscreen" title="Toggle fullscreen">⛶</button>
+<div id="error" hidden role="alert"></div>
+<div id="delivery-feedback" class="delivery-feedback" role="status" hidden>
+  <strong id="delivery-title"></strong><span id="delivery-detail"></span>
+</div>
+<div id="crash-panel" class="crash-panel" role="status" hidden>
+  <h2 id="crash-title">Tackled!</h2><span id="crash-detail">Getting back on the bike…</span>
+</div>
+<div class="road-controls" aria-label="Road controls">
+  <button id="quick-regroup" type="button" title="Bring the bots back right in front of you (R)" hidden>Regroup <kbd>R</kbd></button>
+  <button id="dashboard-play" type="button" aria-label="Start ride">Start</button>
+  <button id="brake" type="button" title="Hold B to brake">Brake <kbd>B</kbd></button>
+  <button id="bell" type="button" title="Ring the bell with G">Bell <kbd>G</kbd></button>
+  <button id="seminole-turn" type="button" title="Turn around at your current location (U)" hidden>U-turn <kbd>U</kbd></button>
+  <span id="bell-notice" role="status" hidden>Ding ding!</span>
+</div>
+<div class="hud" aria-label="Ride telemetry">
+<dl class="telemetry-grid">
+<div class="metric primary-metric"><dt>Speed</dt><dd><strong id="speed">0.0</strong><span data-unit="speed">km/h</span></dd></div>
+<div class="metric power-metric"><dt>Power / kg</dt><dd><strong id="watts-per-kg">2.93</strong><span>W/kg</span></dd></div>
+<div class="metric"><dt>Power</dt><dd><strong id="watts">220</strong><span>W</span></dd></div>
+<div class="metric"><dt>Cadence</dt><dd><strong id="rpm">85</strong><span>rpm</span></dd></div>
+<div class="metric"><dt>Heart rate</dt><dd><strong id="heart-rate">—</strong><span>bpm</span></dd></div>
+<div class="metric"><dt>Grade</dt><dd><strong id="grade">0.0</strong><span>%</span></dd></div>
+<div class="metric"><dt>Elevation</dt><dd><strong id="elevation">22</strong><span data-unit="height">m</span></dd></div>
+<div class="metric"><dt>Climbed</dt><dd><strong id="ascent">0</strong><span data-unit="height">m</span></dd></div>
+<div class="metric"><dt>Distance</dt><dd><strong id="ride-distance">0.00</strong><span data-unit="distance">km</span></dd></div>
+<div class="metric"><dt>Ride time</dt><dd><strong id="time">0:00</strong></dd></div>
+<div class="metric"><dt>Avg. speed</dt><dd><strong id="average-speed">0.0</strong><span data-unit="speed">km/h</span></dd></div>
+</dl>
+<div id="draft-status" hidden></div>
+<div id="cave-status" class="cave-status" hidden></div>
+<div id="bear-status" class="bear-status" hidden></div>
+<div class="shift-controls" aria-label="Virtual gears">
+<button id="shift-down" type="button" aria-label="Shift to an easier gear" title="Easier gear [">−</button>
+<output id="gear-display" aria-live="polite">Gear 12 / 24</output>
+<button id="shift-up" type="button" aria-label="Shift to a harder gear" title="Harder gear ]">+</button>
+</div>
+<span id="trainer-control-cue" role="status" hidden></span>
+</div>
+</section>
+</main>
+<dialog id="company-setup" class="setup-dialog company-setup" aria-labelledby="company-setup-title">
+<div class="setup-dialog-head"><h2 id="company-setup-title">Ride setup</h2><form method="dialog"><button class="primary" autofocus>Done</button></form></div>
+<p id="company-setup-help" class="company-setup-help"></p>
+<div id="company-setup-host"></div>
+</dialog>
+<dialog id="ride-options" class="setup-dialog" aria-labelledby="ride-options-title">
+<div class="setup-dialog-head"><h2 id="ride-options-title">Ride settings</h2><button type="button" id="ride-options-devices" onclick="window.ridgeDevices?.open()">Devices · reconnect</button><form method="dialog"><button id="close-ride-options" autofocus>Close</button></form></div>
+<section id="ride-options-groups" class="ride-options-groups" aria-label="Group ride settings"><p class="ride-options-groups-note" id="ride-options-groups-note"></p><div id="pace-options-host"></div></section>
+<label id="buckets-hud-option"><input id="buckets-hud-toggle" type="checkbox"> Show Power Buckets during free ride</label>
+<label><input id="effortBarShow" type="checkbox" checked> Show the draft power bar (watts to hold your place in a group or paceline)</label>
+<label for="powerDisplay">Power display</label>
+<select id="powerDisplay"><option value="3">3-second average</option><option value="instant">Instant</option><option value="10">10-second average</option></select>
+<label for="other-riders">Other riders on the road</label>
+<select id="other-riders"><option value="off">Off</option><option value="light">Little</option><option value="normal">Medium</option><option value="busy">Heavy</option></select>
+<label for="granite-ride-units">Display units</label>
+<select id="granite-ride-units"><option value="imperial">Imperial · mi, mph, ft</option><option value="metric">Metric · km, km/h, m</option></select>
+<label><input id="summit-hud-toggle" type="checkbox" checked> Show Granite Ascent climb HUD</label>
+<details id="buckets-guidance" hidden>
+  <summary>Power Buckets guidance</summary>
+  <p><strong id="buckets-state"></strong> · <strong id="buckets-target"></strong> <span id="buckets-range"></span></p>
+  <p id="buckets-timing"></p><small id="buckets-eta"></small>
+  <div class="workout-actions"><button id="buckets-push" type="button" hidden>Start effort</button><button id="buckets-skip" type="button" hidden>Skip effort</button><button id="buckets-extend" type="button">+5 min</button></div>
+</details>
+<button type="button" id="open-ride-controllers" aria-haspopup="dialog">Controllers</button>
+<div id="outbreak-options" hidden>
+  <div class="outbreak-settings">
+    <label>Difficulty<select id="outbreak-difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>
+    <label>Training<select id="outbreak-profile"><option value="chase" selected>FTP chase</option><option value="endurance">Endurance cap</option><option value="tempo">Tempo cap</option><option value="sweet">Sweet spot cap</option><option value="interval">Interval cap</option></select></label>
+    <label>Survival duration<select id="outbreak-duration"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option><option value="0">Endless</option></select></label>
+    <label>Warm-up minutes<input id="outbreak-warmup" type="number" min="0" max="15" step="1" value="1"></label>
+    <label>Cooldown minutes<input id="outbreak-cooldown" type="number" min="0" max="15" step="1" value="1"></label>
+    <label>Default route<select id="outbreak-branch"><option value="hill">Hillside</option><option value="cave">Cave shortcut</option></select></label>
+  </div>
+  <label class="check"><input type="checkbox" id="outbreak-auto" checked> Automatically use power-ups</label>
+  <label class="check"><input type="checkbox" id="outbreak-voice"> Spoken outbreak alerts</label>
+  <p id="outbreak-best"></p>
+  <button type="button" id="outbreak-sim" hidden>Match outbreak target</button>
+  <button type="button" id="outbreak-end" hidden>End run</button>
+</div>
+<aside class="ride-options-grid">
+<section class="panel">
+<div class="panel-head"><h2>Ride controls</h2><span id="state" role="status">Ready</span></div>
+<details id="sprint-settings" hidden>
+  <summary>Sprint targets</summary>
+  <form id="sprint-targets">
+    <p>Use seconds or minutes:seconds. Leave blank to race your best time.</p>
+    <div id="sprint-fields"></div>
+    <button type="submit">Save sprint targets</button>
+    <p id="sprint-settings-status" role="status"></p>
+  </form>
+</details>
+<details id="sprint-lineup" hidden>
+  <summary>Sprint bots</summary>
+  <form id="sprint-lineup-form">
+    <input id="sprint-player-name" type="hidden">
+    <label for="sprint-opponent-count">Sprint opponents</label>
+    <select id="sprint-opponent-count">
+      <option value="0">None</option><option value="1">1 rider</option><option value="2">2 riders</option>
+      <option value="3">3 riders</option><option value="4">4 riders</option>
+    </select>
+    <div id="sprint-opponent-fields"></div>
+    <button type="submit">Save sprint lineup</button>
+    <p id="sprint-lineup-status" role="status">The lineup joins you at the next sprint warning.</p>
+  </form>
+</details>
+<label id="group-ride-control" hidden>Group ride
+  <select id="groupRide"><option value="solo">Normal pacers</option><option value="regroup">Sprint and regroup</option></select>
+</label>
+<div id="courier-difficulty-control" hidden>
+<label for="courierDifficulty">Arcade difficulty</label>
+<select id="courierDifficulty">
+<option value="easy">Easy</option><option value="standard" selected>Standard</option><option value="hard">Hard</option>
+</select>
+<p id="courier-difficulty-hint"></p>
+</div>
+<div id="heist-setup" hidden>
+<label for="heist-difficulty">Difficulty</label>
+<select id="heist-difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select>
+<p>Rider profile FTP <output id="heist-ftp-value">200 W</output></p>
+<p id="heist-plan">7:30 · 4 × 30 s sprints · 60 s easy spins between</p>
+</div>
+<div class="buttons" id="options-playback"><button id="play" class="primary">Start ride</button><button id="reset" title="Reset ride">Reset</button></div>
+<button id="show-finish" type="button" class="text-button" hidden>View finish summary</button>
+<div id="export-controls" class="export-controls" hidden>
+<div class="export-actions"><button id="download-ride" disabled>Download FIT</button><a id="options-strava" class="strava-export" href="https://www.strava.com/upload/select" target="_blank" rel="noopener noreferrer" hidden>Upload to Strava</a></div>
+<p id="export-status" role="status"></p>
+</div>
+<label class="check bear-setting"><input type="checkbox" id="bearChallenge" checked> Bear chase</label>
+<label for="power">Simulated power <output id="power-val">220 W</output></label>
+<input id="power" type="range" min="0" max="850" step="5" value="220">
+<div class="presets"><button data-power="0">Coast</button><button data-power="160">Easy</button><button data-power="260">Tempo</button><button data-power="420">Sprint</button></div>
+<label for="cadence">Simulated cadence <output id="cadence-val">85 rpm</output></label>
+<input id="cadence" type="range" min="0" max="150" value="85">
+</section>
+<section class="panel">
+<div class="panel-head"><h2>Ride bots</h2><button class="text-button" id="regroup" title="Move target pacers back ahead" disabled>Regroup ahead</button></div>
+<div id="paceline-control" hidden>
+  <label>Rotating paceline<select id="pacelineCount">
+    <option value="0">Off</option><option value="1">1 bot</option><option value="2">2 bots</option><option value="3">3 bots</option><option value="4">4 bots</option>
+    <option value="5">5 bots</option><option value="6">6 bots</option><option value="7">7 bots</option><option value="8">8 bots</option>
+  </select></label>
+  <div id="paceline-settings" hidden>
+    <label>Pulls<select id="pacelineMode"><option value="time">Time per rider</option><option value="distance">Distance per rider</option><option value="mixed">Mix time and distance</option><option value="random">Random time</option></select></label>
+    <label for="pacelineEffort">Base pace <output id="paceline-effort-value"></output></label>
+    <input id="pacelineEffort" type="range" min="1" max="8" step=".1" value="3">
+    <p class="bot-note">Ride close behind the line for the strongest draft. Push harder to lift the pace from the back. When you take a pull, you set the speed.</p>
+    <p id="paceline-random-note" class="bot-note" hidden>Each pull lasts 12–35 seconds.</p>
+    <div id="paceline-pull-list" aria-label="Pull length per rider"></div>
+  </div>
+</div>
+<div id="regular-bots">
+<label class="bot-group-label"><span><i class="bot-swatch helper"></i>Draft helpers</span>
+<select id="helperCount">
+<option value="0">0 · Off</option><option value="1">1 helper</option><option value="2">2 helpers</option>
+<option value="3">3 helpers</option><option value="4">4 helpers</option>
+</select></label>
+<p class="bot-note">Lime helpers stay just ahead at your speed and cut air drag.</p>
+<div class="bot-group-label"><span><i class="bot-swatch pacer"></i>Target pacers</span></div>
+<div class="fields">
+<label>Number of pacers<select id="botCount">
+<option value="0" id="bot-count-default">0 · Off</option><option value="1">1 bot</option><option value="2">2 bots</option><option value="3">3 bots</option>
+<option value="4">4 bots</option><option value="5">5 bots</option><option value="6">6 bots</option><option value="7">7 bots</option><option value="8">8 bots</option>
+</select></label>
+<label>Base effort units<select id="botMode"><option value="ratio">W/kg</option><option value="watts">Watts</option></select></label>
+</div>
+<div id="bot-ratio-control"><label for="botRatio">Base effort <output id="bot-ratio-value">3.0 W/kg</output></label><input id="botRatio" type="range" min="1" max="9" step="0.1" value="3"></div>
+<div id="bot-watts-control" hidden><label for="botWatts">Base power <output id="bot-watts-value">225 W</output></label><input id="botWatts" type="range" min="75" max="675" step="5" value="225"></div>
+<div id="pacer-targets" hidden>
+  <div id="pacer-target-list" aria-label="Individual pacer W/kg targets"></div>
+</div>
+</div>
+</section>
+<section class="panel">
+<div class="panel-head"><h2>Scene tuning</h2><button id="defaults" class="text-button">Restore defaults</button></div>
+<div class="fields"><label>Camera<select id="camera"><option value="chase">Chase (close)</option><option value="high">High chase</option><option value="first" selected>First person</option></select></label>
+<label>Lighting<select id="lighting"><option value="day">Daylight</option><option value="gold">Golden hour</option><option value="cloud">Overcast</option></select></label></div>
+<label for="fov">Field of view <output id="fov-val">64°</output></label>
+<input id="fov" type="range" min="45" max="95" value="64">
+<div class="fields"><label>Scenery<select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><label>Playback<select id="rate"><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div>
+<label class="jersey-color">Jersey colour<input type="color" id="jerseyColor" value="#769346"></label>
+<label class="check"><input type="checkbox" id="adaptive" checked> Adaptive detail</label>
+<label>Frame rate<select id="frameTarget"><option value="30">Stable 30 FPS</option><option value="auto">Uncapped</option></select></label>
+<label>Render sharpness<select id="sharpness"><option value="auto">Balanced · smoother</option><option value="sharp">Sharp · full screen resolution</option></select></label>
+<p id="performance-status" class="performance-status"></p>
+<label class="check"><input type="checkbox" id="ghost" checked> Show personal-best ghost</label>
+<label class="check"><input type="checkbox" id="rideAudio" checked> Ride sounds and sprint announcements</label>
+</section>
+<section class="panel trainer" id="grade-option" hidden>
+<div class="panel-head"><h2>Trainer resistance</h2></div>
+<label class="check"><input type="checkbox" id="trainer-grade"> Use road grade for resistance</label>
+<label class="check"><input type="checkbox" id="trainer-gears" disabled> Apply virtual gears to resistance</label>
+<label for="trainerDifficulty">Trainer difficulty <output id="trainerDifficulty-val">100%</output></label>
+<input id="trainerDifficulty" type="range" min="0" max="100" step="5" value="100">
+<label><input id="autoPause" type="checkbox" checked> Auto-pause when I stop pedaling</label>
+<label for="autoPauseDelay">Auto-pause delay <output id="autoPauseDelay-val">4 s</output></label>
+<input id="autoPauseDelay" type="range" min="2" max="12" step="1" value="4">
+<p class="setting-note">How steep hills feel on your trainer. 100% is the real grade, 50% makes a 6% climb feel like 3%. Your speed in the game is not affected.</p>
+</section>
+</aside>
+<section class="profile panel">
+<div class="panel-head"><h2>Elevation profile</h2><span id="distance">0 m</span></div>
+<canvas id="profile" role="img" aria-label="Elevation chart with a climb, summit and descent"></canvas>
+<label id="preview-label" for="position">Drag to preview route <output id="position-val">0 m</output></label>
+<input id="position" type="range" min="0" max="1" step="1" value="0">
+<div class="profile-footer"><span>Start</span><span id="end-dist"></span></div>
+<div id="cave-shortcuts" class="cave-shortcuts" aria-label="Preview caves"></div>
+<div id="seminole-profile" hidden>
+  <div id="seminole-shortcuts" class="cave-shortcuts" aria-label="Preview route landmarks"></div>
+  <canvas id="seminole-map" role="img" aria-label="Seminole Cyclists Signature Saturday route and water map"></canvas>
+  <p class="map-credit">Route from supplied GPX · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via <a href="https://openfreemap.org/">OpenFreeMap</a> and <a href="https://openmaptiles.org/">OpenMapTiles</a> · Elevation <a href="https://www.usgs.gov/3d-elevation-program">USGS 3DEP</a></p>
+</div>
+</section>
+</dialog>
+</body>
+</html>
+
+
+

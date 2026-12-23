@@ -1,0 +1,232 @@
+/* Race mode */
+.race-dialog { width:min(860px,calc(100% - 24px)); }
+.race-intro { margin:0 0 10px; color:#cfe0d5; line-height:1.4; }
+.race-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:8px; }
+.race-options small { display:block; color:#a9c2b2; font-size:.7rem; margin-top:2px; }
+.race-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px; }
+.race-section { grid-column:1/-1; margin:8px 0 0; font-size:.85rem; letter-spacing:.06em; text-transform:uppercase; color:#d8ee9d; }
+.race-card { display:flex; flex-direction:column; gap:6px; padding:12px; border-radius:12px; background:#1b2a23; border:1px solid #40584c; border-left:4px solid #f97316; }
+.race-card[data-kind="road"] { border-left-color:#3b82f6; }
+.race-card-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.race-card-head strong { font-size:1rem; }
+.race-kind { font-size:.68rem; font-weight:800; padding:2px 8px; border-radius:999px; background:#2c3f35; color:#d8ee9d; white-space:nowrap; }
+.race-facts { margin:0; font-size:.78rem; color:#d6e7dc; font-weight:700; }
+.race-blurb { margin:0; font-size:.8rem; color:#a9c2b2; line-height:1.35; flex:1; }
+.race-card button { align-self:flex-start; min-width:96px; }
+#race-status:empty { display:none; }
+@media (max-width:640px){ .race-options { grid-template-columns:1fr 1fr; } }
+
+/* In-ride race panel (sits under the power tile) */
+.race-hud { margin-top:8px; padding:9px 10px; border-radius:12px; border:1px solid var(--clean-edge,#ffffff1c);
+  background:var(--clean-glass,#0d141bd0); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+  color:#f3f6f8; font-variant-numeric:tabular-nums; pointer-events:none; font-size:.78rem; }
+.race-hud[hidden] { display:none !important; }
+.race-hud-head { display:flex; justify-content:space-between; gap:8px; color:#b8c4cf; font-weight:700; font-size:.7rem; }
+.race-hud-head strong { color:#fff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.race-hud-place { display:flex; align-items:baseline; gap:6px; margin-top:4px; }
+.race-hud-place strong { font-size:2rem; font-weight:900; line-height:1; color:#d8ee9d; }
+.race-hud-place span { color:#b8c4cf; font-weight:700; }
+.race-hud-place #race-togo { margin-left:auto; color:#fff; }
+.race-hud-leader { margin:2px 0 6px; font-weight:800; }
+.race-hud-groups { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:3px; }
+.race-hud-groups li { padding:3px 7px; border-radius:5px; background:#ffffff12; font-weight:700; }
+.race-hud-groups li.you { background:#d8ee9d33; outline:1px solid #d8ee9d; }
+.race-hud-feed { margin:6px 0 0; color:#facc15; font-weight:800; }
+.race-hud-feed:empty { display:none; }
+#ride-screen .view[data-hud="mobile"] .race-hud { padding:6px 8px; font-size:.68rem; }
+#ride-screen .view[data-hud="mobile"] .race-hud-place strong { font-size:1.4rem; }
+#ride-screen .view[data-hud="mobile"] .race-hud-groups li:nth-child(n+4) { display:none; }
+
+/* Results on the finish panel */
+.race-results { margin:10px 0; }
+.race-results h3 { margin:0 0 6px; }
+.race-results ol { margin:0; padding-left:28px; display:grid; gap:2px; font-weight:600; }
+.race-results li.you { color:#d8ee9d; font-weight:900; }
+.race-results p { margin:6px 0 0; color:#a9c2b2; font-size:.8rem; }
+.race-results p:empty { display:none; }
+
+/* Career */
+.career-dialog { width:min(760px,calc(100% - 24px)); }
+.career-start p { line-height:1.45; color:#dbe9df; }
+.career-start button { margin:6px 8px 0 0; }
+.career-muted { color:#a9c2b2; font-size:.82rem; line-height:1.4; }
+.career-head { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+.career-badge { padding:10px 14px; border-radius:12px; background:#d8ee9d; color:#14231e; font-weight:900; font-size:1.15rem; white-space:nowrap; }
+.career-who { display:flex; flex-direction:column; border-left:4px solid var(--team,#40584c); padding-left:10px; }
+.career-who strong { font-size:1.1rem; }
+.career-who span { color:#b5cdbe; font-weight:700; font-size:.85rem; }
+.career-progress { display:flex; flex-direction:column; gap:4px; font-weight:800; font-size:.85rem; }
+.career-bar { height:10px; border-radius:5px; background:#ffffff1f; overflow:hidden; }
+.career-bar b { display:block; height:100%; background:linear-gradient(90deg,#facc15,#d8ee9d); border-radius:5px; }
+.career-dialog h3 { margin:14px 0 6px; font-size:.82rem; letter-spacing:.06em; text-transform:uppercase; color:#d8ee9d; }
+.career-races { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:8px; }
+.career-race, .career-offer { display:flex; flex-direction:column; gap:4px; padding:10px; border-radius:10px; background:#1b2a23; border:1px solid #40584c; }
+.career-offer { border-left:5px solid var(--team,#40584c); }
+.career-race span, .career-offer span { color:#b5cdbe; font-size:.8rem; }
+.career-race button, .career-offer button { align-self:flex-start; margin-top:4px; }
+.career-offers { display:grid; gap:8px; }
+.career-rivals p { margin:3px 0; font-weight:600; }
+.career-results ol { margin:0; padding-left:20px; display:grid; gap:2px; font-size:.86rem; }
+.career-reset { margin-top:16px; background:none; border:1px solid #6b4040; color:#f0a0a0; }
+#career-status:empty { display:none; }
+
+/* Rivals: one quiet line each, in the outline's amber. */
+.race-hud-rivals { list-style:none; margin:0 0 6px; padding:4px 0 0; border-top:1px solid #ffffff14; display:flex; flex-direction:column; gap:1px; font-size:.72rem; }
+.race-hud-rivals[hidden] { display:none; }
+.race-hud-rivals li { display:flex; justify-content:space-between; gap:8px; color:#ffc14dd9; font-weight:700; }
+.race-hud-rivals li span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.race-hud-rivals li b { font-weight:800; font-variant-numeric:tabular-nums; color:#ffd88a; }
+.race-hud-rivals li[data-side="behind"] b { color:#ffc14d99; }
+#race-results li.rival { color:#ffc14d; }
+
+/* Coach radio: a quiet line from the team car, low in the middle of the screen. */
+.race-radio { position:absolute; left:50%; bottom:clamp(86px,15vh,130px); transform:translate(-50%,8px); z-index:30;
+  width:min(560px,calc(100vw - 40px)); display:flex; align-items:flex-start; gap:9px; padding:8px 12px;
+  background:#0d1717e8; border:1px solid #ffffff1f; border-left:3px solid #9fd8ff; border-radius:12px;
+  box-shadow:0 6px 20px #0006; opacity:0; transition:opacity .35s, transform .35s; pointer-events:none; }
+.race-radio[hidden] { display:none; }
+.race-radio.show { opacity:1; transform:translate(-50%,0); }
+.race-radio[data-priority="3"] { border-left-color:#ffb547; }
+.race-radio-tag { display:flex; align-items:center; gap:4px; flex:none; color:#9fd8ff; font:800 .66rem/1.6 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.04em; }
+.race-radio[data-priority="3"] .race-radio-tag { color:#ffb547; }
+.race-radio-tag svg { width:14px; height:14px; }
+.race-radio p { margin:0; color:#f2f6f8; font:650 .86rem/1.32 system-ui,sans-serif; }
+.race-hud-goal { margin:3px 0 0; color:#9fd8ff; font-size:.68rem; font-weight:750; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.race-hud-goal:empty { display:none; }
+#race-results .race-debrief { color:#9fd8ff; font-weight:700; }
+.career-coach { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:10px 0 4px; font-weight:700; }
+.career-coach select { min-height:36px; }
+@media (max-height:500px){
+  .race-radio, .race-radio.show { left:262px; right:196px; width:auto; bottom:74px; transform:none; padding:6px 9px; gap:7px; }
+  .race-radio { transform:translateY(6px); }
+  .race-radio p { font-size:.76rem; line-height:1.28; }
+}
+
+/* Career: your role and your job in each race. */
+.career-role { margin:8px 0 2px; padding:8px 10px; border-radius:10px; background:#ffffff0a; font-size:.82rem; line-height:1.35; }
+.career-role b { color:#9fd8ff; }
+.career-job { margin:6px 0 8px; color:#9fd8ff; font-size:.78rem; font-weight:750; line-height:1.3; }
+.career-race[data-job="lead"] .career-job { color:#d8ee9d; }
+.career-offer-note { margin:4px 0 8px; font-size:.75rem; color:#b8c4cf; line-height:1.3; }
+
+/* Riders near you: a compact Zwift-style list in the right-hand column. */
+.race-nearby { margin-top:6px; padding:6px 7px 5px; border-radius:12px; background:#0d1717e0; border:1px solid #ffffff1a; }
+.race-nearby[hidden] { display:none !important; }
+.race-nearby-head, .race-nearby li { display:grid; grid-template-columns:1.7em minmax(0,1fr) 3.6em 2.6em 2.4em; align-items:center; column-gap:5px; }
+.race-nearby-head { color:#8fa0ac; font:800 .58rem/1.2 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.04em; padding:0 3px 4px; }
+.race-nearby-head span:first-child { grid-column:1 / 3; white-space:nowrap; }
+.race-nearby-head span:nth-child(n+2) { text-align:right; }
+.race-nearby ol { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px; }
+.race-nearby li { padding:2px 3px; border-radius:6px; font:700 .74rem/1.25 system-ui,sans-serif; color:#e9eff3; font-variant-numeric:tabular-nums; }
+.race-nearby li .pos { color:#8fa0ac; font-weight:800; text-align:right; }
+.race-nearby li .name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding-left:6px; border-left:3px solid var(--team,#888); }
+.race-nearby li .gap { color:#aab7c1; text-align:right; font-size:.68rem; }
+.race-nearby li .wkg, .race-nearby li .spd { text-align:right; }
+.race-nearby li .wkg { color:#fff; font-weight:850; }
+.race-nearby li.you { background:#d8ee9d24; color:#d8ee9d; }
+.race-nearby li.you .wkg { color:#d8ee9d; }
+.race-nearby li.rival .name { color:#ffc14d; }
+.race-nearby li.mate .name { color:#cfe6ff; }
+
+/* Phones: in a race the riders list takes the minimap's place (the turn arrow still guides you). */
+@media (max-height:520px){
+  .view[data-race="true"] #earth-hud .earth-mini-wrap { display:none !important; }
+  .race-nearby { margin-top:4px; padding:4px 5px; }
+  .race-nearby li { font-size:.68rem; padding:1px 3px; }
+  .race-nearby-head { padding-bottom:2px; }
+}
+
+/* Stage races: tour screen, jerseys and the GC. */
+.tour-card { padding:12px; border-radius:12px; border:1px solid #ffffff1f; background:#ffffff08; margin:10px 0; }
+.tour-card strong { font-size:1.05rem; }
+.tour-muted { color:#b8c4cf; font-size:.82rem; line-height:1.35; margin:4px 0; }
+.tour-stage-list { margin:6px 0 10px 18px; padding:0; font-size:.85rem; }
+.tour-head { display:flex; flex-direction:column; gap:2px; margin:4px 0 10px; }
+.tour-head strong { font-size:1rem; }
+.tour-jerseys { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:10px; }
+.tour-jersey { padding:8px 10px; border-radius:10px; background:#ffffff0a; border-left:5px solid var(--jersey); display:flex; flex-direction:column; gap:1px; min-width:0; }
+.tour-jersey.dots { border-left-style:dotted; border-left-color:#e5484d; }
+.tour-jersey b { font-size:.7rem; text-transform:uppercase; letter-spacing:.04em; color:#b8c4cf; }
+.tour-jersey span { font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tour-jersey small { color:#9fd8ff; font-weight:700; }
+.tour-section h3 { margin:12px 0 6px; font-size:.8rem; text-transform:uppercase; letter-spacing:.05em; color:#d8ee9d; }
+.tour-gc { margin:0; padding-left:26px; display:flex; flex-direction:column; gap:2px; font-size:.85rem; }
+.tour-gc li { padding:2px 4px; border-radius:6px; }
+.tour-gc li > * { display:inline; }
+.tour-gc li b { float:right; font-variant-numeric:tabular-nums; }
+.tour-gc li.you { background:#d8ee9d24; color:#d8ee9d; }
+.tour-stage { padding:9px 10px; border-radius:10px; background:#ffffff08; margin:6px 0; display:flex; flex-direction:column; gap:3px; }
+.tour-stage.next { border:1px solid #d8ee9d66; }
+.tour-stage button { align-self:flex-start; margin-top:4px; }
+.tour-abandon { margin-top:12px; }
+.race-tour-summary { margin-top:8px; padding:8px 10px; border-radius:10px; background:#ffd21f14; border-left:4px solid #ffd21f; }
+.race-tour-summary[hidden] { display:none; }
+.race-tour-summary p { margin:2px 0; font-weight:700; font-size:.85rem; }
+.race-tour-summary button { margin-top:6px; }
+.race-hud-tour { color:#ffd88a; }
+.race-nearby li[data-jersey="yellow"] .name::after, .race-nearby li[data-jersey="green"] .name::after, .race-nearby li[data-jersey="kom"] .name::after {
+  content:''; display:inline-block; width:8px; height:8px; border-radius:50%; margin-left:4px; vertical-align:middle; }
+.race-nearby li[data-jersey="yellow"] .name::after { background:#ffd21f; }
+.race-nearby li[data-jersey="green"] .name::after { background:#22c55e; }
+.race-nearby li[data-jersey="kom"] .name::after { background:radial-gradient(circle at 35% 35%,#e5484d 0 28%,#fff 30%); }
+.race-tour-card { border-color:#ffd21f55; }
+@media (max-width:640px){ .tour-jerseys { grid-template-columns:1fr; } }
+
+/* Coach radio controls. */
+.coach-radio-controls { display:grid; grid-template-columns:1fr 1fr 1fr auto; gap:8px 10px; align-items:end; margin:10px 0 4px; }
+.coach-radio-controls label { display:flex; flex-direction:column; gap:3px; font-weight:700; font-size:.82rem; }
+.coach-radio-controls select { min-height:36px; }
+.coach-radio-controls button { min-height:36px; }
+.coach-radio-note { grid-column:1 / -1; color:#9fd8ff; font-size:.75rem; line-height:1.3; }
+.coach-radio-note:empty { display:none; }
+@media (max-width:560px){ .coach-radio-controls { grid-template-columns:1fr; } }
+.coach-check { display:flex !important; flex-direction:row !important; align-items:flex-start; gap:8px; font-weight:600; font-size:.82rem; }
+.coach-check input { width:auto; margin-top:2px; }
+.race-dialog .coach-radio-controls, .career-dialog .coach-radio-controls { grid-column:1 / -1; width:100%; }
+/* One route, opened: map, profile, then Race it / Ride it. */
+.race-detail { grid-column:1 / -1; display:flex; flex-direction:column; gap:8px; }
+.race-detail h3 { margin:4px 0 0; font-size:1.3rem; text-transform:none; letter-spacing:0; color:inherit; }
+.race-back { align-self:flex-start; }
+.race-detail-visuals { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:12px; align-items:stretch; }
+.race-detail-visuals svg { width:100%; height:auto; max-height:240px; border-radius:12px; background:#0b1414; border:1px solid #ffffff14; }
+.race-route-map path { fill:none; stroke:#d8ee9d; stroke-width:3; stroke-linejoin:round; stroke-linecap:round; }
+.race-route-map .start { fill:#22c55e; stroke:#0b1414; stroke-width:2; }
+.race-route-map .finish { fill:#fff; stroke:#0b1414; stroke-width:2; }
+.race-route-profile { align-self:end; }
+.race-route-profile path { fill:none; stroke:#ffb547; stroke-width:2; vector-effect:non-scaling-stroke; }
+.race-route-profile path.fill { fill:#ffb54733; stroke:none; }
+.race-detail-visuals svg:only-child { max-width:420px; }
+.race-detail-field { margin:0; color:#9fd8ff; font-size:.85rem; font-weight:700; }
+.race-detail-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:4px; }
+.race-detail-actions button { min-height:44px; padding:0 20px; font-size:1rem; }
+.race-card:not(.race-tour-card) { cursor:pointer; }
+@media (max-width:640px){ .race-detail-visuals { grid-template-columns:1fr; } }
+
+.coach-radio-note[data-state="device"] { color:#ffc14d; }
+
+.race-radio-voice { position:absolute; right:10px; bottom:-17px; font:800 .6rem/1 system-ui,sans-serif; color:#8fa0ac; text-transform:uppercase; letter-spacing:.04em; }
+.race-radio-voice[data-kind="live"] { color:#7ee0a1; }
+.race-radio-voice[data-kind="phone"] { color:#ffc14d; }
+
+/* Warming up before a race: skip straight to the start line. */
+.warmup-ready { position:absolute; left:50%; bottom:clamp(112px,16vh,150px); transform:translateX(-50%); z-index:31; min-height:44px; padding:0 18px;
+  border-radius:999px; border:1px solid #ffb54788; background:#1b1408e8; color:#ffd88a; font:800 .9rem/1 system-ui,sans-serif; box-shadow:0 6px 18px #0006; }
+.warmup-ready[hidden] { display:none; }
+@media (max-height:500px){ .warmup-ready { bottom:92px; min-height:34px; font-size:.76rem; } }
+
+/* Music. */
+.race-music-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:10px 0 0; color:#b8c4cf; font-size:.82rem; }
+.race-music-row button { min-height:38px; }
+.music-choices { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:6px 0 10px; }
+.music-choices button { display:flex; flex-direction:column; align-items:flex-start; gap:4px; padding:14px 16px; min-height:76px; border-radius:14px; text-align:left; }
+.music-choices b { font-size:1.1rem; }
+.music-choices span { font-size:.8rem; opacity:.8; font-weight:600; }
+.music-spotify { background:#1db95422 !important; border:1px solid #1db95488 !important; }
+.music-yt { background:#ff000018 !important; border:1px solid #ff4d4d77 !important; }
+.music-choices button.last::after { content:'Last used'; font-size:.68rem; color:#d8ee9d; font-weight:800; }
+.music-tip, .music-tip-2 { color:#b8c4cf; font-size:.82rem; line-height:1.4; margin:6px 0; }
+@media (max-width:480px){ .music-choices { grid-template-columns:1fr; } }
+
+.race-dialog .setup-dialog-head { align-items:center; gap:10px; }
+.race-head-music { margin-left:auto; min-height:40px; padding:0 14px; border-radius:999px; border:1px solid #1db95488; background:#1db9541f; color:#d8ffe5; font-weight:800; }
+@media (max-height:520px){ .race-dialog .race-intro { display:none; } }

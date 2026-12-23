@@ -1,0 +1,35 @@
+Ridge Rider Earth · DeBary geographic data
+
+The regional database in earth-debary.js contains roads, public mapped addresses,
+places, water and building outlines derived from OpenStreetMap.
+
+© OpenStreetMap contributors
+https://www.openstreetmap.org/copyright
+
+This database is available under the Open Data Commons Open Database License
+(ODbL) 1.0. License text and terms:
+https://opendatacommons.org/licenses/odbl/1-0/
+
+The map was compiled from one-time regional extracts obtained using Overpass.
+The bundled database contains locally projected coordinates and road tags
+selected for the cycling graph. The DeBary road map is bundled with the app.
+
+Central Florida roads, turn restrictions, settlements, selected buildings,
+and waters are derived from the Geofabrik Florida OpenStreetMap extract.
+https://download.geofabrik.de/north-america/us/florida.html
+The Central Florida tiles are distributed under ODbL 1.0. The 3D buildings outside the
+DeBary detailed map are selected mapped features and procedural scenery.
+The regional map includes Orange, Seminole, Volusia, Lake, and Brevard, with
+a narrow overlap around the outer boundary to retain cross-county connections.
+County outlines are from the U.S. Census Bureau 2025 cartographic boundary files.
+https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.2025.html
+
+Bundled DeBary elevation uses Mapzen Terrain Tiles. United States 3DEP
+(formerly NED), GMTED2010 and SRTM data are courtesy of the U.S. Geological Survey.
+https://registry.opendata.aws/terrain-tiles/
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+
+Live Central Florida elevation tiles are provided by Mapterhorn and its open-data
+sources. Source names and licenses are at https://mapterhorn.com/attribution/.
+Elevation is a terrain estimate. Bridge decks and some grade transitions
+are simplified for gameplay.

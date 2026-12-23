@@ -1,0 +1,234 @@
+/* One ride map for every ride.
+   Seminole, Granite Pass, Ridge Rider Earth and uploaded routes all show the same map card in
+   the same place: top-right, the same size, the same two buttons in its bottom corner.
+     - Size button (⤢ / ⤡): large or small map.
+     - View button: "Whole route" fits the full course, "Zoom in" follows you.
+   Loaded after every other stylesheet, so it wins over the older per-ride layouts. */
+
+#ride-screen .view {
+  --rr-top: max(8px, env(safe-area-inset-top));
+  --rr-side: max(8px, env(safe-area-inset-right));
+  --rr-map-w: clamp(210px, 32vw, 430px);
+  --rr-map-h: min(calc(var(--rr-map-w) * .64), 44dvh);
+  --rr-card: #0c1218c9;
+  --rr-edge: #ffffff2e;
+}
+#ride-screen .view[data-map-size="small"] {
+  --rr-map-w: clamp(170px, 24vw, 290px);
+  --rr-map-h: min(calc(var(--rr-map-w) * .62), 27dvh);
+}
+
+/* ---------- Placement: the map column always hugs the top-right corner ---------- */
+#ride-screen .view :is(.route-nav, #route-nav:not([data-phone-open]), #route-nav[data-phone-open]),
+#ride-screen .view #earth-hud {
+  top: var(--rr-top) !important;
+  right: var(--rr-side) !important;
+  left: auto !important;
+  bottom: auto !important;
+  width: var(--rr-map-w) !important;
+  max-width: none !important;
+  max-height: calc(100% - var(--rr-top) - 150px) !important;
+}
+#ride-screen .view[data-hud="mobile"] :is(.route-nav, #earth-hud) {
+  max-height: calc(100% - var(--rr-top) - var(--m-controls-y, 60px) - 44px) !important;
+}
+
+/* ---------- The map card ---------- */
+#ride-screen .view #nav-map,
+#ride-screen .view #earth-hud .earth-mini-wrap {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--rr-card);
+  border: 1px solid var(--rr-edge);
+  box-shadow: 0 6px 18px #0005;
+}
+#ride-screen .view :is(#nav-map #ride-map, #route-nav:not([data-phone-open]) #ride-map,
+  #route-nav[data-phone-open] #ride-map, #earth-hud #earth-mini) {
+  display: block;
+  width: 100% !important;
+  height: var(--rr-map-h) !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  opacity: .92;
+}
+
+/* Buttons sit inside the card, bottom-right, the same on every ride. */
+#ride-screen .view #nav-map .ride-map-heading,
+#ride-screen .view #earth-hud .earth-mini-controls {
+  position: absolute !important;
+  inset: auto 6px 6px auto !important;
+  display: flex !important;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 0;
+  margin: 0;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  pointer-events: none;
+  z-index: 2;
+}
+#ride-screen .view #nav-map :is(#ride-map-distance, .nav-minimize),
+#ride-screen .view :is(#phone-map, #nav-restore) {
+  display: none !important;
+}
+#ride-screen .view :is(#nav-map, #earth-hud) .map-view-button {
+  pointer-events: auto;
+  display: inline-grid !important;
+  place-items: center;
+  height: 32px !important;
+  min-height: 32px !important;
+  min-width: 32px !important;
+  width: auto !important;
+  padding: 0 11px !important;
+  border-radius: 999px !important;
+  background: #0c1218e0 !important;
+  border: 1px solid #ffffff40 !important;
+  color: #f2f7ef !important;
+  font: 700 .72rem/1 system-ui, sans-serif !important;
+  letter-spacing: 0;
+  white-space: nowrap;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+#ride-screen .view :is(#nav-map, #earth-hud) .map-view-button::before { content: none !important; }
+#ride-screen .view :is(#nav-map, #earth-hud) .map-view-button[data-map-size] {
+  width: 32px !important;
+  padding: 0 !important;
+  font-size: 1rem !important;
+}
+#ride-screen .view :is(#nav-map, #earth-hud) .map-view-button[aria-pressed="true"][data-map-overview] {
+  background: #d8f4ad !important;
+  border-color: #d8f4ad !important;
+  color: #18291d !important;
+}
+#ride-screen .view :is(#nav-map, #earth-hud) .map-view-button[hidden] { display: none !important; }
+@media (pointer: coarse) and (min-height: 521px) {
+  #ride-screen .view :is(#nav-map, #earth-hud) .map-view-button {
+    height: 40px !important; min-height: 40px !important; min-width: 40px !important; font-size: .8rem !important;
+  }
+  #ride-screen .view :is(#nav-map, #earth-hud) .map-view-button[data-map-size] { width: 40px !important; font-size: 1.1rem !important; }
+}
+
+/* ---------- Earth / Granite: the extra ride info goes under the card ---------- */
+#ride-screen .view #earth-hud {
+  display: flex !important;
+  flex-direction: column;
+  gap: 6px !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: auto;
+  scrollbar-width: none;
+}
+#ride-screen .view #earth-hud::-webkit-scrollbar { display: none; }
+#ride-screen .view #earth-hud .earth-mini-wrap { order: -2; flex: none; }
+#ride-screen .view #earth-hud #earth-guidance { order: -1; }
+#ride-screen .view #earth-hud > :is(.earth-location, #earth-guidance, .earth-map-footer, #earth-draft,
+  #earth-junction, #earth-riders) {
+  margin: 0;
+  padding: 5px 9px;
+  border-radius: 10px;
+  background: var(--rr-card);
+  border: 1px solid var(--rr-edge);
+}
+#ride-screen .view #earth-hud > :is(#earth-draft, #earth-junction, #earth-riders, #earth-guidance)[hidden] { display: none !important; }
+/* Street name and finish estimate share one strip with grade, World map and U-turn. */
+#ride-screen .view #earth-hud .earth-location {
+  border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0;
+}
+#ride-screen .view #earth-hud .earth-map-footer {
+  margin-top: -6px;
+  border-top-left-radius: 0; border-top-right-radius: 0; border-top: 0;
+  padding-top: 2px;
+}
+#ride-screen .view #earth-hud > a { display: none; }
+
+/* ---------- Metrics and full-screen buttons: left of the map, never on top of it ---------- */
+#ride-screen .view:not([data-hud="mobile"]) :is(.dashboard-settings, #fullscreen) {
+  top: var(--rr-top) !important;
+  bottom: auto !important;
+}
+#ride-screen .view:not([data-hud="mobile"]) #fullscreen {
+  right: calc(var(--rr-side) + var(--rr-map-w) + 8px) !important;
+}
+#ride-screen .view:not([data-hud="mobile"]) .dashboard-settings {
+  right: calc(var(--rr-side) + var(--rr-map-w) + 56px) !important;
+}
+
+/* ---------- Pause button: back in the centre of the screen on every layout ---------- */
+#ride-screen .view #center-play,
+#ride-screen .view[data-hud="mobile"] #center-play {
+  position: absolute;
+  left: 50% !important;
+  top: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%) !important;
+  width: clamp(64px, 9cqw, 92px) !important;
+  height: clamp(64px, 9cqw, 92px) !important;
+  border-radius: 50% !important;
+}
+#ride-screen .view #center-play:active { transform: translate(-50%, -50%) scale(.94) !important; }
+
+/* Hidden means hidden, even with the flex layout above. */
+#ride-screen .view #earth-hud[hidden] { display: none !important; }
+
+/* Phones held sideways have little height: keep the info under the map to two short rows
+   so the gear buttons fit below it. The left panel already shows time and distance to go. */
+#ride-screen .view[data-hud="mobile"] #earth-hud .earth-location {
+  display: flex; align-items: baseline; gap: 6px; flex-wrap: nowrap; overflow: hidden; padding: 4px 8px 2px;
+}
+#ride-screen .view[data-hud="mobile"] #earth-hud #earth-street {
+  font-size: .7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+#ride-screen .view[data-hud="mobile"] #earth-hud #earth-from-start { font-size: .6rem; white-space: nowrap; }
+#ride-screen .view[data-hud="mobile"] #earth-hud #earth-finish-estimate { display: none !important; }
+#ride-screen .view[data-hud="mobile"] #earth-hud .earth-map-footer { padding: 0 6px 4px 8px; gap: 4px; }
+#ride-screen .view[data-hud="mobile"] #earth-hud #earth-grade {
+  flex: 1; min-width: 0; min-height: 0 !important; font-size: .58rem !important;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#ride-screen .view[data-hud="mobile"] #earth-hud .earth-map-footer button {
+  min-height: 26px !important; height: 26px; padding: 0 8px !important; font-size: .62rem !important; flex: none;
+}
+#ride-screen .view[data-hud="mobile"] #earth-hud #earth-riders { padding: 3px 8px; font-size: .62rem; }
+@media (max-height: 420px) {
+  #ride-screen .view[data-hud="mobile"] { --rr-map-h: min(calc(var(--rr-map-w) * .6), 40dvh); }
+  #ride-screen .view[data-hud="mobile"][data-map-size="small"] { --rr-map-h: min(calc(var(--rr-map-w) * .6), 26dvh); }
+}
+
+/* ---------- Street name (Earth, Granite Pass and uploaded rides): on the map, top-left ---------- */
+#ride-screen .view #street-banner {
+  position: absolute;
+  z-index: 3;
+  top: 6px;
+  left: 6px;
+  max-width: calc(100% - 12px);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #0c1218e6;
+  border: 1px solid #ffffff38;
+  color: #fff;
+  font: 700 .82rem/1.15 system-ui, sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+#ride-screen .view #street-banner[hidden] { display: none; }
+#ride-screen .view[data-hud="mobile"] #street-banner { font-size: .72rem; padding: 3px 9px; top: 5px; left: 5px; }
+/* On phones the banner carries the street, so the strip under the map drops it and the map
+   column stays short enough for the gear buttons to sit clear of Brake and Bell. */
+#ride-screen .view[data-hud="mobile"] #earth-hud .earth-location { display: none !important; }
+#ride-screen .view[data-hud="mobile"] #earth-hud .earth-map-footer {
+  margin-top: 0; border-radius: 10px; border-top: 1px solid var(--rr-edge); padding-top: 3px;
+}
+#ride-screen .view[data-hud="mobile"] #earth-hud {
+  max-height: calc(100% - var(--rr-top) - var(--m-controls-y, 60px) - 104px) !important;
+}
