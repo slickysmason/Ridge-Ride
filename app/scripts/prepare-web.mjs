@@ -1,7 +1,7 @@
 // Copies the Ridge Ride game (repo root) into app/www for the Android app and adds the native
 // bridge. Run from app/:  npm run prepare-web
 import { build } from 'esbuild';
-import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, readdirSync, renameSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -17,6 +17,19 @@ for (const entry of readdirSync(root)) {
   if (skip.has(entry) || entry.endsWith('.md') || entry.endsWith('.apk')) continue;
   cpSync(join(root, entry), join(www, entry), { recursive: true });
 }
+
+// Android's packaging tool unpacks and renames *.gz assets (tile.json.gz -> tile.json), so the
+// game's requests for them would 404. Ship them as *.gz.bin (left untouched); native-bridge.js
+// maps the game's .gz requests onto those names.
+let packed = 0;
+(function rename(dir) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) rename(path);
+    else if (entry.name.endsWith('.gz')) { renameSync(path, path + '.bin'); packed++; }
+  }
+})(www);
+console.log(`Packed ${packed} .gz files as .gz.bin`);
 
 await build({
   entryPoints: [join(app, 'src', 'native-bridge.js')],

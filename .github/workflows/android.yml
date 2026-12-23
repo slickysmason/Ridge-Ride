@@ -73,20 +73,23 @@ jobs:
           {
             echo "== size: $(du -h "$apk" | cut -f1)"
             echo "== game files: $(unzip -l "$apk" | grep -c ' assets/public/')"
+            # Every game file must reach the APK under its own name (Android's packaging renames
+            # some types, e.g. *.gz, which broke the Florida map once).
+            (cd app/www && find . -type f | sed 's|^\./||' | sort) > "$RUNNER_TEMP/www.txt"
+            unzip -Z1 "$apk" | grep '^assets/public/' | sed 's|^assets/public/||' | grep -v '/$' | sort > "$RUNNER_TEMP/apk.txt"
+            missing=$(comm -23 "$RUNNER_TEMP/www.txt" "$RUNNER_TEMP/apk.txt")
+            echo "== www files: $(wc -l < "$RUNNER_TEMP/www.txt"), in APK: $(wc -l < "$RUNNER_TEMP/apk.txt")"
+            if [ -n "$missing" ]; then echo "MISSING FROM APK:"; echo "$missing" | sed -n 1,40p; echo "$missing" > "$RUNNER_TEMP/missing.txt"; fi
             for f in index.html native-bridge.js render-pro.js world.js central-florida/index.json vendor/three.min.js; do
-              unzip -l "$apk" | grep -q " assets/public/$f\$" && echo "ok  $f" || echo "MISSING $f"
+              grep -qx "$f" "$RUNNER_TEMP/apk.txt" && echo "ok  $f" || echo "MISSING $f"
             done
-            echo "== map data in www vs APK:"
-            for d in central-florida terrain; do
-              echo "$d: www=$(find "app/www/$d" -type f | wc -l) apk=$(unzip -l "$apk" | grep -c " assets/public/$d/")"
-            done
-            echo "== sample central-florida entries:"; unzip -l "$apk" | grep " assets/public/central-florida/" | head -5
-            echo "== sample www central-florida:"; ls app/www/central-florida | head -5
+            echo "== Florida tiles: $(grep -c '^central-florida/.*\.json\.gz\.bin$' "$RUNNER_TEMP/apk.txt")"
             echo "== bridge first in <head>:"; unzip -p "$apk" assets/public/index.html | sed -n 3,4p
             echo "== badging:"; "$aapt2" dump badging "$apk" | grep -E "^package|uses-permission|launchable|sdkVersion|application-label:"
-            echo "== signature:"; "$(dirname "$aapt2")/apksigner" verify --print-certs "$apk" | head -3
-          } > "$RUNNER_TEMP/apk-check.txt" 2>&1
+            echo "== signature:"; "$(dirname "$aapt2")/apksigner" verify --print-certs "$apk" | sed -n 1,3p
+          } > "$RUNNER_TEMP/apk-check.txt" 2>&1 || true
           cat "$RUNNER_TEMP/apk-check.txt"
+          if [ -s "$RUNNER_TEMP/missing.txt" ]; then echo "::error::Game files missing from the APK"; exit 1; fi
 
       - id: release
         name: Publish release

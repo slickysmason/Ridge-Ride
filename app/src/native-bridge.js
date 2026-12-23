@@ -63,6 +63,12 @@ function installServerCalls() {
     const request = input instanceof Request ? input : null;
     let url;
     try { url = new URL(request ? request.url : String(input), location.href); } catch { return webFetch(input, init); }
+    // Packed game data (Florida map tiles, street index): the app ships *.gz files as *.gz.bin
+    // because Android's packaging would otherwise unpack and rename them (see prepare-web.mjs).
+    if (url.origin === location.origin && url.pathname.endsWith('.gz')) {
+      url.pathname += '.bin';
+      return webFetch(request ? new Request(url.href, request) : url.href, init);
+    }
     // Only the game's own server routes go native (relative /api/... or the Spacefast address);
     // game files, map data and other sites load normally.
     const ours = url.origin === location.origin || url.origin === SERVER;
