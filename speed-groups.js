@@ -577,6 +577,7 @@ class SpeedGroupRide {
         bot.finishAt=this.time-dt+dt*(sprint.finish-previous)/(bot.distance-previous);
       }
       const rollOff=(bot===group.peeling || group.peelers?.includes(bot)) && bot.distance>targetDistance+1;
+      bot.rollingOff=rollOff;   // riders read this to flick an elbow as they pull off (cyclists.js)
       const lane=shift+(sprinting ? RotatingPaceline.lane+(role-1.5)*.7 : rollOff ? this.peelLane(bot.targetSlot) : this.lane(bot.targetSlot));
       bot.lane+=(lane-bot.lane)*(1-Math.exp(-dt*2.5));
       bot.phase+=dt*Math.min(1,bot.speed/2.8)*Math.PI*2*88/60;

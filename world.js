@@ -24,7 +24,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
   let classicDistant=null;
   const camera = new T.PerspectiveCamera(64, 1, 0.16, 6000);
   // Debug-only frame hook (?debug-frames=1): lets a tool render and read the canvas.
-  if (debugFrames) window.__ridgeWorld = { renderer, scene, camera, mapped: () => earthWorld ?? mappedWorld };
+  if (debugFrames) { window.__ridgeWorld = { renderer, scene, camera, mapped: () => earthWorld ?? mappedWorld }; window.__ridgeSignalLog = []; }
   const rearCamera = new T.PerspectiveCamera(49,1,.16,1600);
   const mirror = document.getElementById('bear-mirror');
   const cockpitScene = new T.Scene();
@@ -1063,8 +1063,31 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     for(const [mesh,shell] of shells)mesh.add(shell);
     model.outline=shells.map(([,shell])=>shell);
   }
+  // What a rider is doing in the ride, for its animation and hand signals: pulling off the front,
+  // leading its group, or coming up to a turn (checked a few times a second, not every frame).
+  function riderCues(bots){
+    const fronts=new Map();
+    for(const bot of bots){
+      const team=bot.traffic || bot.helper ? null : bot.groupId ?? (bot.line ? 'line' : bot.race ? 'race' : 'pacer');
+      if(team && !(fronts.get(team)?.distance>=bot.distance))fronts.set(team,bot);
+    }
+    return new Set(fronts.values());
+  }
+  function turnAhead(bot,at){
+    const now=performance.now();
+    if(now<(bot.turnCheckAt ?? 0))return bot.turnSide ?? 0;
+    bot.turnCheckAt=now+280+Math.random()*120;
+    let side=0;
+    try{
+      const near=at(12),far=at(42);
+      const bend=Math.atan2(Math.sin(far.yaw-near.yaw),Math.cos(far.yaw-near.yaw));
+      if(Math.abs(bend)>.85 && bot.speed>2)side=bend>0 ? -1 : 1;
+    }catch{side=0;}
+    return bot.turnSide=side;
+  }
   function drawRideBots(models,makeRider,bots,helpers,route,botRoute,point,mapped=false,sprinters=[],makeDistant=null) {
     for (const model of models.values()) model.group.visible=false;
+    const leaders=riderCues([...bots,...sprinters]);
     const earth=route.earth;
     if(earth){
       const roster=[];
@@ -1139,7 +1162,9 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
         model.group.visible=true;
         // Draft helpers already have a live pedal phase and do not carry an independent speed.
         const phase=forecast ? bot.phase+forecast*Math.min(1,bot.speed/2.8)*(2*Math.PI*88/60) : bot.phase;
-        model.pose(location,phase,lean,bot.distance,T.MathUtils.clamp(bot.lane+(bot.race ? (bot.laneRate ?? 0)*forecast : 0),-width,width));
+        const cue=distant ? undefined : {peel:Boolean(bot.peeling || bot.rollingOff),front:leaders.has(bot),
+          turn:bot.traffic ? 0 : turnAhead(bot,d=>bot.path.ahead(d))};
+        model.pose(location,phase,lean,bot.distance,T.MathUtils.clamp(bot.lane+(bot.race ? (bot.laneRate ?? 0)*forecast : 0),-width,width),cue);
       }
       return Math.min(roster.length,limit);
     }
@@ -1182,7 +1207,9 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
         const lean=T.MathUtils.clamp(turn*.8,-.16,.16);
         const limit=mapped ? Math.max(0,(location.width-1.65)*.5) : Infinity;
         const phase=bot.phase+preview*Math.min(1,bot.speed/2.8)*Math.PI*2*88/60;
-        model.pose(location,preview ? phase : bot.phase,lean,bot.distance,T.MathUtils.clamp(bot.lane,-limit,limit));
+        const cue=simple ? undefined : {peel:Boolean(bot.peeling || bot.rollingOff),front:leaders.has(bot),
+          turn:turnAhead(bot,d=>road.at(bot.distance+d))};
+        model.pose(location,preview ? phase : bot.phase,lean,bot.distance,T.MathUtils.clamp(bot.lane,-limit,limit),cue);
       }
     }
   }
@@ -1244,7 +1271,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     const lane = T.MathUtils.clamp(playerLane,-limit,limit);
     map.player.group.visible=!first;
     if (first) map.player.locate(point,lane);
-    else map.player.pose(point,phase,T.MathUtils.clamp(curve*.65,-.2,.2),point.distance,lane);
+    else map.player.pose(point,phase,T.MathUtils.clamp(curve*.65,-.2,.2),point.distance,lane,{player:true});
     if(!earth){
       map.ghost.group.visible=Boolean(ghost);
       if (ghost) map.ghost.pose(route.at(ghost.d),ghost.phase,0,ghost.d,lane);
@@ -1394,7 +1421,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     player.group.visible = !first;
     if (first) player.locate(point,playerLane);
     else {
-      player.pose(point,phase,lean,point.distance,playerLane - fall * .63);
+      player.pose(point,phase,lean,point.distance,playerLane - fall * .63,{player:true});
       player.group.position.y += fall * .22;
     }
     ghostRider.group.visible = Boolean(ghost);
