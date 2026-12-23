@@ -14,7 +14,8 @@ const skip = new Set(['app', '.git', '.github', 'functions', 'node_modules', 'sf
 rmSync(www, { recursive: true, force: true });
 mkdirSync(www, { recursive: true });
 for (const entry of readdirSync(root)) {
-  if (skip.has(entry) || entry.endsWith('.md') || entry.endsWith('.apk')) continue;
+  // Hidden folders (.well-known is only for the website) are dropped by Android's packaging anyway.
+  if (skip.has(entry) || entry.startsWith('.') || entry.endsWith('.md') || entry.endsWith('.apk')) continue;
   cpSync(join(root, entry), join(www, entry), { recursive: true });
 }
 
