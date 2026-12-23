@@ -102,7 +102,13 @@ jobs:
           cp app/android/app/build/outputs/apk/release/app-release.apk "Ridge-Ride.apk"
           cp Ridge-Ride.apk "Ridge-Ride-${version}.apk"
           message=$(git log -1 --pretty=%s)
-          gh release create "v${version}" "Ridge-Ride.apk" "Ridge-Ride-${version}.apk" \
+          # Website-only zip for Spacefast: the game and server functions, without the Android
+          # app's build files or signing key.
+          site="$RUNNER_TEMP/site"; mkdir -p "$site/ridge-ride"
+          git archive HEAD | tar -x -C "$site/ridge-ride"
+          rm -rf "$site/ridge-ride/app" "$site/ridge-ride/.github" "$site/ridge-ride/.gitignore"
+          (cd "$site" && zip -qr -X "$GITHUB_WORKSPACE/Ridge-Ride-Website.zip" ridge-ride)
+          gh release create "v${version}" "Ridge-Ride.apk" "Ridge-Ride-${version}.apk" "Ridge-Ride-Website.zip" \
             --title "Ridge Ride ${version}" \
             --notes "Built from ${GITHUB_SHA::7}: ${message}" \
             --latest

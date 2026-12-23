@@ -6,6 +6,9 @@ a native Android app with [Capacitor](https://capacitorjs.com).
 **Install:** download `Ridge-Ride.apk` from the latest release:
 https://github.com/slickysmason/Ridge-Ride/releases/latest/download/Ridge-Ride.apk
 
+**Website:** each release also has `Ridge-Ride-Website.zip`, the files to upload to Spacefast
+(game + server functions, without this folder or the signing key). Don't upload the whole repo.
+
 Every push to `main` builds a new APK (GitHub Actions, `.github/workflows/android.yml`). The build
 result and the end of its log are written to the `ci-status` branch.
 
