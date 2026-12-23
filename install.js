@@ -15,7 +15,9 @@
   const apple = /iPad|iPhone|iPod/.test(ua) || (touch && /Macintosh/.test(ua));
   // Only the real Android app (an Android web view, "; wv)" in its ID) counts as being in the app;
   // the same address opened in Chrome still gets the Install button.
-  const inAndroidApp = new URLSearchParams(location.search).get('android-app') === '1' && /; wv\)/.test(navigator.userAgent);
+  // The packaged Ridge Ride app (Capacitor, see app/) sets window.RidgeNative before this runs.
+  const nativeApp = Boolean(window.RidgeNative);
+  const inAndroidApp = nativeApp || new URLSearchParams(location.search).get('android-app') === '1' && /; wv\)/.test(navigator.userAgent);
   const webInstall = typeof navigator.install === 'function';
   const hosted = isSecureContext && /^(https?):$/.test(location.protocol) && window === window.top;
   let promptEvent = null;
@@ -31,7 +33,8 @@
     installer.hidden = inApp || !android;
   }
 
-  if (hosted && navigator.serviceWorker) {
+  // The packaged app already carries every file, so it skips the offline cache (service worker).
+  if (hosted && !nativeApp && navigator.serviceWorker) {
     // updateViaCache:'none' makes the phone check for a new sw.js every launch instead of
     // trusting its HTTP cache, so a fresh Spacefast upload is picked up right away.
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })

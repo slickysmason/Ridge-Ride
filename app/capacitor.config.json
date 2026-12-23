@@ -1,0 +1,25 @@
+{
+  "appId": "app.ridgeride.ride",
+  "appName": "Ridge Ride",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": true
+  },
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "CapacitorCookies": { "enabled": true },
+    "CapacitorHttp": { "enabled": false },
+    "BluetoothLe": {
+      "displayStrings": {
+        "scanning": "Looking for devices…",
+        "cancel": "Cancel",
+        "availableDevices": "Devices",
+        "noDeviceFound": "No device found"
+      }
+    }
+  }
+}

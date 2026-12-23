@@ -14,7 +14,8 @@ window.ridgeCoach=(()=>{
     return button;
   };
   let threads=[],current=null,rideContext=null,token='',settings=null,working=false,initialized=false;
-  const spacefastEndpoint=location.hostname.endsWith('.space.fast') ? location.origin+'/api/ridge-coach' : '';
+  // In the packaged Android app, /api/ calls are forwarded to the Spacefast site (app/src/native-bridge.js).
+  const spacefastEndpoint=location.hostname.endsWith('.space.fast') || window.RidgeNative ? location.origin+'/api/ridge-coach' : '';
   function status(text=''){el('status').textContent=text;el('status').hidden=!text;}
   function newThread(){
     const thread={id:crypto.randomUUID?.() ?? String(Date.now()),title:'New conversation',messages:[]};

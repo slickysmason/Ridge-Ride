@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ridge Ride</string>
+    <string name="title_activity_main">Ridge Ride</string>
+    <string name="package_name">app.ridgeride.ride</string>
+    <string name="custom_url_scheme">app.ridgeride.ride</string>
+</resources>

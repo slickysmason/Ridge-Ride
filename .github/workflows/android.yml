@@ -1,0 +1,90 @@
+# Builds the Ridge Ride Android app on every push to main and publishes it as a GitHub Release.
+# Download: https://github.com/slickysmason/ridge-ride/releases/latest/download/Ridge-Ride.apk
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      RIDGE_BUILD: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install app tools
+        working-directory: app
+        run: npm ci
+
+      - name: Package the game into the app
+        working-directory: app
+        run: npm run sync
+
+      - name: Build APK
+        working-directory: app/android
+        shell: bash
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          version="1.0.${RIDGE_BUILD}"
+          cp app/android/app/build/outputs/apk/release/app-release.apk "Ridge-Ride.apk"
+          cp Ridge-Ride.apk "Ridge-Ride-${version}.apk"
+          message=$(git log -1 --pretty=%s)
+          gh release create "v${version}" "Ridge-Ride.apk" "Ridge-Ride-${version}.apk" \
+            --title "Ridge Ride ${version}" \
+            --notes "Built from ${GITHUB_SHA::7}: ${message}" \
+            --latest
+
+      # Writes the result and the end of the build log to the ci-status branch, so the build
+      # can be checked without opening GitHub.
+      - name: Report status
+        if: always()
+        shell: bash
+        run: |
+          dir=$(mktemp -d)
+          cd "$dir"
+          git init -q
+          git checkout -q -b ci-status
+          {
+            echo "run: ${{ github.run_number }}"
+            echo "commit: ${GITHUB_SHA}"
+            echo "result: ${{ job.status }}"
+            echo "time: $(date -u +%FT%TZ)"
+          } > status.txt
+          if [ -f "$RUNNER_TEMP/build.log" ]; then tail -n 250 "$RUNNER_TEMP/build.log" > build-tail.log; fi
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "CI run ${{ github.run_number }}: ${{ job.status }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-status
