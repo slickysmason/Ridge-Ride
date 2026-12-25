@@ -1,6 +1,6 @@
 'use strict';
 
-const cacheName='ridge-ride-shell-computer-1';
+const cacheName='ridge-ride-shell-saturday-ride-1';
 const base=new URL('./',self.registration.scope);
 const index=new URL('index.html',base).href;
 // Chrome refuses to show a page whose stored copy came through a redirect (it reports ERR_FAILED),

@@ -39,9 +39,14 @@ function setupSpeedGroups({read,write,formatDistance,formatTime,units,profile,di
     el('interval').closest('label').hidden=mode!=='saturday';
     // Chasing and pickups only happen when there are several groups on the road.
     el('recovery').closest('label').hidden=el('catchTime').closest('label').hidden=mode!=='saturday';
-    const powerType=read().config.pace==='power';
-    el('setup-name').textContent=powerType ? 'Power paceline settings' : 'Group ride settings';
-    el('count-name').textContent=powerType ? 'Riders in the line' : 'Riders per group';
+    const powerType=read().config.pace==='power',club=Boolean(read().club);
+    for(const key of ['clubSky','clubCars','clubCalls'])el(key).closest('label').hidden=!club;
+    el('clubSky').value=config.clubSky ?? 'seven';
+    el('clubCars').checked=config.clubCars!==false;el('clubCalls').checked=config.clubCalls!==false;
+    el('club-credit').hidden=!club;
+    el('count').min=club ? 4 : 2;el('count').max=club ? 13 : 8;
+    el('setup-name').textContent=powerType ? 'Power paceline settings' : club ? 'Saturday Ride settings' : 'Group ride settings';
+    el('count-name').textContent=powerType ? 'Riders in the line' : club ? 'Riders with you' : 'Riders per group';
     const note=document.getElementById('ride-options-groups-note');
     if(note)note.innerHTML=powerType ? 'Used for <strong>Traditional Paceline</strong> (power paceline): pull and draft W/kg, riders, pulls and group policy.' :
       'Used for <strong>Group Ride</strong>: speed, riders, pulls and group policy.';
@@ -171,7 +176,7 @@ function setupSpeedGroups({read,write,formatDistance,formatTime,units,profile,di
     if(!session || now-lastPaint<200)return;
     lastPaint=now;
     const {weight,ftp,mass}=profile(),group=session.member,offered=session.offer,pickup=session.pickup;
-    const status=group ? label(group)+' · '+(session.activeSprint ? 'Sprint' : session.openEffort ? 'Open effort' : group.sprint || group.regroup ? 'Regrouping' :
+    const status=group ? label(group)+' · '+(session.director?.neutralNow && !session.warmup ? 'Neutral roll-out' : session.activeSprint ? 'Sprint' : session.openEffort ? 'Open effort' : group.sprint || group.regroup ? 'Regrouping' :
       session.warmup ? 'Rolling out' :
       session.recovery ? 'Recovery' : session.pulling ? 'Your pull · '+Math.max(0,Math.ceil(group.rotationAt))+' s' : session.rolling ? 'Rolling to the back' :
         'Position '+(session.slot+1)+' / '+(group.bots.length+1)) : 'Riding independently';
@@ -321,7 +326,7 @@ function setupSpeedGroups({read,write,formatDistance,formatTime,units,profile,di
     }).join('');
     const list=roster.querySelector('.zw-group-list');
     if(list.dataset.html!==rows){list.innerHTML=rows;list.dataset.html=rows;}
-    roster.querySelector('.zw-group-name').textContent=label(group).toUpperCase()+' GROUP';
+    roster.querySelector('.zw-group-name').textContent=session.director ? 'SATURDAY RIDE' : label(group).toUpperCase()+' GROUP';
     roster.querySelector('.zw-group-count').textContent=riders.length+' RIDERS';
     const pulling=session.pulling && !session.warmup && !group.regroup;
     const cycle=Math.max(1,session.config.pull*Math.max(1,group.bots.length+1-session.columns));
@@ -371,8 +376,11 @@ function setupSpeedGroups({read,write,formatDistance,formatTime,units,profile,di
 
 function speedGroupSummaryRows(summary,formatTime,units){
   if(!summary?.groups || !Array.isArray(summary.sprints))return [];
+  const sat=summary.saturday;
   const reading=(n,unit,digits=0)=>Number.isFinite(n) ? n.toFixed(digits)+' '+unit : '—';
   return [
+    ...(sat ? [['Surges held',sat.held+' / '+sat.surges],['Sprint points',String(sat.points)],['Gaps closed',String(sat.gaps)],['Bridges',String(sat.bridges)],
+      ...(sat.santa ? [['Santa','Caught 🎅']] : [])] : []),
     ...Object.values(summary.groups).map(group=>[group.label+' group',formatTime(group.seconds)]),
     ['Drafting power',reading(summary.draftAverage,'W')],['Pulling power',reading(summary.pullAverage,'W')],
     ['Draft energy saved',reading(summary.saved/1000,'kJ',1)],['Excess energy',reading(summary.excess/1000,'kJ',1)],

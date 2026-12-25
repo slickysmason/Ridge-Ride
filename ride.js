@@ -53,6 +53,14 @@
   if(savedGroups?.formation==='double')groupSettings.formation='double';
   groupSettings.coach=savedGroups?.coach===true;
   groupSettings.sitIn=savedGroups?.sitIn===true;
+  // The Saturday Ride (saturday-ride.js): a group ride with characters, calls, wind, cars and a story.
+  // It keeps its own group size and formation, so your normal Group Ride stays as you set it.
+  groupSettings.club=savedGroups?.club===true;
+  groupSettings.clubCount=Number.isFinite(savedGroups?.clubCount) ? Math.round(range(savedGroups.clubCount,4,13)) : 11;
+  groupSettings.clubFormation=savedGroups?.clubFormation==='single' ? 'single' : 'double';
+  groupSettings.clubSky=['seven','now','off'].includes(savedGroups?.clubSky) ? savedGroups.clubSky : 'seven';
+  groupSettings.clubCars=savedGroups?.clubCars!==false;
+  groupSettings.clubCalls=savedGroups?.clubCalls!==false;
   // Group type: a speed group (set mph) or a power paceline (set W/kg for pulls; draft follows).
   groupSettings.pace=savedGroups?.pace==='power' ? 'power' : 'speed';
   groupSettings.pullWkg=Number.isFinite(savedGroups?.pullWkg) ? range(savedGroups.pullWkg,.5,8) : 2.5;
@@ -66,9 +74,10 @@
     solo:'Just you on the road. No bots.',
     pacers:'Bots ride at the target power you set. Chase one, or sit behind the draft helpers.',
     traditional:'A paceline ridden to power. You set the pull W/kg (the draft W/kg follows); everyone, you included, takes turns on the front, so the speed comes from the effort and changes with the road.',
+    club:'A real Saturday morning: a dozen regulars with their own habits, a neutral roll-out, surges, calls, cars, crosswinds and regroups, under today’s real Florida weather.',
     group:'A club-style group ride at one set speed, such as 21 mph, in a single or double pace line. Choose Competitive, Friendly or No Drop, sit in or take pulls, and contest the sprints.'
   };
-  const paceModes=['solo','pacers','traditional','group'];
+  const paceModes=['solo','pacers','traditional','group','club'];
   const savedCompany=load(paceModeKey);
   const legacyGroup=savedCompany==='speed' || savedCompany==='saturday';
   groupSettings.layout=(legacyGroup ? savedCompany==='saturday' : savedGroups?.layout==='multiple') ? 'multiple' : 'single';
@@ -76,12 +85,17 @@
   // Traditional Paceline is the power paceline: the same group engine as Group Ride, ridden to a
   // pull W/kg instead of a set speed.
   if(savedCompany==='traditional')groupSettings.pace='power';
-  else if(savedCompany==='group' || legacyGroup)groupSettings.pace='speed';
-  let groupMode=legacyGroup || savedCompany==='group' || savedCompany==='traditional' ? engineMode() :
+  else if(savedCompany==='group' || savedCompany==='club' || legacyGroup)groupSettings.pace='speed';
+  if(savedCompany==='club')groupSettings.layout='single';
+  groupSettings.club=savedCompany==='club';
+  let groupMode=legacyGroup || savedCompany==='group' || savedCompany==='club' || savedCompany==='traditional' ? engineMode() :
     paceModes.includes(savedCompany) ? savedCompany : null, speedGroup=null;
   // Race mode: the race you picked (raceEntry) and, once you're on its course, the live race.
   let coolDown=null, warmupRace=null, raceEntry=null, race=null, raceHudKey='', racePreparing=false, raceCoach=null, radioTimer=0, raceYouWkg=null, nearbyAt=0;
   const useSpeedGroups=()=>groupMode==='speed' || groupMode==='saturday';
+  const clubRide=()=>groupMode==='speed' && groupSettings.club && groupSettings.pace!=='power' && !benchmarkPage;
+  const groupConfig=()=>clubRide() ? {...groupSettings,count:groupSettings.clubCount,formation:groupSettings.clubFormation} : groupSettings;
+  let saturday=null, skyAt=0;
   const legacyMass = savedSettings?.units === undefined;
   const units = () => unitSystems[settings.units];
   for (const key of Object.keys(defaults)) {
@@ -202,6 +216,7 @@
       world=createWorld(scene,()=>{dirty=true;},compatibilityGraphics);
       world.setLighting(settings.lighting);
       world.setJerseyColor?.(settings.jerseyColor);
+      syncSuit();
       applyDetail();
       el('error').hidden=el('setup-error').hidden=true;
       return true;
@@ -1075,12 +1090,12 @@
     const powerLine=useSpeedGroups() && groupSettings.pace==='power';
     el('mode-traditional').setAttribute('aria-pressed',String(groupActive && powerLine));
     el('mode-group').setAttribute('aria-pressed',String(groupActive && useSpeedGroups() && !powerLine));
-    el('pace-mode').value=useSpeedGroups() ? (powerLine ? 'traditional' : 'group') : groupMode ?? '';
+    el('pace-mode').value=useSpeedGroups() ? (powerLine ? 'traditional' : clubRide() ? 'club' : 'group') : groupMode ?? '';
     el('pace-mode-help').textContent=paceModeHelp[el('pace-mode').value] ?? '';
-    el('groups-layout-control').hidden=!useSpeedGroups() || powerLine;
+    el('groups-layout-control').hidden=!useSpeedGroups() || powerLine || clubRide();
     el('groups-layout').value=groupMode==='saturday' ? 'multiple' : 'single';
     el('group-paceline-options').hidden=!groupMode || groupMode==='solo';
-    el('group-paceline-options').textContent=powerLine ? 'Paceline settings' : useSpeedGroups() ? 'Group ride settings' : 'Pacer settings';
+    el('group-paceline-options').textContent=powerLine ? 'Paceline settings' : clubRide() ? 'Saturday Ride settings' : useSpeedGroups() ? 'Group ride settings' : 'Pacer settings';
     for(const id of ['earth-pacers','earth-helpers'])el(id).closest('label').hidden=useSpeedGroups() || groupMode==='solo' || groupMode==='traditional';
     el('earth-paceline').closest('label').hidden=Boolean(groupMode);
     el('granite-climb-pacer').hidden=useSpeedGroups() || groupMode==='solo';
@@ -1371,8 +1386,8 @@
   for (const mode of ['ride','courier','heist','outbreak']) el('mode-' + mode).addEventListener('click',() => selectMode(mode));
   const effortBar=new EffortBar(el('effort-bar'));
   const groupUI=setupSpeedGroups({
-    read:()=>({config:groupSettings,mode:groupMode,session:speedGroup}),
-    write:(key,value)=>{groupSettings[key]=value;save(groupSettingsKey,groupSettings);},
+    read:()=>({config:groupConfig(),mode:groupMode,session:speedGroup,club:clubRide()}),
+    write:(key,value)=>{groupSettings[clubRide() ? {count:'clubCount',formation:'clubFormation'}[key] ?? key : key]=value;save(groupSettingsKey,groupSettings);},
     formatDistance,formatTime,units,dirty:()=>{dirty=true;},
     profile:()=>({weight:settings.mass,mass:settings.mass+8,ftp:riderFtp,announce:announceGroupSprint})
   });
@@ -1397,8 +1412,11 @@
     if(raceEntry && !racePreparing){raceEntry=null;race=null;coolDown=null;raceCoach=null;quietRadio();syncRaceView();}
     if(company==='traditional'){groupSettings.pace='power';groupSettings.layout='single';}
     else if(company==='group')groupSettings.pace='speed';
-    if(company==='group' || company==='traditional' || useSpeedGroups())save(groupSettingsKey,groupSettings);
-    groupMode=company==='group' || company==='traditional' ? engineMode() : company;
+    else if(company==='club'){groupSettings.pace='speed';groupSettings.layout='single';}
+    groupSettings.club=company==='club';
+    if(company==='club')void ridgeSaturdayWeather.load();
+    if(company==='group' || company==='club' || company==='traditional' || useSpeedGroups())save(groupSettingsKey,groupSettings);
+    groupMode=company==='group' || company==='club' || company==='traditional' ? engineMode() : company;
     save(paceModeKey,company);
     if(groupMode==='pacers' && !Number(settings.botCount) && !Number(settings.helperCount))setSetting('botCount','2');
     // The map dialogs can still be choosing a route. Keep their selections in place.
@@ -1468,7 +1486,7 @@
   // One setup sheet per way of riding, holding only the settings that ride uses. The panels are
   // borrowed from where they normally live and put back when the sheet closes.
   const companySetup=el('company-setup'),companyHost=el('company-setup-host'),borrowed=[];
-  const companyTitles={traditional:'Power paceline setup',group:'Group ride setup',pacers:'Pacers & draft helpers'};
+  const companyTitles={traditional:'Power paceline setup',group:'Group ride setup',club:'The Saturday Ride',pacers:'Pacers & draft helpers'};
   function openCompanySetup(type){
     if(!companyTitles[type])return;
     el('company-setup-title').textContent=companyTitles[type];
@@ -2099,8 +2117,10 @@
   }
   function prepareSpeedGroups(distance=0,stats=null) {
     // A structured workout owns your power: no speed group or paceline asking for different watts.
+    groupWind=0;
+    if(!clubRide() || selectedWorkout || raceEntry){saturday=null;syncSaturday();}
     if(!useSpeedGroups() || selectedWorkout || raceEntry){speedGroup=null;return;}
-    const segments=mapped && reverseMap ? seminoleSprints : [];
+    const segments=mapped && reverseMap ? [...seminoleSprints] : [];
     const graniteSegments=[];
     if(inGranite() && earth.itinerary){
       let distance=0;
@@ -2116,8 +2136,12 @@
         distance+=edge.length;
       }
     }
+    // Real-road rides get sprints on their long straights when the club is out.
+    if(clubRide() && earth?.itinerary && !inGranite()){
+      try{segments.splice(0,segments.length,...saturdaySprints(saturdayLegs(earth.itinerary)));}catch{}
+    }
     const bestScope=(inGranite() ? 'granite:' : 'seminole:')+groupMode;
-    const config=benchmarkPage ? {...groupDefaults,count:8,interval:8} : groupSettings;
+    const config=benchmarkPage ? {...groupDefaults,count:8,interval:8} : groupConfig();
     speedGroup=new SpeedGroupRide({...config,riderKg:settings.mass,mode:groupMode,best:stats ? speedGroup?.best : groupBests[bestScope]},
       currentRoute(),earth,graniteSegments.length ? graniteSegments : segments,distance);
     speedGroup.bestScope=bestScope;
@@ -2131,6 +2155,87 @@
         return mph ? speedGroup.summon(mph) : false;};
     }
     if(stats)speedGroup.stats=stats;
+    if(clubRide())joinSaturday(!stats || !saturday);
+    syncSaturday();
+  }
+  // ---------- The Saturday Ride ----------
+  const santaKey='ridge-santa-suit-v1';
+  const december=()=>{const now=new Date();return now.getMonth()===11 || now.getMonth()===0 && now.getDate()<=6;};
+  const santaSuit=()=>load(santaKey) ?? {};
+  function joinSaturday(fresh){
+    if(fresh){
+      const planned=earth ? earth.itinerary?.distance ?? Infinity : currentRoute().length;
+      saturday=new SaturdayRide({riders:groupSettings.clubCount,routeLength:planned,imperial:settings.units==='imperial',cars:groupSettings.clubCars,
+        festive:december(),
+        onCall:line=>ridgeSaturdayHud.say(line,{sound:ride.active && settings.rideAudio && groupSettings.clubCalls}),
+        onEvent:saturdayEvent});
+    }
+    saturday.attach(speedGroup);
+    saturday.setWeather(groupSettings.clubSky==='off' ? null : ridgeSaturdayWeather.latest);
+  }
+  function saturdayPlace(){
+    if(!earth || inGranite())return ridgeSaturdayWeather.home;
+    const point=earth.pose(),at=earth.graph.coordinates(point.x,point.z);
+    return Number.isFinite(at?.latitude) ? at : ridgeSaturdayWeather.home;
+  }
+  // The scene reads this: who's on the road, the rain, and where the sprint gates stand.
+  function syncSaturday(){
+    const on=Boolean(saturday && speedGroup?.director===saturday);
+    window.ridgeSaturday=on ? {director:saturday,rain:groupSettings.clubSky==='off' ? 0 : ridgeSaturdayWeather.latest?.rain ?? 0,
+      gates:earth && !inGranite() ? speedGroup.segments.flatMap(s=>[[s.id+'-start',s.start,s,false],[s.id+'-finish',s.finish,s,true]]) : null} : null;
+    if(!on){groupWind=0;ridgeSaturdayHud.paint(null);}
+    skyAt=0;
+    if(on && groupSettings.clubSky!=='off')void ridgeSaturdayWeather.load(saturdayPlace()).then(weather=>{
+      if(!saturday || !weather)return;
+      saturday.setWeather(weather);skyAt=0;
+      if(window.ridgeSaturday)window.ridgeSaturday.rain=weather.rain;
+    });
+  }
+  // The sun moves as you ride: from 7:00 this morning, or from right now.
+  function saturdaySky(now){
+    if(now<skyAt)return;
+    skyAt=now+(saturday ? 4000 : 1500);
+    if(!world?.setLiveSky)return;
+    if(!saturday || groupSettings.clubSky==='off' || speedGroup?.director!==saturday){world.setLiveSky(null);return;}
+    const from=groupSettings.clubSky==='seven' ? new Date(ridgeSaturdayWeather.sevenAm().getTime()+ride.time*1000) : new Date();
+    world.setLiveSky(ridgeSaturdayWeather.sky(from,saturdayPlace(),ridgeSaturdayWeather.latest));
+  }
+  function saturdayEvent(kind,data){
+    const sound=settings.rideAudio && ride.active;
+    if(kind==='car'){if(sound)ridgeSaturdayHud.whoosh();}
+    else if(kind==='live')showLapToast('Neutral’s over','Ride on! Regroup after every sprint');
+    else if(kind==='surge')showLapToast(data.name.split(' ')[0]+' surges!','Hold the wheel. Follow the power bar');
+    else if(kind==='gap'){if(speedGroup.slot>=speedGroup.columns)showLapToast('Gap!',data.name.split(' ')[0]+' let the wheel go. Close it up');}
+    else if(kind==='dropped')showLapToast('You’re off the back',data.wait ? 'Keep pushing: the group will sit up for you' : 'Nobody’s waiting. Chase!');
+    else if(kind==='back')showLapToast('Back in the group','Get on a wheel and recover');
+    else if(kind==='sprint' && data.place<=3)showLapToast(['','🥇 You won the sprint!','🥈 Second!','🥉 Third!'][data.place],data.name+' · '+data.points+' points, '+data.total+' today');
+    else if(kind==='santa'){showLapToast('🎅 Santa’s up the road!','Hold the group’s pace to reel him in');if(sound)ridgeSaturdayHud.bells();}
+    else if(kind==='santa-away')showLapToast('Santa got away',data.again ? 'He’ll be back later in the ride' : 'Try him again next ride');
+    else if(kind==='santa-caught'){
+      if(sound)ridgeSaturdayHud.bells(14);
+      // A simulated ride can chase him, but the suit is earned with your own legs.
+      if(!trainerInfo){showLapToast('🎅 You caught Santa!','Catch him on your trainer to win his suit');return;}
+      const first=!santaSuit().won;
+      save(santaKey,{won:santaSuit().won ?? new Date().getFullYear(),wear:first ? true : santaSuit().wear===true});
+      syncSuit();
+      showLapToast('🎅 You caught Santa!',first ? 'His suit is yours, and you’re wearing it' : 'Twice in one season!');
+    }
+  }
+  function syncSuit(){
+    const suit=santaSuit();
+    el('santa-suit-row').hidden=!suit.won;
+    el('santaSuit').checked=suit.wear===true;
+    world?.setJerseySuit?.(suit.won && suit.wear ? 'santa' : null);
+  }
+  el('santaSuit').addEventListener('change',event=>{save(santaKey,{...santaSuit(),wear:event.target.checked});syncSuit();dirty=true;});
+  for(const key of ['clubSky','clubCars','clubCalls']){
+    const input=el('groups-'+key);
+    input.addEventListener('change',()=>{
+      groupSettings[key]=input.type==='checkbox' ? input.checked : input.value;
+      save(groupSettingsKey,groupSettings);
+      if(saturday){saturday.o.cars=groupSettings.clubCars;if(groupSettings.clubSky==='off')saturday.setWeather(null);syncSaturday();}
+      dirty=true;
+    });
   }
   function beginRide(now) {
     autoPaused=false;
@@ -2805,7 +2910,7 @@
       score:outbreak?.score ?? courier?.score ?? null,
       compliance:structuredRide?.scored ? structuredRide.onTarget/structuredRide.scored : null,
       buckets:bucketTraining.result(),
-      ...(speedGroup ? {groupRide:{...speedGroup.summary(),mode:'Group Ride',layout:groupMode==='saturday' ? 'multiple' : 'single'}} : {}),
+      ...(speedGroup ? {groupRide:{...speedGroup.summary(),mode:clubRide() ? 'The Saturday Ride' : 'Group Ride',layout:groupMode==='saturday' ? 'multiple' : 'single'}} : {}),
       ...(race && race.playerFinish!==null ? (()=>{const s=race.standing();return {race:{name:race.name,place:s.position,field:s.field}};})() : {}),
       metrics:{
         avgPower:average(stats.work,stats.powerTime),maxPower:stats.powerTime ? stats.maxPower : null,
@@ -3804,6 +3909,7 @@
       raceYouWkg=wattsPerKg;
     }else displayPower(null,now);
     if(!benchmarkPage)groupUI.paint(point,ride.speed,watts,now);
+    ridgeSaturdayHud.paint(saturday && speedGroup?.director===saturday && !ride.finished ? saturday : null,{imperial:settings.units==='imperial'});
     effortBar.update(now,watts,settings.effortBarShow ? effortTarget(point) : null,ride.active);
     if(!el('lap-toast').hidden && now>lapToastUntil)el('lap-toast').hidden=true;
     const warmup=ride.finished ? null : currentWarmup();
@@ -4955,6 +5061,7 @@
     const renderInterval=document.body.dataset.screen==='ride' && (ride.active || dirty || falling)
       ? framePacer.next(now,(compatibilityGraphics || settings.frameTarget==='30') && ride.active) : null;
     if (renderInterval!==null) {
+      saturdaySky(now);
       tuneDetail(now,renderInterval);
       const chaser = outbreak ? (ride.active ? outbreak.chaser(point) : null)
         : mapped || earth ? null : heist ? (ride.active ? heist.chaser(point) : null) : bearEncounter;

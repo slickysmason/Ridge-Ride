@@ -142,6 +142,13 @@ function createCyclistFactory(T,scene,buildDrops,mountLight,lift=.074) {
     }else if(design===6){            // split: one colour each side
       ctx.fillStyle=two;ctx.fillRect(192,0,192,350);
       ctx.fillStyle=dark;ctx.fillRect(186,0,12,350);
+    }else if(design===8){            // Santa's suit: white fur down the front and round the hem, belt and buckle
+      ctx.fillStyle='#f6f4ee';
+      ctx.fillRect(0,0,24,350);ctx.fillRect(360,0,24,350);ctx.fillRect(0,0,384,30);ctx.fillRect(0,316,384,34);
+      ctx.fillStyle='#17191c';ctx.fillRect(0,232,384,36);
+      ctx.fillStyle='#e2b23a';
+      for(const x of [192,0,384]){ctx.fillRect(x-24,226,48,48);}
+      ctx.fillStyle='#17191c';for(const x of [192,0,384])ctx.fillRect(x-13,237,26,26);
     }else{                           // shoulder yoke and side panels
       ctx.fillStyle=two;ctx.fillRect(0,0,384,92);
       ctx.fillStyle=dark;ctx.fillRect(0,92,384,10);ctx.fillRect(0,0,48,384);ctx.fillRect(336,0,48,384);
@@ -172,7 +179,7 @@ function createCyclistFactory(T,scene,buildDrops,mountLight,lift=.074) {
       const light=new T.Color(design===2||design===7 ? second : tone).getHSL({}).l>.55;
       ctx.font='800 34px Segoe UI,Arial,sans-serif';
       ctx.lineWidth=5;ctx.strokeStyle=light ? '#ffffffaa' : '#000000aa';ctx.fillStyle=light ? '#15191d' : '#f4f6ef';
-      const name=clubs[design];
+      const name=clubs[design] ?? 'NICE LIST';
       ctx.strokeText(name,192,design===7 ? 66 : 128);ctx.fillText(name,192,design===7 ? 66 : 128);
       if(number){ctx.font='700 24px Segoe UI,sans-serif';ctx.fillText(String(number),192,258);}
     }
@@ -380,6 +387,22 @@ function createCyclistFactory(T,scene,buildDrops,mountLight,lift=.074) {
       }
     }
     ball(head,carbon,[0,.076,.17],[.026,.011,.006]);
+    // A Santa hat over the helmet for the December Saturday rides; made the first time it's worn.
+    let santaHat=null;
+    function setHat(on){
+      if(!on && !santaHat)return;
+      if(!santaHat){
+        santaHat=new T.Group();
+        const red=matte(0xc4161c,{roughness:.9}),fur=matte(0xf6f4ee,{roughness:1});
+        const piece=(geometry,material,x,y,z,rx=0,rz=0)=>{const mesh=new T.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.rotation.set(rx,0,rz);mesh.castShadow=true;santaHat.add(mesh);return mesh;};
+        const band=piece(new T.TorusGeometry(.104,.027,10,24),fur,0,.098,.026,Math.PI/2-.14);band.scale.set(1,1.22,1);
+        piece(new T.ConeGeometry(.106,.17,18),red,0,.175,.05,.34).scale.set(1,1,1.16);
+        piece(new T.ConeGeometry(.052,.15,14),red,.028,.232,.125,1.25,-.3);
+        piece(new T.SphereGeometry(.034,14,12),fur,.05,.236,.198);
+        head.add(santaHat);
+      }
+      santaHat.visible=Boolean(on);
+    }
     torso.add(head);
     group.add(torso);
 
@@ -433,7 +456,7 @@ function createCyclistFactory(T,scene,buildDrops,mountLight,lift=.074) {
     const jerseyNumber=numbered ? (pacer ? index+1 : 0) : null;
     let kitColor=kit;
     // Recolour the jersey, sleeves and frame (custom kit colour for your own rider).
-    function setKit(color) {
+    function setKit(color,special=null) {
       const tone=new T.Color(color);
       if(ghost || tone.getHex()===new T.Color(kitColor).getHex())return;
       kitColor=tone.getHex();
@@ -442,7 +465,7 @@ function createCyclistFactory(T,scene,buildDrops,mountLight,lift=.074) {
         for(const {start,count} of kitRanges)for(let i=start;i<start+count;i++)rigColors.setXYZ(i,tone.r,tone.g,tone.b);
         rigColors.needsUpdate=true;
       }
-      jersey.map=jerseyTexture(kitColor,jerseyNumber,design);
+      jersey.map=jerseyTexture(kitColor,jerseyNumber,special==='santa' ? 8 : design);
     }
     /* ---------------- Rider animation ----------------
      * Each model works out its own riding style from what it's given every frame (where it is,
@@ -565,7 +588,7 @@ function createCyclistFactory(T,scene,buildDrops,mountLight,lift=.074) {
       arm.fore.quaternion.setFromUnitVectors(arm.restFore,tmp.copy(handNow).sub(elbowNow).normalize());
     }
 
-    return {group,locate,setKit,pose(point,phase,lean,travelled,lane=PacerPack.lane,cue={}){
+    return {group,locate,setKit,setHat,pose(point,phase,lean,travelled,lane=PacerPack.lane,cue={}){
       const now=performance.now()/1000;
       think(point,phase,travelled,lane,cue,now);
       const stand=anim.stand, drops=anim.drops*(1-stand);

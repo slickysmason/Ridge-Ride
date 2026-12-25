@@ -690,17 +690,28 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
 
   const createCyclist = createCyclistFactory(T,scene,dropBar,mountLight);
   // Your own rider's kit colour (Scene tuning → Jersey colour). Applies on every map.
-  let jerseyColor = null;
+  let jerseyColor = null, jerseySuit = null;
   const kittedRiders = new Set();
   function withKit(rider) {
     kittedRiders.add(rider);
-    if (jerseyColor) rider.setKit?.(jerseyColor);
+    if (jerseySuit || jerseyColor) dressRider(rider);
     return rider;
+  }
+  function dressRider(rider) {
+    rider.setKit?.(jerseySuit === 'santa' ? '#c4161c' : jerseyColor ?? '#769346',jerseySuit);
+    rider.setHat?.(jerseySuit === 'santa');
+  }
+  // The Santa suit you win by catching the sleigh; null goes back to your own jersey colour.
+  function setJerseySuit(suit) {
+    if ((suit || null) === jerseySuit) return;
+    jerseySuit = suit || null;
+    for (const rider of kittedRiders) dressRider(rider);
+    invalidate();
   }
   function setJerseyColor(color) {
     if (!/^#[0-9a-f]{6}$/i.test(color ?? '') || color === jerseyColor) return;
     jerseyColor = color;
-    for (const rider of kittedRiders) rider.setKit?.(color);
+    for (const rider of kittedRiders) dressRider(rider);
     invalidate();
   }
   const player = withKit(createCyclist(false)), ghostRider = createCyclist(true);
@@ -719,7 +730,25 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     cloud: [0x9caebd,0xd9e2e6,.86,0xe3edff,.68,2.06,[-35,100,-55],0xb6c3c8]
   };
   let outdoorSun, outdoorAmbient;
+  let liveSky = null;
+  // Live sky (Saturday Ride): the sun where it really is and today's clouds, worked out by
+  // saturday-extras.js and refreshed as you ride. A theme (Christmas, night, ...) keeps its own sky.
+  function setLiveSky(look) {
+    if (!look && !liveSky) return false;
+    if (!look || themePalette[themeKey]) {
+      const was = liveSky; liveSky = null;
+      if (was) setLighting(lightingKey);
+      return false;
+    }
+    liveSky = look;
+    lightingPresets.live = [look.high,look.low,look.cloud,look.light,look.strength,look.ambient,look.direction,look.fog];
+    gradePresets.live = look.gold ? gradePresets.gold : look.cloud > .7 ? gradePresets.cloud : gradePresets.day;
+    setLighting('live');
+    return true;
+  }
+  let lightingKey = 'day';
   function setLighting(key) {
+    if (key !== 'live') { lightingKey = key; if (liveSky) key = 'live'; }
     const [high,low,cloud,light,strength,ambient,direction,fog] = lightingPresets[key];
     sky.material.uniforms.high.value.setHex(high);
     sky.material.uniforms.low.value.setHex(low);
@@ -735,7 +764,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     cockpitSun.intensity = strength * .77;
     cockpitFill.intensity = Math.max(1.25, ambient);
     renderer.shadowMap.needsUpdate = true;
-    RidgeGraphics.setSun(sunDirection, sun.color, key === 'cloud' ? .3 : key === 'gold' ? 1.25 : 1);
+    RidgeGraphics.setSun(sunDirection, sun.color, key === 'live' ? liveSky.glow : key === 'cloud' ? .3 : key === 'gold' ? 1.25 : 1);
     fx.grade(gradePresets[key]);
   }
   const gradePresets = {
@@ -1096,6 +1125,11 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     }catch{side=0;}
     return bot.turnSide=side;
   }
+  // Santa hats, and a rider pointing out what they've just called.
+  function saturdayTouches(model,bot){
+    model.setHat?.(Boolean(bot.hat));
+    if(bot.signalAsk){model.signal?.(bot.signalAsk.type,bot.signalAsk.side);bot.signalAsk=null;}
+  }
   function drawRideBots(models,makeRider,bots,helpers,route,botRoute,point,mapped=false,sprinters=[],makeDistant=null) {
     for (const model of models.values()) model.group.visible=false;
     const leaders=riderCues([...bots,...sprinters]);
@@ -1163,8 +1197,10 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
           else if(model.label.dataset.kind==='rival' && !bot.rival)model.label.dataset.kind='pacer';
           // Speed group riders carry no tag: the group's speed is in the group panel.
           // Racers carry a name tag only when right beside you.
-          model.tag.visible=bot.race ? gap<(bot.rival ? 45 : 6.5) : gap<34 && !bot.groupId;
-          const name=bot.race || bot.groupId ? bot.name : bot.line ? bot.name+' · Paceline' : bot.traffic ? bot.name : bot.name+' · '+bot.effort.toFixed(1)+' W/kg';
+          const talking=bot.talkUntil>performance.now();   // a Saturday rider calling something out
+          model.tag.visible=talking ? gap<45 : bot.race ? gap<(bot.rival ? 45 : 6.5) : gap<34 && !bot.groupId;
+          model.label.classList.toggle('talking',talking);
+          const name=talking ? bot.name.split(' ')[0]+': '+bot.talk : bot.race || bot.groupId ? bot.name : bot.line ? bot.name+' · Paceline' : bot.traffic ? bot.name : bot.name+' · '+bot.effort.toFixed(1)+' W/kg';
           if(model.label.textContent!==name)model.label.textContent=name;
         }
         const bend=bot.path.ahead(5).yaw-location.yaw;
@@ -1173,6 +1209,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
         model.group.visible=true;
         // Draft helpers already have a live pedal phase and do not carry an independent speed.
         const phase=forecast ? bot.phase+forecast*Math.min(1,bot.speed/2.8)*(2*Math.PI*88/60) : bot.phase;
+        if(!distant)saturdayTouches(model,bot);
         const cue=distant ? undefined : {peel:Boolean(bot.peeling || bot.rollingOff),front:leaders.has(bot),
           turn:bot.traffic ? 0 : turnAhead(bot,d=>bot.path.ahead(d))};
         model.pose(location,phase,lean,bot.distance,T.MathUtils.clamp(bot.lane+(bot.race ? (bot.laneRate ?? 0)*forecast : 0),-width,width),cue);
@@ -1210,14 +1247,17 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
         }
         model.group.visible=true;
         if (model.tag) {
-          model.tag.visible=gap>-7 && gap<34 && !bot.groupId;
-          if((bot.groupId || bot.friend) && model.label.textContent!==bot.name)model.label.textContent=bot.name;
+          const talking=bot.talkUntil>performance.now(),name=talking ? bot.name.split(' ')[0]+': '+bot.talk : bot.name;
+          model.tag.visible=gap>-7 && gap<(talking ? 45 : 34) && (talking || !bot.groupId);
+          model.label.classList.toggle('talking',talking);
+          if((bot.groupId || bot.friend) && model.label.textContent!==name)model.label.textContent=name;
         }
         const next=road.at(bot.distance+8);
         const turn=Math.atan2(Math.sin(next.yaw-location.yaw),Math.cos(next.yaw-location.yaw));
         const lean=T.MathUtils.clamp(turn*.8,-.16,.16);
         const limit=mapped ? Math.max(0,(location.width-1.65)*.5) : Infinity;
         const phase=bot.phase+preview*Math.min(1,bot.speed/2.8)*Math.PI*2*88/60;
+        if(!simple)saturdayTouches(model,bot);
         const cue=simple ? undefined : {peel:Boolean(bot.peeling || bot.rollingOff),front:leaders.has(bot),
           turn:turnAhead(bot,d=>road.at(bot.distance+d))};
         model.pose(location,preview ? phase : bot.phase,lean,bot.distance,T.MathUtils.clamp(bot.lane,-limit,limit),cue);
@@ -1286,6 +1326,10 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     if(!earth){
       map.ghost.group.visible=Boolean(ghost);
       if (ghost) map.ghost.pose(route.at(ghost.d),ghost.phase,0,ghost.d,lane);
+    }
+    if(typeof createSaturdayScene==='function' && (saturdayScene || window.ridgeSaturday?.director)){
+      saturdayScene??=createSaturdayScene(T);
+      saturdayScene.update(map.scene,camera,route,point,window.ridgeSaturday,time,Boolean(themePalette[themeKey]));
     }
     map.renderedRiders=drawRideBots(map.riders,map.makeRider,bots,helpers,route,route,point,true,sprinters,map.makeDistant);
     const root=map.player.group.position;
@@ -1565,7 +1609,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
   let themeParticles = null, themeKey = 'none', themeFall = 0;
   let themeStars = null, headlight = null, taillight = null, lightTarget = null;
   const themeForward = new T.Vector3();
-  let orlandoSkyline = null, spaceCenter = null;
+  let orlandoSkyline = null, spaceCenter = null, saturdayScene = null;
   function buildThemeProp(kind) {
     const group = new T.Group();
     const add = (geometry, material, x, y, z) => {
@@ -1771,6 +1815,15 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     if (look?.decor !== 'night' && look?.decor !== 'xmasnight') nightDecor?.hide();
     if (look?.decor !== 'autumn' && look?.decor !== 'halloween') seasonDecor?.hide();
     if (!look) {
+      if (liveSky) {
+        map.scene.fog.color.setHex(liveSky.fog);
+        if (map.graph) map.scene.fog.density *= liveSky.density;
+        else map.scene.fog.density = .0009 * liveSky.density;
+        map.liveFog = true;
+      } else if (map.liveFog) {
+        map.liveFog = false;
+        if (!map.graph) { map.scene.fog.color.setHex(0xb9d4df); map.scene.fog.density = .0009; }
+      }
       if (themeProps.parent !== scene) scene.add(themeProps);
       if (themeParticles && themeParticles.parent !== scene) scene.add(themeParticles);
       if (themeStars && themeStars.parent !== scene) scene.add(themeStars);
@@ -1885,7 +1938,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
 
   if (debugFrames) Object.assign(window.__ridgeWorld, { forest, grass, mapped: () => (earthVisible ? earthWorld : mappedWorld), theme: { set: setTheme, update: updateThemeProps } });
   const api = {
-    draw, setLighting, setQuality, setTheme, setJerseyColor,
+    draw, setLighting, setLiveSky, setQuality, setTheme, setJerseyColor, setJerseySuit,
     sceneryReady(route,point) {
       if(route.earth)return earthWorld?.graph===route.earth.graph && earthWorld.scenery.ready(point);
       if(route===SeminoleRoute || route===ReverseSeminoleRoute)return mappedWorld?.scenery.ready(point) ?? false;

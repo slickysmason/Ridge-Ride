@@ -22,12 +22,16 @@ const groupPolicyHelp = {
   friendly:'The group eases up when you slip back so you can get back on, and only drops you after a long gap.',
   nodrop:'The group always waits for you and never drops you.'
 };
+// Headwind (+) or tailwind (−) at rider height, m/s. Only the Saturday Ride sets it (saturday-ride.js);
+// every other ride is in still air.
+let groupWind=0;
 const groupClamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
 // Same coefficients as rollBike, expressed in forces for the actual rider and bike mass.
 function groupForces(speed,grade,mass,draft=0) {
   const angle=Math.atan(grade);
-  return mass*9.81*(Math.sin(angle)+.004*Math.cos(angle))+.5*1.19*.30*speed**2*(1-draft);
+  const air=speed+groupWind;
+  return mass*9.81*(Math.sin(angle)+.004*Math.cos(angle))+.5*1.19*.30*air*Math.abs(air)*(1-draft);
 }
 function groupPower(speed,grade,mass,draft=0) {
   return Math.max(0,groupForces(speed,grade,mass,draft)*speed/bikeDrivetrainEfficiency);
@@ -193,12 +197,15 @@ class SpeedGroupRide {
 
   get columns() { return this.config.formation==='double' ? 2 : 1; }
   offset(slot) { return groupFormationOffset(slot,this.columns); }
-  lane(slot) { return groupFormationLane(slot,this.columns); }
+  lane(slot) { return groupFormationLane(slot,this.columns)+(this.director?.echelon(Math.floor(slot/this.columns)) ?? 0); }
   get pulling() { return this.slot<this.columns; }
   // Where a rider swings off to after a pull. In a double line each column peels to its own
   // side (left rider goes left, right rider goes right) and drifts back down its own column.
   peelLane(slot) {
-    if(this.columns!==2)return RotatingPaceline.rollOffLane;
+    // In a crosswind the line leans over; swing off clear of the riders at the back of it too.
+    const lean=this.director?.echelon(Math.floor(this.config.count/this.columns)) ?? 0;
+    if(this.columns!==2)return RotatingPaceline.rollOffLane+Math.min(0,lean);
+    if(lean)return slot%2 ? groupFormationLane(1,2)-.9+Math.min(0,lean) : groupFormationLane(0,2)+.85+Math.max(0,lean);
     return slot%2 ? groupFormationLane(1,2)-.9 : groupFormationLane(0,2)+.85;
   }
   /* Two-by-two rotation. The front pair pulls together, then splits and rolls to the back of
@@ -424,6 +431,7 @@ class SpeedGroupRide {
       if(group.speed>other.speed+.2)target=Math.min(target,-2.3);
       else if(other.speed>group.speed+.2)target=Math.max(target,.35);
     }
+    if(group.tuck)target=Math.max(target,.4);   // a car is coming by
     group.shift=(group.shift ?? 0)+(target-(group.shift ?? 0))*(1-Math.exp(-dt*.9));
     return group.shift;
   }
@@ -441,7 +449,7 @@ class SpeedGroupRide {
       group.goal+=(want-group.goal)*(1-Math.exp(-dt*.6));
       group.mph=Math.round(group.goal/groupMph*10)/10;
     }
-    const target=group.goal*(warmup?.pace ?? 1);
+    const target=group.goal*(warmup?.pace ?? 1)+(warmup ? 0 : this.director?.paceOffset(group) ?? 0);
     if(warmup && group.cruise>target)group.cruise=target;
     group.cruise+=(target-group.cruise)*(1-Math.exp(-dt*.28));
     const front=group.bots.reduce((a,b)=>a.distance>b.distance ? a : b);
@@ -541,7 +549,7 @@ class SpeedGroupRide {
     const span=RotatingPaceline.spacing;
     const rear=this.rear(group);
     for(const bot of group.bots){
-      const role=(bot.number-1)%4;
+      const role=bot.sprintRole ?? (bot.number-1)%4;
       const progress=sprint ? (bot.distance-sprint.start)/sprint.length : 0;
       const sprinting=sprint && progress>=0 && progress<1;
       let targetDistance=group.position-this.offset(bot.targetSlot)-(pickup && bot.targetSlot ? .6 : 0);
@@ -551,12 +559,13 @@ class SpeedGroupRide {
         const ahead=this.gap(bot,player.point,true);
         if(Number.isFinite(ahead))targetDistance=Math.min(targetDistance,bot.distance-ahead-(this.offset(bot.targetSlot)-this.offset(this.slot)));
       }
+      if(bot.slack)targetDistance-=bot.slack;
       const pace=RotatingPaceline.followSpeed(group.speed,targetDistance-bot.distance+span);
       const bend=Infinity;
       if(sprinting && role!==3){
         const attack=[progress<.47 ? 240 : 80,progress>.55 ? 310 : 65,progress<.71 ? 185 : 125][role];
         const sprintDraft=rear!==bot && role===1 && progress<.55 ? .16 : 0;
-        bot.speed=Math.min(bend,groupRoll(bot.speed,pullPower+attack,this.position(bot).grade,mass,dt,sprintDraft));
+        bot.speed=Math.min(bend,groupRoll(bot.speed,pullPower+attack*(bot.kick ?? 1),this.position(bot).grade,mass,dt,sprintDraft));
       }else bot.speed=Math.min(bend,Math.max(0,bot.speed+(pace-bot.speed)*(1-Math.exp(-dt*1.85))));
       const previous=bot.distance,step=bot.speed*dt;
       if(bot.path){
@@ -588,9 +597,10 @@ class SpeedGroupRide {
     if(sprint || group.regroup)return;
     if(group===this.member && (this.recovery>0 || this.rolling || warmup))return;
     group.rotationAt-=dt;
+    if(this.director?.holdRotation && !(group===this.member && this.pulling))group.rotationAt=Math.max(group.rotationAt,1);
     if(group.rotationAt>0 || group===this.member && (this.activeSprint || this.openEffort))return;
     group.rotationAt=this.config.pull;
-    if(this.columns===2){this.rotateDouble(group);return;}
+    if(this.columns===2){this.rotateDouble(group);this.formation(group);this.director?.newPull(group);return;}
     group.peelers=null;
     // When the leader pulls off, the next rider is already the new front: the line itself
     // doesn't move up a bike length, so nobody has to surge to fill the space.
@@ -610,6 +620,38 @@ class SpeedGroupRide {
         if(this.pulling)this.stats.pulls++;
       }
     }
+    if(this.director){this.formation(group);this.director.newPull(group);}
+  }
+
+  /* A rider lets the wheel go and slides to the back of their own column; everyone behind them in it,
+     you included, moves up a place and has a gap to close. */
+  slip(bot) {
+    const group=this.member;
+    if(!group || this.config.sitIn || !group.bots.includes(bot))return false;
+    this.formation(group);
+    const entries=[...group.bots.map(item=>({bot:item,pos:item.targetSlot})),{player:true,pos:this.slot}]
+      .filter(item=>item.pos>=bot.targetSlot && (item.pos-bot.targetSlot)%this.columns===0).sort((a,b)=>a.pos-b.pos);
+    if(entries.length<2)return false;
+    const places=entries.map(item=>item.pos);
+    entries.push(entries.shift());
+    const all=new Map(group.bots.map(item=>[item,item.targetSlot]));
+    entries.forEach((item,i)=>{if(item.player)this.slot=places[i];else all.set(item.bot,places[i]);});
+    for(const [item,pos] of all)item.slot=pos>this.slot ? pos-1 : pos;
+    group.peelers=[...(group.peelers ?? []),bot];   // swings out of line on the way back, like after a pull
+    this.formation(group);
+    return true;
+  }
+
+  // Straight back onto the last wheel (you've just ridden up to it).
+  latch(group) {
+    if(this.member || !group)return false;
+    this.member=group;this.slot=group.bots.length;this.rolling=false;this.recovery=this.config.recovery;
+    this.pickup=this.chase=this.offer=null;this.loss=0;this.onWheel=true;this.lowFor=0;
+    this.stats.pickups++;this.stats.chases++;this.lastId=group.id;
+    this.declined.delete(group.id);
+    this.formation(group);
+    this.say('Back in the group');
+    return true;
   }
 
   plan(point,speed,lane,watts,mass,dt,openEffort=false) {
@@ -690,6 +732,7 @@ class SpeedGroupRide {
     this.time+=dt;
     this.recovery=Math.max(0,this.recovery-dt);
     plan??=this.plan(before,speed,lane,watts,mass,dt);
+    this.director?.step(dt,point,speed);
     this.lastDraft=plan.draft;
     this.activeSprint=plan.sprint;
     this.openEffort=plan.openEffort;
@@ -714,7 +757,7 @@ class SpeedGroupRide {
       // mile an hour), so it stays there after your pull too.
       // Pushing the pace has to be deliberate: about 1 mph over the set speed for 6 seconds, so the
       // normal surges in real power on a pull don't ratchet the group's speed up.
-      if(this.pulling && !plan.sprint && !group.sprint && speed>group.goal+.45){
+      if(this.pulling && !plan.sprint && !group.sprint && speed>Math.max(group.goal,group.cruise)+.45){
         this.pushing=(this.pushing ?? 0)+dt;
         if(this.pushing>6){
           const mph=Math.min(34,Math.round(speed/groupMph*2)/2);
@@ -852,7 +895,7 @@ class SpeedGroupRide {
 
   summary() {
     const s=this.stats;
-    return {...s,draftAverage:s.draftTime ? s.draftWork/s.draftTime : null,
+    return {...s,...(this.director ? {saturday:{...this.director.stats}} : {}),draftAverage:s.draftTime ? s.draftWork/s.draftTime : null,
       pullAverage:s.pullTime ? s.pullWork/s.pullTime : null,averagePull:s.pulls ? s.pullTime/s.pulls : null,
       efficiency:s.scored ? s.optimal/s.scored : null};
   }

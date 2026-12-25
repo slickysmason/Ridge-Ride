@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="granite.css?v=turn-compact-1">
 <link rel="stylesheet" href="home-v2.css?v=career-29">
 <link rel="stylesheet" href="home-clean.css?v=local-1">
-<link rel="stylesheet" href="speed-groups.css?v=pull-1">
+<link rel="stylesheet" href="speed-groups.css?v=saturday-ride-1">
 <link rel="stylesheet" href="race.css?v=career-29">
 <link rel="stylesheet" href="mobile-hud.css?v=devices-2">
 <link rel="stylesheet" href="ride-clean.css?v=effort-bar-1">
@@ -46,7 +46,7 @@
 <script defer src="village.js"></script>
 <script defer src="forest.js?v=lod-contact-1"></script>
 <script defer src="mountains.js?v=snow-2"></script>
-<script defer src="cyclists.js?v=signals-1"></script>
+<script defer src="cyclists.js?v=saturday-ride-1"></script>
 <script defer src="seminole-data.js"></script>
 <script defer src="seminole-route.js?v=race-weekend"></script>
 <script defer src="sprints.js?v=earth-live-1"></script>
@@ -59,7 +59,7 @@
 <script defer src="florida-wildlife.js?v=florida-2"></script>
 <script defer src="seminole-world.js?v=computer-1"></script>
 <script defer src="ride-map.js?v=one-map-2"></script>
-<script defer src="world.js?v=computer-1"></script>
+<script defer src="world.js?v=saturday-ride-1"></script>
 <script defer src="ride-devices.js"></script>
 <script defer src="trainer.js?v=shift-1"></script>
 <script defer src="export.js?v=performance"></script>
@@ -105,9 +105,11 @@
 <script defer src="intervals-sync.js?v=ride-details-1"></script>
 <script defer src="ride-calendar.js?v=saturday-1"></script>
 <script defer src="training-performance.js"></script>
-<script defer src="account-sync.js?v=career-29"></script>
-<script defer src="speed-groups.js?v=signals-1"></script>
-<script defer src="speed-groups-ui.js?v=setup-1"></script>
+<script defer src="account-sync.js?v=saturday-ride-1"></script>
+<script defer src="speed-groups.js?v=saturday-ride-1"></script>
+<script defer src="saturday-ride.js?v=saturday-ride-1"></script>
+<script defer src="saturday-extras.js?v=saturday-ride-1"></script>
+<script defer src="speed-groups-ui.js?v=saturday-ride-1"></script>
 <script defer src="race.js?v=career-29"></script>
 <script defer src="race-courses.js?v=race-1"></script>
 <script defer src="race-stages.js?v=race-1"></script>
@@ -120,8 +122,8 @@
 <script defer src="race-coach.js?v=career-29"></script>
 <script defer src="race-ui.js?v=career-29"></script>
 <script defer src="career.js?v=career-29"></script>
-<script defer src="ride.js?v=start-1"></script>
-<script defer src="home-v2.js?v=career-29"></script>
+<script defer src="ride.js?v=saturday-ride-1"></script>
+<script defer src="home-v2.js?v=saturday-ride-1"></script>
 <script defer src="hud-layout.js?v=mobile-3"></script>
 <script defer src="themes.js?v=xmasnight-1"></script>
 <script defer src="home-dash.js?v=accounts-2"></script>
@@ -876,6 +878,7 @@
             <option value="solo">Solo</option>
             <option value="pacers">Target pacers and draft helpers</option>
             <option value="traditional">Traditional Paceline (set W/kg)</option>
+            <option value="club">The Saturday Ride</option>
             <option value="group">Group Ride (set speed)</option>
           </select>
           <label id="groups-layout-control" hidden>Groups
@@ -905,6 +908,10 @@
             <label>Pull duration (s)<input id="groups-pull" type="number" min="10" max="180"></label>
             <label>Group policy<select id="groups-policy"><option value="competitive">Competitive</option><option value="friendly">Friendly</option><option value="nodrop">No Drop</option></select><small id="groups-policy-help" class="group-policy-help"></small></label>
             <label class="group-check"><input id="groups-sitIn" type="checkbox"> Sit in (skip my pulls)</label>
+            <label hidden>Weather and sun<select id="groups-clubSky"><option value="seven">7 a.m. start, today’s weather</option><option value="now">Right now, live</option><option value="off">Off (my lighting, no wind)</option></select></label>
+            <label class="group-check" hidden><input id="groups-clubCalls" type="checkbox"> Riders’ calls out loud</label>
+            <label class="group-check" hidden><input id="groups-clubCars" type="checkbox"> Passing cars</label>
+            <small id="groups-club-credit" class="group-policy-help" hidden>Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a>. A theme such as Christmas keeps its own sky; the wind still blows.</small>
           </div>
           <output id="groups-estimate"></output>
           <details><summary>More options</summary>
@@ -954,7 +961,7 @@
         <label>Lighting<select id="quick-lighting"><option value="day">Daylight</option><option value="gold">Golden hour</option><option value="cloud">Overcast</option></select></label>
         <label>Sharpness<select id="quick-sharpness"><option value="auto">Balanced</option><option value="sharp">Sharp</option></select></label>
         <label>Units<select id="quick-units"><option value="metric">Metric</option><option value="imperial">Imperial</option></select></label>
-        <p id="build-label" style="margin:4px 0 0;font-size:.72rem;opacity:.65">Build: Dec 17 · Zwift rides everywhere</p>
+        <p id="build-label" style="margin:4px 0 0;font-size:.72rem;opacity:.65">Build: Dec 25 · The Saturday Ride</p>
       </section>
       <div id="saved-ride-banner" role="status" hidden><span id="saved-ride-summary"></span> <button id="saved-ride-download" type="button" hidden>Download FIT</button> <a id="saved-ride-strava" class="strava-export" href="https://www.strava.com/upload/select" target="_blank" rel="noopener noreferrer" hidden>Upload to Strava</a> <button id="saved-ride-feedback" type="button" hidden>Add ride feedback</button></div>
       <p id="setup-error" role="alert" hidden></p>
@@ -1241,6 +1248,9 @@
   <button type="button" id="outbreak-home">Setup</button>
 </section>
 <div id="groups-pull-alert" class="pull-alert" role="alert" hidden><strong id="groups-pull-alert-title"></strong><span id="groups-pull-alert-detail"></span></div>
+<div id="saturday-wind" class="saturday-wind" hidden></div>
+<div id="saturday-chase" class="saturday-chase" hidden><span id="saturday-chase-text"></span><i><b id="saturday-chase-bar"></b></i></div>
+<div id="saturday-call" class="saturday-call" role="status" hidden><strong id="saturday-call-name"></strong><span id="saturday-call-text"></span></div>
 <div id="lap-toast" class="lap-toast" role="status" hidden><strong id="lap-toast-title"></strong><span id="lap-toast-detail"></span></div>
 <div id="effort-bar" class="effort-bar" role="status" aria-live="off" hidden><div class="effort-track"><div class="effort-zones"></div><div class="effort-marker"></div></div><div class="effort-text"><strong class="effort-label"></strong><span class="effort-detail"></span></div></div>
 <div id="pacer-warmup-hud" class="pacer-warmup-hud" hidden><strong>Pacer warm-up</strong><span id="pacer-warmup-remaining"></span></div>
@@ -1606,6 +1616,7 @@
 <input id="fov" type="range" min="45" max="95" value="64">
 <div class="fields"><label>Scenery<select id="quality"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label><label>Playback<select id="rate"><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label></div>
 <label class="jersey-color">Jersey colour<input type="color" id="jerseyColor" value="#769346"></label>
+<label class="check" id="santa-suit-row" hidden><input type="checkbox" id="santaSuit"> Wear Santa’s suit (you caught him!)</label>
 <label class="check"><input type="checkbox" id="adaptive" checked> Adaptive detail</label>
 <label>Frame rate<select id="frameTarget"><option value="30">Stable 30 FPS</option><option value="auto">Uncapped</option></select></label>
 <label>Render sharpness<select id="sharpness"><option value="auto">Balanced · smoother</option><option value="sharp">Sharp · full screen resolution</option></select></label>
