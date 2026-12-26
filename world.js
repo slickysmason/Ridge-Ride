@@ -690,16 +690,17 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
 
   const createCyclist = createCyclistFactory(T,scene,dropBar,mountLight);
   // Your own rider's kit colour (Scene tuning → Jersey colour). Applies on every map.
-  let jerseyColor = null, jerseySuit = null;
+  let jerseyColor = null, jerseySuit = null, themeHats = false;   // themeHats: a Christmas theme is on
   const kittedRiders = new Set();
   function withKit(rider) {
     kittedRiders.add(rider);
     if (jerseySuit || jerseyColor) dressRider(rider);
+    else rider.setHat?.(themeHats);
     return rider;
   }
   function dressRider(rider) {
     rider.setKit?.(jerseySuit === 'santa' ? '#c4161c' : jerseyColor ?? '#769346',jerseySuit);
-    rider.setHat?.(jerseySuit === 'santa');
+    rider.setHat?.(themeHats || jerseySuit === 'santa');
   }
   // The Santa suit you win by catching the sleigh; null goes back to your own jersey colour.
   function setJerseySuit(suit) {
@@ -1125,10 +1126,10 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     }catch{side=0;}
     return bot.turnSide=side;
   }
-  // Santa hats, and a rider pointing out what they've just called.
+  // Santa hats (everyone in a Christmas theme, or the December Saturday Ride), and a rider pointing out what they've just called.
   function saturdayTouches(model,bot){
-    model.setHat?.(Boolean(bot.hat));
-    if(bot.signalAsk){model.signal?.(bot.signalAsk.type,bot.signalAsk.side);bot.signalAsk=null;}
+    model.setHat?.(themeHats || Boolean(bot.hat));
+    if(bot.signalAsk && model.signal){model.signal?.(bot.signalAsk.type,bot.signalAsk.side);bot.signalAsk=null;}
   }
   function drawRideBots(models,makeRider,bots,helpers,route,botRoute,point,mapped=false,sprinters=[],makeDistant=null) {
     for (const model of models.values()) model.group.visible=false;
@@ -1209,7 +1210,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
         model.group.visible=true;
         // Draft helpers already have a live pedal phase and do not carry an independent speed.
         const phase=forecast ? bot.phase+forecast*Math.min(1,bot.speed/2.8)*(2*Math.PI*88/60) : bot.phase;
-        if(!distant)saturdayTouches(model,bot);
+        saturdayTouches(model,bot);
         const cue=distant ? undefined : {peel:Boolean(bot.peeling || bot.rollingOff),front:leaders.has(bot),
           turn:bot.traffic ? 0 : turnAhead(bot,d=>bot.path.ahead(d))};
         model.pose(location,phase,lean,bot.distance,T.MathUtils.clamp(bot.lane+(bot.race ? (bot.laneRate ?? 0)*forecast : 0),-width,width),cue);
@@ -1257,7 +1258,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
         const lean=T.MathUtils.clamp(turn*.8,-.16,.16);
         const limit=mapped ? Math.max(0,(location.width-1.65)*.5) : Infinity;
         const phase=bot.phase+preview*Math.min(1,bot.speed/2.8)*Math.PI*2*88/60;
-        if(!simple)saturdayTouches(model,bot);
+        saturdayTouches(model,bot);
         const cue=simple ? undefined : {peel:Boolean(bot.peeling || bot.rollingOff),front:leaders.has(bot),
           turn:turnAhead(bot,d=>road.at(bot.distance+d))};
         model.pose(location,preview ? phase : bot.phase,lean,bot.distance,T.MathUtils.clamp(bot.lane,-limit,limit),cue);
@@ -1911,6 +1912,8 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     themeKey = next;
     const look = themePalette[themeKey] ?? null;
     if (changed) {
+      themeHats = look?.decor === 'christmas' || look?.decor === 'xmasnight';
+      for (const rider of kittedRiders) rider.setHat?.(themeHats || jerseySuit === 'santa');
       rebuildThemeProps(look ? look.prop : null);
       rebuildThemeParticles(look ? look.particle : null);
       rebuildThemeStars(Boolean(look && look.stars));

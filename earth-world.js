@@ -74,6 +74,19 @@ function createEarthDistantCyclists(T,scene,lift=.028){
     geometry.setIndex(indices);
     return geometry;
   }
+  // A simple Santa hat for riders up the road, so it doesn't pop on when they come close.
+  let hatParts=null;
+  function makeHat(){
+    if(!hatParts){
+      hatParts=new T.Group();
+      const red=new T.MeshLambertMaterial({color:0xc4161c}),fur=new T.MeshLambertMaterial({color:0xf6f4ee});
+      const part=(geometry,material,x,y,z,tilt=0)=>{const mesh=new T.Mesh(geometry,material);mesh.position.set(x,y,z);mesh.rotation.x=tilt;hatParts.add(mesh);return mesh;};
+      part(sphere,fur,0,1.6,-.33).scale.set(.118,.034,.142);
+      part(new T.ConeGeometry(.104,.2,8),red,0,1.7,-.3,.42);
+      part(sphere,fur,0,1.765,-.215).scale.setScalar(.04);
+    }
+    return hatParts.clone();
+  }
   return (color,index=0)=>{
     const key=color+':'+index%4;
     if(!models.has(key))models.set(key,bake(color,index));
@@ -90,7 +103,11 @@ function createEarthDistantCyclists(T,scene,lift=.028){
     }
     group.add(limbs);
     scene.add(group);
-    return {group,pose(point,phase,lean,_distance,lane){
+    let hat=null;
+    return {group,setHat(on){
+      if(on && !hat)group.add(hat=makeHat());
+      if(hat)hat.visible=Boolean(on);
+    },pose(point,phase,lean,_distance,lane){
       group.position.set(point.x+Math.cos(point.yaw)*lane,point.y+lift,point.z-Math.sin(point.yaw)*lane);
       group.rotation.set(Math.atan(point.grade),point.yaw,lean,'YXZ');
       for(let leg=0;leg<2;leg++){
