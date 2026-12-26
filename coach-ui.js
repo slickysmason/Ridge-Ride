@@ -16,6 +16,38 @@ window.ridgeCoach=(()=>{
   let threads=[],current=null,rideContext=null,token='',settings=null,working=false,initialized=false;
   // In the packaged Android app, /api/ calls are forwarded to the Spacefast site (app/src/native-bridge.js).
   const spacefastEndpoint=location.hostname.endsWith('.space.fast') || window.RidgeNative ? location.origin+'/api/ridge-coach' : '';
+  /* Signed in, the account carries the Coach: the Gemini key is on the server and this device needs
+     nothing. link: undefined = not asked yet, null = not signed in, otherwise {ready,saved,shared,model}.
+     The token below is the older way, for a separate coach server. */
+  const accountCoach=location.origin+'/api/ridge-coach';
+  let link, asking=null, askAgain=0;
+  async function account(body){
+    const response=await fetch('/api/ridge-account/coachkey',{method:body ? 'POST' : 'GET',cache:'no-store',credentials:'same-origin',
+      signal:AbortSignal.timeout(20000),...(body ? {headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {})});
+    const info=await response.json().catch(()=>null);
+    if(!response.ok)throw Object.assign(new Error(response.status===404 ? 'Your Ridge Ride website needs the newest upload before this works.' :
+      info?.error ?? 'Your account answered HTTP '+response.status+'.'),{status:response.status});
+    if(typeof info?.ready!=='boolean')throw Object.assign(new Error('Your Ridge Ride website needs the newest upload before this works.'),{status:404});
+    return info;
+  }
+  function checkAccount(force=false){
+    if(!force && (link!==undefined || Date.now()<askAgain))return Promise.resolve(link);
+    asking??=account().then(info=>{link=info;return link;},error=>{
+      if(error.status===401)link=null;
+      else askAgain=Date.now()+60000;          // offline or an older website: carry on, ask again later
+      if(force && error.status!==401)throw error;
+      return link;
+    }).finally(()=>{asking=null;});
+    return asking;
+  }
+  const connected=()=>Boolean(link?.ready || (token && settings?.endpoint));
+  const modelNow=()=>(link?.ready && link.model) || settings?.model || 'gemini-3.5-flash';
+  // Where to ask and how to prove it's us.
+  const route=()=>link?.ready ? {base:accountCoach,headers:{}} : {base:settings.endpoint,headers:{Authorization:'Bearer '+token}};
+  window.addEventListener('ridge-account-changed',event=>{
+    link=event.detail.signedIn ? undefined : null;askAgain=0;
+    void checkAccount().then(()=>{if(dialog.open && !el('settings').hidden)paintAccount();}).catch(()=>{});
+  });
   function status(text=''){el('status').textContent=text;el('status').hidden=!text;}
   function newThread(){
     const thread={id:crypto.randomUUID?.() ?? String(Date.now()),title:'New conversation',messages:[]};
@@ -38,11 +70,13 @@ window.ridgeCoach=(()=>{
     return url.href.replace(/\/+$/,'');
   }
   async function request(path,body){
-    if(!settings?.endpoint || !token)throw new Error('Connect your coach server in Settings first.');
+    await checkAccount();
+    if(!connected())throw new Error('Connect the Coach in Settings first.');
+    const to=route();
     let result;
     try {
-      result=await fetch(settings.endpoint+path,{
-        headers:{Authorization:'Bearer '+token,...(body ? {'Content-Type':'application/json'} : {})},
+      result=await fetch(to.base+path,{
+        credentials:'same-origin',headers:{...to.headers,...(body ? {'Content-Type':'application/json'} : {})},
         ...(body ? {method:'POST',body:JSON.stringify(body)} : {}),cache:'no-store',
         signal:AbortSignal.timeout(100000)
       });
@@ -54,7 +88,7 @@ window.ridgeCoach=(()=>{
     return result;
   }
   async function stream(input,onDelta){
-    const response=await request('/coach',{model:settings.model,input});
+    const response=await request('/coach',{model:modelNow(),input});
     if(!response.body || !response.headers.get('content-type')?.includes('text/event-stream')){
       throw new Error('The coach server did not return a response stream.');
     }
@@ -238,7 +272,8 @@ window.ridgeCoach=(()=>{
     event.preventDefault();
     const prompt=el('prompt').value.trim();
     if(working || !prompt)return;
-    if(!token || !settings?.endpoint){selectPanel('settings');status('Connect your coach server to start chatting.');return;}
+    await checkAccount();
+    if(!connected()){await selectPanel('settings');status(link===null ? 'Sign in, and the Coach is ready on every device.' : 'Add your Gemini key to start chatting.');return;}
     const history=[...current.messages];
     if(!history.length)current.title=prompt.replace(/\s+/g,' ').slice(0,65);
     const reply={role:'assistant',text:'',cards:[]};
@@ -311,10 +346,12 @@ window.ridgeCoach=(()=>{
       if(panel==='settings'){
         el('ride-consent').checked=await coachingData.rideConsent();
         el('endpoint').value=settings?.endpoint ?? spacefastEndpoint;el('model').value=settings?.model ?? 'gemini-3.5-flash';if(!el('model').value)el('model').value='gemini-3.5-flash';el('token').value=token;
-        if(token){
+        await checkAccount(true).catch(error=>{if(!token)status(error.message);});
+        paintAccount();
+        if(connected()){
           showUsage((await (await request('/status')).json()).usage);
-          if(!el('settings').hidden)status('Coach server is online.');
-        } else {el('usage').textContent='';status('Coach server is disconnected.');}
+          if(!el('settings').hidden)status('The Coach is online.');
+        } else el('usage').textContent='';
       }
     } catch(error){status(error.message);}
   }
@@ -343,6 +380,28 @@ window.ridgeCoach=(()=>{
     field.id='coach-field-'+key;field.rows=key==='imported' ? 6 : 2;
     field.maxLength=key==='imported' ? 16000 : 2000;
     label.append(field);el('fields').append(label);
+  }
+  function paintAccount(){
+    const signedIn=Boolean(link), own=Boolean(link?.saved);
+    el('signin').hidden=signedIn;
+    el('key-form').hidden=!signedIn;
+    el('key-state').textContent=!signedIn ? (link===null ? 'Sign in to your Ridge Ride account and your Coach comes with you: phone, tablet and computer.' : 'Checking your account…') :
+      own ? '✓ Your Gemini key is saved to your account. The Coach and his voice work on every device you sign in on.' :
+      link.ready ? '✓ Connected through your Spacefast site’s key. It works on every device you sign in on; add a key here only if you want to replace it.' :
+      'Paste your Gemini key once. It’s encrypted and saved to your account, and every device you sign in on can use the Coach.';
+    if(link===undefined)el('signin').hidden=false;
+    el('key').placeholder=own ? 'Saved. Paste a new key to replace it' : 'Paste your Gemini key';
+    el('key-remove').hidden=!own;
+    el('account-model-row').hidden=!link?.ready;
+    if(link?.ready)el('account-model').value=modelNow();
+    el('server-box').open=!link?.ready && Boolean(token);
+  }
+  async function testAccount(){
+    status('Asking Gemini to say hello…');
+    const result=await (await request('/test',{model:modelNow()})).json();
+    showUsage(result.usage);
+    status(result.fallback ? 'Connected. Your model is busy right now, so '+result.fallback+' answered.' : 'Connected. The Coach is ready on every device you sign in on.');
+    window.dispatchEvent(new Event('ridge-coach-connected'));
   }
   const handle=fn=>async event=>{
     try {await fn(event);}
@@ -399,6 +458,33 @@ window.ridgeCoach=(()=>{
       ...fields,'FTP history',ftp.payload.map(entry=>entry.date+' · '+entry.watts+' W').join('\n'),'Coaching memories',memories.join('\n')];
     download('ridge-coach-memory.txt',lines.filter(Boolean).join('\n\n'),'text/plain');
   }));
+  el('account-model').append(...[...el('model').children].map(node=>node.cloneNode(true)));
+  el('signin').addEventListener('click',()=>document.getElementById('account-open').click());
+  el('key-form').addEventListener('submit',handle(async event=>{
+    event.preventDefault();
+    if(working)return;
+    const key=el('key').value.trim(), save=el('key-save');
+    if(!key && !link?.ready)throw new Error('Paste your Gemini key first.');
+    save.disabled=true;
+    try{
+      if(key){
+        status('Checking the key with Google…');
+        link=await account({key});
+        el('key').value='';                    // it's on the server now; nothing stays on this device
+        paintAccount();
+      }
+      await testAccount();
+    }finally{save.disabled=false;}
+  }));
+  el('key-remove').addEventListener('click',handle(async()=>{
+    if(!confirm('Remove your Gemini key from your account? The Coach stops working on all your devices until you add one again.'))return;
+    link=await account({key:null});
+    paintAccount();status('Your key was removed.');
+  }));
+  el('account-model').addEventListener('change',handle(async()=>{
+    link=await account({model:el('account-model').value});
+    paintAccount();status('Model saved for all your devices.');
+  }));
   el('config').addEventListener('submit',handle(async event=>{
     event.preventDefault();
     if(working)return;
@@ -431,6 +517,8 @@ window.ridgeCoach=(()=>{
   // The race coach's voice: a short line, spoken by Gemini through your coach server. Null if the
   // Coach isn't connected on this device (the game then uses the phone's own voice).
   async function voiceReady(){
+    await checkAccount();
+    if(link?.ready)return true;
     if(!settings || !token){
       const [configuration,access]=await Promise.all([coachingData.get('settings'),coachingData.get('access')]).catch(()=>[null,null]);
       settings=settings ?? configuration?.value ?? null;
@@ -440,10 +528,12 @@ window.ridgeCoach=(()=>{
   }
   async function speak(text,style,voice,timeout=12000){
     if(!await voiceReady())return null;
-    const result=await fetch(settings.endpoint+'/speak',{method:'POST',cache:'no-store',signal:AbortSignal.timeout(timeout),
-      headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({text,style,voice})});
+    const to=route();
+    const result=await fetch(to.base+'/speak',{method:'POST',cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(timeout),
+      headers:{...to.headers,'Content-Type':'application/json'},body:JSON.stringify({text,style,voice})});
     if(!result.ok){
       const info=await result.json().catch(()=>null);
+      if(result.status===401 && link?.ready)link=null;          // signed out elsewhere
       const error=new Error(info?.error ?? 'Voice unavailable (HTTP '+result.status+')');
       error.status=result.status;
       throw error;

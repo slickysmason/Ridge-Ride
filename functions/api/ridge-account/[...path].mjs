@@ -1,40 +1,17 @@
 import {base64,unbase64,nonce,same} from '../ridge-intervals/_store.mjs';
+import {key43,configured,digestToken,query,cleanEmail,ownerEmail,createTables,session,recordCipher,coachSetup,saveCoachSetup,coachModels} from './_shared.mjs';
 
 const cookieName='__Host-ridge_account', lifetime=30*86400;
 const encoder=new TextEncoder(), maxSize=4*1024*1024;
 const revisionPattern=/^(?:[a-f0-9]{64}|deleted)$/;
 const keyPattern=/^(?:rides|details|plans|workouts|coach|bucketSessions|settings):[^\u0000-\u001f\u007f]{1,150}$/u;
 const emailPattern=/^[^\s@]{1,64}@[^\s@]{1,180}\.[^\s@]{2,}$/;
-const tables=new WeakMap();
-const hash=async value=>new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(value)));
 const reply=(data,status=200,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store',...headers}});
 const cookie=(value,age)=>({'Set-Cookie':cookieName+'='+value+'; Path=/; Max-Age='+age+'; Secure; HttpOnly; SameSite=Strict'});
 const route=request=>new URL(request.url).pathname.split('/').at(-1);
-const key43=value=>/^[A-Za-z0-9_-]{43}$/.test(value ?? '');
-// Each rider has their own account; RIDGE_ACCOUNT_STORAGE_KEY encrypts everything at rest.
-const configured=env=>env.DB && key43(env.RIDGE_ACCOUNT_STORAGE_KEY);
-const digestToken=async(env,token)=>base64(await hash('ridge-account-session:'+token+':'+env.RIDGE_ACCOUNT_STORAGE_KEY));
-const query=(env,sql,...args)=>env.DB.prepare(sql).bind(...args);
-const cleanEmail=value=>typeof value==='string' ? value.trim().toLowerCase() : '';
-// The site owner: the original single-account email. Their old synced data moves into their account.
-const ownerEmail=env=>cleanEmail(env.RIDGE_ACCOUNT_EMAIL ?? '');
 const inviteCode=env=>String(env.RIDGE_INVITE_CODE ?? '').trim();
 const passwordProblem=password=>typeof password!=='string' || password.length<8 ? 'Use a password of at least 8 characters.' :
   password.length>128 ? 'Use a password of 128 characters or fewer.' : '';
-
-function createTables(env){
-  if(!tables.has(env.DB))tables.set(env.DB,(async()=>{
-    await env.DB.exec('CREATE TABLE IF NOT EXISTS ridge_users (id VARCHAR(43) PRIMARY KEY, email VARCHAR(254) NOT NULL UNIQUE, salt VARCHAR(43) NOT NULL, secret VARCHAR(43) NOT NULL, created BIGINT NOT NULL)');
-    await env.DB.exec('CREATE TABLE IF NOT EXISTS ridge_user_sessions (id VARCHAR(43) PRIMARY KEY, account VARCHAR(43) NOT NULL, expires BIGINT NOT NULL)');
-    await env.DB.exec('CREATE TABLE IF NOT EXISTS ridge_user_records (account VARCHAR(43) NOT NULL, id VARBINARY(650) NOT NULL, revision VARCHAR(64) NOT NULL, payload MEDIUMTEXT NOT NULL, PRIMARY KEY (account,id))');
-    await env.DB.exec('CREATE TABLE IF NOT EXISTS ridge_user_public (account VARCHAR(43) PRIMARY KEY, pid VARCHAR(22) NOT NULL UNIQUE, shared INT NOT NULL, card TEXT NOT NULL, updated BIGINT NOT NULL)');
-    await env.DB.exec('CREATE TABLE IF NOT EXISTS ridge_user_feed (account VARCHAR(43) NOT NULL, id VARCHAR(160) NOT NULL, started BIGINT NOT NULL, summary TEXT NOT NULL, PRIMARY KEY (account,id))');
-    await env.DB.exec('CREATE TABLE IF NOT EXISTS ridge_user_kudos (account VARCHAR(43) NOT NULL, ride VARCHAR(160) NOT NULL, giver VARCHAR(43) NOT NULL, PRIMARY KEY (account,ride,giver))');
-    await env.DB.exec('CREATE TABLE IF NOT EXISTS ridge_user_parts (account VARCHAR(43) NOT NULL, id VARBINARY(650) NOT NULL, part INT NOT NULL, revision VARCHAR(64) NOT NULL, payload MEDIUMTEXT NOT NULL, PRIMARY KEY (account,id,part))');
-    await env.DB.exec('CREATE TABLE IF NOT EXISTS ridge_user_failures (email VARCHAR(254) PRIMARY KEY, count INT NOT NULL, since BIGINT NOT NULL)');
-  })().catch(error=>{tables.delete(env.DB);throw error;}));
-  return tables.get(env.DB);
-}
 
 // Passwords are stored only as a salted PBKDF2 hash.
 async function passwordHash(password,salt){
@@ -119,14 +96,6 @@ async function feed(env,me,{pid=null,limit=60}={}){
   return out;
 }
 
-async function session(request,env){
-  const match=(request.headers.get('Cookie') ?? '').match(/(?:^|;\s*)__Host-ridge_account=([A-Za-z0-9_-]{43})(?=;|$)/);
-  if(!match)return null;
-  await createTables(env);
-  return query(env,'SELECT u.id,u.email FROM ridge_user_sessions s JOIN ridge_users u ON u.id=s.account WHERE s.id=? AND s.expires>?',
-    await digestToken(env,match[1]),Date.now()).first();
-}
-
 async function unpack(request,limit){
   const reader=request.body?.getReader();
   if(!reader)return {};
@@ -144,19 +113,6 @@ async function unpack(request,limit){
   }
   chunks.push(decoder.decode());
   return JSON.parse(chunks.join('')) ?? {};
-}
-
-async function recordCipher(env,id,revision,value,decrypt=false){
-  const key=await crypto.subtle.importKey('raw',await hash('ridge-account-storage:'+env.RIDGE_ACCOUNT_STORAGE_KEY),
-    'AES-GCM',false,[decrypt ? 'decrypt' : 'encrypt']);
-  const additionalData=encoder.encode(JSON.stringify([id,revision]));
-  if(decrypt){
-    const [iv,ciphertext]=value.split('.');
-    return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unbase64(iv),additionalData},key,unbase64(ciphertext)));
-  }
-  const iv=crypto.getRandomValues(new Uint8Array(12));
-  const bytes=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData},key,encoder.encode(value));
-  return base64(iv)+'.'+base64(new Uint8Array(bytes));
 }
 
 async function handle(request,{env}){
@@ -203,6 +159,33 @@ async function handle(request,{env}){
   if(!active)return reply({error:'Sign in to sync your rider data.'},401);
   const owner=active.email===ownerEmail(env);
   if(read && action==='session')return reply({email:active.email,owner});
+  // The rider's own Gemini key for the Coach. It goes in, encrypted, and never comes back out.
+  if(action==='coachkey'){
+    const answer=async()=>{
+      const setup=await coachSetup(env,active.id);
+      const shared=owner && Boolean(env.GEMINI_API_KEY || env.OPENAI_API_KEY);
+      return reply({saved:Boolean(setup.key),shared,ready:Boolean(setup.key) || shared,model:setup.model,updated:setup.updated});
+    };
+    if(read)return answer();
+    const body=await unpack(request,2048), change={};
+    if(body.model!==undefined){
+      if(!coachModels.includes(body.model))return reply({error:'Unsupported Coach model.'},400);
+      change.model=body.model;
+    }
+    if(body.key===null)change.key=null;
+    else if(body.key!==undefined){
+      const key=typeof body.key==='string' ? body.key.trim().replace(/^GEMINI_API_KEY=/,'').trim() : '';
+      if(!/^[A-Za-z0-9_.\-]{20,200}$/.test(key))return reply({error:'That doesn’t look like a Gemini key. Copy the whole key from Google AI Studio.'},400);
+      // Ask Google about it first, so a typo is caught here and not mid-ride.
+      let check=null;
+      try{check=await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1',{headers:{'x-goog-api-key':key},signal:AbortSignal.timeout(9000)});}
+      catch{/* Google didn't answer: keep the key, the Coach will say if it's wrong */}
+      if(check && [400,401,403].includes(check.status))return reply({error:'Google didn’t accept that key. Copy it again from Google AI Studio.'},400);
+      change.key=key;
+    }
+    await saveCoachSetup(env,active.id,change);
+    return answer();
+  }
   if(!read && action==='password'){
     const {current,password}=await unpack(request,2048);
     const user=await findUser(env,active.email);

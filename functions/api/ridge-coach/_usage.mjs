@@ -1,4 +1,3 @@
-const table='ridge_coach_usage_v1';
 const limitsFrom=env=>{
   const limit=(name,fallback,whole=false)=>{
     const value=env[name]===undefined ? fallback : Number(env[name]);
@@ -10,10 +9,12 @@ const limitsFrom=env=>{
 };
 const utcDay=()=>new Date().toISOString().slice(0,10);
 
-export async function usageMeter(env){
+// scope: a rider with their own key gets their own count. The site owner (null) keeps the original one.
+export async function usageMeter(env,scope=null){
+  const table=scope ? 'ridge_coach_usage_riders_v1' : 'ridge_coach_usage_v1', monthOf=day=>(scope ? scope+':' : '')+day.slice(0,7);
   const limits=limitsFrom(env),db=env.DB;
   if(!db)throw new Error('Space database is unavailable');
-  await db.exec('CREATE TABLE IF NOT EXISTS '+table+' (month_key VARCHAR(7) PRIMARY KEY, day_key VARCHAR(10) NOT NULL, revision BIGINT NOT NULL, calls BIGINT NOT NULL, tokens BIGINT NOT NULL, day_cost BIGINT NOT NULL, month_cost BIGINT NOT NULL)');
+  await db.exec('CREATE TABLE IF NOT EXISTS '+table+' (month_key VARCHAR('+(scope ? 60 : 7)+') PRIMARY KEY, day_key VARCHAR(10) NOT NULL, revision BIGINT NOT NULL, calls BIGINT NOT NULL, tokens BIGINT NOT NULL, day_cost BIGINT NOT NULL, month_cost BIGINT NOT NULL)');
   const sql=(query,...values)=>db.prepare(query).bind(...values);
   const read=month=>sql('SELECT day_key, revision, calls, tokens, day_cost, month_cost FROM '+table+' WHERE month_key=?',month).first();
   const snapshot=(row,day)=>{
@@ -31,11 +32,11 @@ export async function usageMeter(env){
   return {
     async report(){
       const day=utcDay();
-      return snapshot(await read(day.slice(0,7)),day);
+      return snapshot(await read(monthOf(day)),day);
     },
     async reserve(tokens,cost){
       for(let retry=0;retry<8;retry++){
-        const day=utcDay(),month=day.slice(0,7);
+        const day=utcDay(),month=monthOf(day);
         let row=await read(month);
         if(!row){
           await sql('INSERT INTO '+table+' (month_key,day_key,revision,calls,tokens,day_cost,month_cost) VALUES (?,?,0,0,0,0,0) ON DUPLICATE KEY UPDATE revision=revision',month,day).run();

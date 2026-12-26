@@ -39,3 +39,11 @@
   .coach-card .workout-profile {height:32px}
   #coach-compose textarea {height:44px}
 }
+
+.coach-account {margin:12px 0;padding:14px;border:1px solid #5c7a4a;border-radius:12px;background:#18241c}
+.coach-account h3 {margin:0 0 6px}
+.coach-account p {margin:0 0 10px}
+.coach-account a {color:#cfff59}
+#coach-server-box {margin:10px 0}
+#coach-server-box summary {cursor:pointer;color:#b7c8b8;padding:6px 0}
+#coach-signin[hidden],#coach-key-form [hidden] {display:none}

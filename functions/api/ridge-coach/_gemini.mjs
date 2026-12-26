@@ -115,8 +115,8 @@ export function geminiStream(body,{encoded,settle,report}){
 }
 
 export function geminiError(status,detail=''){
-  if(status===400 && /api key/i.test(detail))return 'Gemini rejected the API key. Check GEMINI_API_KEY in Spacefast.';
-  if(status===401 || status===403)return 'Gemini rejected the API key. Check GEMINI_API_KEY in Spacefast.';
+  if(status===400 && /api key/i.test(detail))return 'Gemini rejected the API key. Save it again in Coach settings (or check GEMINI_API_KEY in Spacefast).';
+  if(status===401 || status===403)return 'Gemini rejected the API key. Save it again in Coach settings (or check GEMINI_API_KEY in Spacefast).';
   if(status===429)return 'Gemini’s free-tier limit was reached. Wait a minute (or until tomorrow for the daily limit) and try again.';
   if(status===404)return 'That Gemini model is unavailable to this API key. Pick another model in Coach settings.';
   return 'Gemini returned HTTP '+status+(detail ? ': '+detail.slice(0,160) : '')+'.';

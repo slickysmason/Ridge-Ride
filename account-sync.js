@@ -183,7 +183,10 @@ const ridgeAccount=(()=>{
     }
     return {count,found,failures};
   }
+  // Tell the rest of the game (the Coach) when someone signs in or out here.
+  let announced=null;
   function paint(){
+    if(email!==announced){announced=email;window.dispatchEvent(new CustomEvent('ridge-account-changed',{detail:{signedIn:Boolean(email)}}));}
     by('open').textContent=email ? 'Account' : 'Sign in';
     by('signed-in').hidden=!email;
     form.hidden=Boolean(email) || !available;

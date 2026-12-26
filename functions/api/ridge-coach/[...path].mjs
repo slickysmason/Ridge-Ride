@@ -2,6 +2,7 @@ import {coachTools} from './_tools.mjs';
 import {usageMeter} from './_usage.mjs';
 import {speak} from './_voice.mjs';
 import {geminiBody,geminiRequest,geminiStream,geminiError,geminiTokens,isGeminiSignature} from './_gemini.mjs';
+import {configured,session,ownerEmail,coachSetup} from '../ridge-account/_shared.mjs';
 
 // Price per million tokens (input, output) in micro-dollars per token. Gemini models are used on
 // Google's free tier, so they cost nothing; calls and tokens are still counted against the daily caps.
@@ -36,6 +37,29 @@ async function authorized(request,secret){
   let difference=0;
   for(let index=0;index<given.length;index++)difference|=given[index]^expected[index];
   return difference===0;
+}
+// Who's asking, and whose key pays for it. Either the server token (the older way, one device at a
+// time) or, better, a signed-in rider: with their own saved key, or the site owner with this Space's.
+async function access(request,url,env){
+  const shared={...env,GEMINI_API_KEY:env.GEMINI_API_KEY,OPENAI_API_KEY:env.OPENAI_API_KEY,DB:env.DB};
+  if(request.headers.get('authorization')){
+    const token=env.RIDGE_COACH_TOKEN;
+    if(!token || token.length<24 || !(env.OPENAI_API_KEY || env.GEMINI_API_KEY))return {refused:error('Set GEMINI_API_KEY (free) or OPENAI_API_KEY, and RIDGE_COACH_TOKEN, under Variables for this Space.',503)};
+    return await authorized(request,token) ? {env:shared,scope:null} : {refused:error('Coach access token is incorrect.',401)};
+  }
+  // A sign-in cookie travels by itself, so anything that spends the key must come from the game's own page.
+  if(request.method!=='GET' && request.headers.get('origin')!==url.origin)return {refused:error('Origin is unauthorized.',403)};
+  if(!configured(env))return {refused:error('Accounts are not set up on this Spacefast site.',503)};
+  let rider;
+  try{rider=await session(request,env);}catch{return {refused:error('Ridge Ride cloud storage is temporarily unavailable.',503)};}
+  if(!rider)return {refused:error('Sign in to your Ridge Ride account to use the Coach.',401)};
+  let setup;
+  try{setup=await coachSetup(env,rider.id);}catch{return {refused:error('Ridge Ride cloud storage is temporarily unavailable.',503)};}
+  const owner=rider.email===ownerEmail(env);
+  // Other riders only ever use their own key, and have their own daily count.
+  const mine={...shared,GEMINI_API_KEY:setup.key ?? (owner ? env.GEMINI_API_KEY : undefined),OPENAI_API_KEY:owner ? env.OPENAI_API_KEY : undefined};
+  if(!mine.GEMINI_API_KEY && !mine.OPENAI_API_KEY)return {refused:error('Add your Gemini key in Coach settings first. It’s free from Google AI Studio.',403)};
+  return {env:mine,scope:owner ? null : rider.id};
 }
 async function bodyOf(request){
   if(!request.body)throw new Error('Request body required');
@@ -161,13 +185,13 @@ async function handleGemini({env,meter,model,testing,input}){
     headers:{...headers,'Content-Type':'text/event-stream; charset=utf-8','X-Accel-Buffering':'no'}
   });
 }
-async function handle(request,{env}){
+async function handle(request,context){
   const url=new URL(request.url),path=url.pathname.slice(prefix.length);
   if(!url.pathname.startsWith(prefix) || !['status','test','coach','speak','diagnose'].includes(path))return error('Route unavailable.',404);
   if(request.headers.get('origin') && request.headers.get('origin')!==url.origin)return error('Origin is unauthorized.',403);
-  const token=env.RIDGE_COACH_TOKEN,keys={openai:env.OPENAI_API_KEY,gemini:env.GEMINI_API_KEY};
-  if(!token || token.length<24 || !(keys.openai || keys.gemini))return error('Set GEMINI_API_KEY (free) or OPENAI_API_KEY, and RIDGE_COACH_TOKEN, under Variables for this Space.',503);
-  if(!await authorized(request,token))return error('Coach access token is incorrect.',401);
+  const allowed=await access(request,url,context.env);
+  if(allowed.refused)return allowed.refused;
+  const {env,scope}=allowed,keys={openai:env.OPENAI_API_KEY,gemini:env.GEMINI_API_KEY};
   try{
     // Can this server reach the outside world? Three hosts at once, each with a short limit.
     if(path==='diagnose'){
@@ -192,9 +216,9 @@ async function handle(request,{env}){
       if(request.method!=='POST')return error('Method unavailable.',405);
       let body;
       try{body=await bodyOf(request);}catch{return error('Invalid or oversized request.',400);}
-      return await speak({env,body,headers});
+      return await speak({env,body,headers,scope});
     }
-    const meter=await usageMeter(env);
+    const meter=await usageMeter(env,scope);
     const providers={openai:Boolean(keys.openai),gemini:Boolean(keys.gemini)};
     if(path==='status' && request.method==='GET')return json({configured:true,providers,usage:await meter.report()});
     if(request.method!=='POST' || path==='status')return error('Method unavailable.',405);

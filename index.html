@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="performance-benchmark.css">
 <link rel="stylesheet" href="ride-calendar.css?v=ride-details-1">
 <link rel="stylesheet" href="structured-workouts.css?v=ftp-tests-1">
-<link rel="stylesheet" href="coach.css">
+<link rel="stylesheet" href="coach.css?v=coach-login-1">
 <link rel="stylesheet" href="training-performance.css">
 <link rel="stylesheet" href="integrations.css?v=career-29">
 <link rel="stylesheet" href="analysis.css?v=career-29">
@@ -100,12 +100,12 @@
 <script defer src="workout-catalog.js?v=ftp-tests-1"></script>
 <script defer src="workout-library.js?v=ftp-tests-1"></script>
 <script defer src="coach-data.js?v=library-1"></script>
-<script defer src="coach-ui.js?v=gemini-1"></script>
+<script defer src="coach-ui.js?v=coach-login-1"></script>
 <script defer src="activity-archive.js"></script>
 <script defer src="intervals-sync.js?v=ride-details-1"></script>
 <script defer src="ride-calendar.js?v=saturday-1"></script>
 <script defer src="training-performance.js"></script>
-<script defer src="account-sync.js?v=saturday-ride-1"></script>
+<script defer src="account-sync.js?v=coach-login-1"></script>
 <script defer src="speed-groups.js?v=saturday-ride-1"></script>
 <script defer src="saturday-ride.js?v=saturday-ride-1"></script>
 <script defer src="saturday-extras.js?v=saturday-ride-1"></script>
@@ -116,7 +116,7 @@
 <script defer src="music.js?v=career-29"></script>
 <script defer src="social.js?v=career-29"></script>
 <script defer src="analysis.js?v=career-29"></script>
-<script defer src="coach-voice.js?v=career-29"></script>
+<script defer src="coach-voice.js?v=coach-login-1"></script>
 <script defer src="steering.js?v=career-29"></script>
 <script defer src="tour.js?v=career-29"></script>
 <script defer src="race-coach.js?v=career-29"></script>
@@ -434,6 +434,18 @@
   <section id="coach-settings" class="coach-panel" hidden>
     <label><span><input id="coach-ride-consent" type="checkbox" style="width:auto"> Allow the Coach to read eligible activities from my ride history</span></label>
     <p class="coach-muted">Includes Ridge Ride recordings, original files you import, and eligible Intervals.icu activities. Wellness is kept out of the Coach.</p>
+    <section id="coach-account" class="coach-account" aria-label="Your Coach on every device">
+      <h3>Your Coach on every device</h3>
+      <p id="coach-key-state" class="coach-muted" role="status"></p>
+      <button type="button" id="coach-signin" class="primary">Sign in</button>
+      <form id="coach-key-form" autocomplete="off" hidden>
+        <label>Gemini API key<input id="coach-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="220"></label>
+        <p class="coach-muted">Free from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>. Once saved it’s never shown again.</p>
+        <label id="coach-account-model-row" hidden>Coach AI model<select id="coach-account-model"></select></label>
+        <div class="coach-actions"><button id="coach-key-save" class="primary">Save &amp; test</button><button type="button" id="coach-key-remove" hidden>Remove my key</button></div>
+      </form>
+    </section>
+    <details id="coach-server-box"><summary>Advanced: connect with a server token</summary>
     <form id="coach-config">
       <label>Coach server URL<input id="coach-endpoint" type="url" placeholder="https://coach.example.com" required></label>
       <label>Coach access token<input id="coach-token" type="password" autocomplete="off" required></label>
@@ -450,9 +462,10 @@
           <option value="gpt-6-luna">GPT-6 Luna</option>
         </optgroup>
       </select></label>
-      <p class="coach-muted">Use the access token from your coach server. Ridge Ride keeps it in this session. The AI keys live on the server: GEMINI_API_KEY for Gemini (free from Google AI Studio) or OPENAI_API_KEY for OpenAI.</p>
+      <p class="coach-muted">For a separate coach server, or without an account. The AI keys live on the server: GEMINI_API_KEY for Gemini (free from Google AI Studio) or OPENAI_API_KEY for OpenAI.</p>
       <button class="primary">Save &amp; test connection</button>
     </form>
+    </details>
     <output id="coach-usage" aria-live="polite"></output>
   </section>
 </dialog>
@@ -961,7 +974,7 @@
         <label>Lighting<select id="quick-lighting"><option value="day">Daylight</option><option value="gold">Golden hour</option><option value="cloud">Overcast</option></select></label>
         <label>Sharpness<select id="quick-sharpness"><option value="auto">Balanced</option><option value="sharp">Sharp</option></select></label>
         <label>Units<select id="quick-units"><option value="metric">Metric</option><option value="imperial">Imperial</option></select></label>
-        <p id="build-label" style="margin:4px 0 0;font-size:.72rem;opacity:.65">Build: Dec 25 · Santa hats for everyone</p>
+        <p id="build-label" style="margin:4px 0 0;font-size:.72rem;opacity:.65">Build: Dec 25 · Coach on every device</p>
       </section>
       <div id="saved-ride-banner" role="status" hidden><span id="saved-ride-summary"></span> <button id="saved-ride-download" type="button" hidden>Download FIT</button> <a id="saved-ride-strava" class="strava-export" href="https://www.strava.com/upload/select" target="_blank" rel="noopener noreferrer" hidden>Upload to Strava</a> <button id="saved-ride-feedback" type="button" hidden>Add ride feedback</button></div>
       <p id="setup-error" role="alert" hidden></p>

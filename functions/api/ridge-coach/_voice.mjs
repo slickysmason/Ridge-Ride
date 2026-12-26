@@ -1,16 +1,16 @@
 // The race coach's voice: Gemini text-to-speech, with its own small daily limit so race radio
 // never uses up the Coach chat's allowance.
-const table='ridge_voice_usage_v1';
 // The lighter model first: race radio needs speed more than studio quality.
 const models=['gemini-3.8-flash-lite-tts','gemini-3.8-flash-tts','gemini-3.1-flash-tts-preview'];
 export const voices=['Fenrir','Algenib','Puck','Orus','Kore','Sadachbia','Charon','Achird'];
 
-async function count(env){
+async function count(env,scope){
+  const table=scope ? 'ridge_voice_usage_riders_v1' : 'ridge_voice_usage_v1';
   const db=env.DB;
   if(!db)throw new Error('Space database is unavailable');
   const limit=Number(env.RIDGE_DAILY_VOICE ?? 300);
-  await db.exec('CREATE TABLE IF NOT EXISTS '+table+' (day_key VARCHAR(10) PRIMARY KEY, calls BIGINT NOT NULL)');
-  const day=new Date().toISOString().slice(0,10);
+  await db.exec('CREATE TABLE IF NOT EXISTS '+table+' (day_key VARCHAR('+(scope ? 60 : 10)+') PRIMARY KEY, calls BIGINT NOT NULL)');
+  const day=(scope ? scope+':' : '')+new Date().toISOString().slice(0,10);
   const row=await db.prepare('SELECT calls FROM '+table+' WHERE day_key=?').bind(day).first();
   const calls=Number(row?.calls ?? 0);
   if(calls>=limit)return {ok:false,calls,limit};
@@ -25,13 +25,13 @@ function audioFrom(result){
   }
   return result?.output_audio?.data ?? null;
 }
-export async function speak({env,body,headers}){
+export async function speak({env,body,headers,scope=null}){
   const text=typeof body?.text==='string' ? body.text.trim() : '';
   const style=typeof body?.style==='string' ? body.style.trim().slice(0,160) : 'energetic';
   const voice=voices.includes(body?.voice) ? body.voice : voices[0];
   if(!text || text.length>400)return Response.json({error:'Say something short.'},{status:400,headers});
   if(!env.GEMINI_API_KEY)return Response.json({error:'Set GEMINI_API_KEY under Variables for this Space to give the coach a voice.'},{status:503,headers});
-  const used=await count(env);
+  const used=await count(env,scope);
   if(!used.ok)return Response.json({error:'The coach’s voice reached today’s limit ('+used.limit+' lines).'},{status:429,headers});
   let last='', quota=false;
   const started=Date.now();

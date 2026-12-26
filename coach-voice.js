@@ -213,6 +213,8 @@ const coachVoice=(()=>{
     while(queue.length>3)queue.shift();
     void pump();
   }
+  // Just connected or signed in: forget that he was unavailable a moment ago.
+  for(const name of ['ridge-coach-connected','ridge-account-changed'])window.addEventListener(name,()=>{offUntil=0;});
   return {status:()=>status,say,prefetch,stop:clear,voices,ready,lastError:()=>lastError,personas,on(fn){listeners.push(fn);},
     setPersona(value){persona=personas[value] ? value : 'hoops';},
     // A sample, for the settings: proves the token, the key and the voice all work.
