@@ -83,6 +83,7 @@ const ridgeReplay=(()=>{
     const clip={kind:'finish',title,detail,score:6,at:info.t-.5,from:info.t-8,to:info.t};
     if(info.t>30)keep(clip,info);
   }
+  // The clips to keep with the ride (ride-films.js packs them).
   function chosen(){
     return [...clips].sort((a,b)=>b.score-a.score || b.at-a.at).slice(0,MOST).sort((a,b)=>a.at-b.at);
   }
@@ -101,7 +102,7 @@ const ridgeReplay=(()=>{
     cape:{fov:50,place(c,o,u,s){const [x,z]=s.launch;o.set(c.x-x*8.5,c.y+1.2,c.z-z*8.5);},aim(c,o,s){const [x,z]=s.launch;o.set(c.x+x*20,c.y+6.6,c.z+z*20);}},
     sky:{fov:62,place(c,o,u,s){o.set(c.x-s.fx*7+s.rx*2.2,c.y+1.5,c.z-s.fz*7+s.rz*2.2);},aim(c,o,s){o.set(c.x+s.fx*20,c.y+5.5,c.z+s.fz*20);}}
   };
-  const plans={sprint:['heli','moto'],finish:['road','crane'],santa:['low','sky'],effort:['side','moto'],nemesis:['heli','side'],
+  const plans={sprint:['heli','moto'],finish:['road','crane'],santa:['low','sky'],effort:['side','moto'],nemesis:['heli','side'],speed:['road','moto'],climb:['heli','low'],hard:['moto','heli'],again:['side','road'],heart:['low','moto'],
     start:['crane','side'],rocket:['cape','sky'],bridge:['low','heli'],back:['heli','side'],storm:['sky','low'],win:['road','moto']};
 
   // ---------- Playback ----------
@@ -111,7 +112,7 @@ const ridgeReplay=(()=>{
     if(box)return box;
     box=document.createElement('section');box.id='replay-ui';box.setAttribute('aria-label','Broadcast replay');box.hidden=true;
     box.innerHTML='<div class="replay-bug"><b>RIDGE</b><span>HIGHLIGHTS</span></div><button type="button" id="replay-close">Close ✕</button>'+
-      '<div class="replay-wipe" id="replay-wipe"></div><div class="replay-power"><strong id="replay-watts"></strong><small>WATTS</small><strong id="replay-speed"></strong><small id="replay-unit"></small></div>'+
+      '<div class="replay-curtain" id="replay-curtain">Getting the cameras in place…</div><div class="replay-wipe" id="replay-wipe"></div><div class="replay-power"><strong id="replay-watts"></strong><small>WATTS</small><strong id="replay-speed"></strong><small id="replay-unit"></small></div>'+
       '<div class="replay-lower" id="replay-lower"><small id="replay-when"></small><strong id="replay-title"></strong><span id="replay-detail"></span></div>'+
       '<div class="replay-slow" id="replay-slow">SLOW MOTION</div><div class="replay-dots" id="replay-dots"></div>'+
       '<div class="replay-end" id="replay-end" hidden><h2 id="replay-end-title"></h2><p id="replay-end-text"></p><div><button type="button" id="replay-again">Watch again</button><button type="button" class="primary" id="replay-done">Done</button></div></div>';
@@ -124,7 +125,7 @@ const ridgeReplay=(()=>{
   const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
   /* host: {draw(frame), sound, unit, close(), title, text} */
   function open(host){
-    const list=chosen();
+    const list=host.list ?? chosen();
     if(!list.length)return false;
     interface_().hidden=false;
     document.body.classList.add('replaying');
@@ -138,8 +139,20 @@ const ridgeReplay=(()=>{
     if(!play)return;
     if(index>=play.list.length){finish();return;}
     if(play.ended && play.host.sound)startMusic();
-    Object.assign(play,{index,ended:false,last:null,cut:true,models:new Map(),lead:.55});
+    Object.assign(play,{index,ended:false,last:null,cut:true,models:new Map(),lead:.55,held:0,loading:false});
     const clip=play.list[index];
+    if(!clip.samples){
+      // Saved films get each clip ready just before it's shown.
+      const show=play;play.loading=true;curtain(true);
+      (clip.preparing??=clip.prepare().catch(()=>false)).then(ok=>{
+        if(play!==show || play.index!==index || play.ended)return;
+        if(!ok){play.list.splice(index,1);el('dots').lastChild?.remove();}
+        begin(index);
+      });
+      return;
+    }
+    const next=play.list[index+1];
+    if(next?.prepare && !next.samples)next.preparing??=next.prepare().catch(()=>false);
     play.time=clip.from;
     el('end').hidden=true;
     el('when').textContent=clock(clip.at)+' INTO THE RIDE';
@@ -147,7 +160,9 @@ const ridgeReplay=(()=>{
     for(const id of ['lower','wipe']){const node=el(id);node.style.animation='none';void node.offsetWidth;node.style.animation='';}
     [...el('dots').children].forEach((dot,i)=>dot.className=i<index ? 'done' : i===index ? 'now' : '');
   }
+  function curtain(on){el('curtain').classList.toggle('on',on);}
   function finish(){
+    curtain(false);
     play.ended=true;stopMusic();
     el('end-title').textContent=play.host.title;el('end-text').textContent=play.host.text;
     el('end').hidden=false;
@@ -155,7 +170,7 @@ const ridgeReplay=(()=>{
   function stop(){
     if(!play)return;
     const host=play.host;play=null;stopMusic();
-    interface_().hidden=true;document.body.classList.remove('replaying');
+    curtain(false);interface_().hidden=true;document.body.classList.remove('replaying');
     host.close();
   }
   // Where everything was at time t in this clip.
@@ -196,11 +211,16 @@ const ridgeReplay=(()=>{
     }};
   }
   function frame(now){
-    if(!play || play.ended)return;
+    if(!play || play.ended || play.loading)return;
     const clip=play.list[play.index],dt=play.last===null ? 0 : Math.min(.1,(now-play.last)/1000);
     play.last=now;
     // A short hold at the start of each clip while the scenery there is built.
-    if(play.lead>0)play.lead-=dt;
+    if(play.lead>0){
+      // Somewhere new: wait (not forever) until the place is built before pulling back the curtain.
+      const wait=clip.prepare && play.held<9 && play.host.built?.(roadOf(clip),at(clip,play.time).point)===false;
+      if(wait)play.held+=Math.max(dt,.016);else play.lead-=dt;
+      curtain(Boolean(clip.prepare) && (wait || play.lead>.3));
+    }
     else{
       const near=clip.slow && play.time>clip.at-1.1 && play.time<clip.at+.9;
       play.rate=near ? .32 : 1;
@@ -222,7 +242,7 @@ const ridgeReplay=(()=>{
     const s={yaw:play.yaw,fx:-Math.sin(play.yaw),fz:-Math.cos(play.yaw),rx:Math.cos(play.yaw),rz:-Math.sin(play.yaw),...play.spot};
     if(state.rocket)play.launch=[Math.sin(state.rocket.bearing*Math.PI/180),-Math.cos(state.rocket.bearing*Math.PI/180)];
     s.launch=play.launch ?? [s.fx,s.fz];
-    play.host.draw({...state,route:roadOf(clip),time:play.time,dt,shot:{id:key,cut,fov:camera.fov,
+    play.host.draw({...state,route:roadOf(clip),time:play.time,dt,shot:{id:key,cut,fov:camera.fov*(name==='heli' && !state.bots.length ? .55 : 1),   // on your own, the helicopter zooms in
       set(root,from,to){camera.place(root,from,u,s);camera.aim(root,to,s);}}});
     el('watts').textContent=Math.round(state.watts/5)*5;
     el('speed').textContent=(state.speed*play.host.unit.factor).toFixed(0);el('unit').textContent=play.host.unit.name;
@@ -265,5 +285,5 @@ const ridgeReplay=(()=>{
     try{out.gain.setTargetAtTime(0,c.currentTime,.12);setTimeout(()=>void c.close().catch(()=>{}),700);}catch{}
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic();});
-  return {reset,record,mark,closing,open,stop,frame,cameras,get ready(){return chosen().length>0;},get playing(){return Boolean(play);},get clips(){return clips;},get state(){return play;}};
+  return {reset,record,mark,closing,open,stop,frame,cameras,film:where=>ridgeFilms.pack(chosen(),where),get ready(){return chosen().length>0;},get playing(){return Boolean(play);},get clips(){return clips;},get state(){return play;}};
 })();

@@ -154,6 +154,7 @@ const rideAnalysis=(()=>{
     [rides,history,prefs]=await Promise.all([trainingMetrics.activities(),coachingData.ftpHistory(),trainingMetrics.settings()]);
     rides=rides.filter(r=>r.source!=='Simulator' && r.simulated!==true);
   }
+  let watchable=null;
   async function open(id=null,which=null){
     const signal=++generation;
     if(!dialog.open)dialog.showModal();
@@ -185,6 +186,7 @@ const rideAnalysis=(()=>{
     cursor=selection=zoom=null;
     const index=rides.indexOf(ride);
     $('prev').disabled=index>=rides.length-1;$('next').disabled=index<=0;
+    $('watch').hidden=true;watchable=null;
     $('ride-title').textContent=ride.title || 'Ride';
     $('ride-date').textContent=new Date(ride.startedAt).toLocaleString([], {weekday:'long',month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})+
       ' · '+[ride.mode,ride.source,ride.race ? (ride.race.place+' of '+ride.race.field+' · '+ride.race.name) : null].filter(Boolean).join(' · ');
@@ -205,6 +207,8 @@ const rideAnalysis=(()=>{
     const samples=detail?.samples ?? [];
     const ftp=trainingMetrics.selectedFtp(ride,history) ?? 200;
     data=samples.length ? resample(samples,ride.seconds) : null;
+    watchable=samples.length>20 || detail?.film ? {ride,detail} : null;
+    $('watch').hidden=!watchable;
     $('no-data').hidden=Boolean(data) || !$('no-data').textContent;
     for(const id of ['chart-card','curve-card','zones-card','intervals-card','map-card','effect-card','dist-card'])$(id).hidden=!data;
     paintTiles(ftp);
@@ -767,6 +771,15 @@ const rideAnalysis=(()=>{
   $('zoom').addEventListener('click',()=>{if(selection){zoom=[...selection];drawRideChart();paintSelection();}});
   $('unzoom').addEventListener('click',()=>{zoom=null;drawRideChart();paintSelection();});
   $('clear-selection').addEventListener('click',()=>{selection=null;paintSelection();drawRideChart();drawCurve();});
+  $('watch').addEventListener('click',async()=>{
+    if(!watchable || !window.ridgeWatch)return;
+    const button=$('watch'),label=button.textContent;
+    button.disabled=true;button.textContent='Getting the film ready…';
+    // Everything that's open goes away for the film and comes back after it, this page on top.
+    const under=[...document.querySelectorAll('dialog[open]')].filter(item=>item!==dialog);
+    try{$('status').textContent=await window.ridgeWatch(watchable.ride,watchable.detail,[dialog,...under]) ?? '';}
+    finally{button.disabled=false;button.textContent=label;}
+  });
   $('details').addEventListener('click',()=>{const id=ride?.id;dialog.close();if(id)void window.rideCalendar?.openActivity(id,{classic:true});});
   for(const b of document.querySelectorAll('#an-range button'))b.addEventListener('click',()=>{range=b.dataset.range;showFitness();});
   $('goals').addEventListener('click',()=>{dialog.close();classicPerformance=true;document.getElementById('performance-open').click();});

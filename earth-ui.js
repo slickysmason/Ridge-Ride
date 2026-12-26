@@ -657,6 +657,7 @@ const earthUI=(()=>{
       await map.loadTiles?.(route.tiles ?? [],{roadsOnly:true});
       return earthGuidance.totalAscent(map,earthPlanner.restore(map,route).itinerary);
     },
+    florida:async()=>addElevation(await earthFlorida.create()),   // a map of its own for filming saved rides
     showPlan,refresh:drawSetup,clearPlan(){clearPlan();drawSetup();},
     autoTurns:()=>by('auto-turns').checked,paint,async show(route=null){
     if(route)by('scope').value=route.scope;

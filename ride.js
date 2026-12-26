@@ -2441,11 +2441,45 @@
   /* Plays the highlights and comes back to where you were: `from` are the windows to close meanwhile. */
   function watchReplay(from=[]){
     if(!world || !ridgeReplay.ready || ridgeReplay.playing || ride.active)return;
-    const windows=from.filter(dialog=>dialog?.open),setup=document.body.dataset.screen!=='ride',unit=units();
+    showFilm({windows:from.filter(dialog=>dialog?.open),title:'That’s your ride',text:replayNote});
+  }
+  // Which map a film belongs to, so it can be played back months later.
+  function filmMap(){
+    if(benchmarkPage || courier || heist || outbreak)return null;
+    const sky=window.ridgeSaturday?.sky ?? null;
+    if(earth)return inGranite() ? {map:'granite'} : {map:earth.graph.uploaded ? 'uploaded' : 'florida',origin:earth.graph.data.origin,...(sky ? {sky} : {})};
+    if(mapped)return {map:reverseMap ? 'seminole-reverse' : 'seminole',...(sky ? {sky} : {})};
+    return currentRoute()===Route ? {map:'pass'} : null;
+  }
+  /* The highlights of any ride in the history. Returns what to tell the rider if it can't be shown. */
+  let filming=false;
+  async function watchSaved(saved,detail,from=[],after=null){
+    if(ride.active)return 'Finish or pause your ride first.';
+    if(filming || ridgeReplay.playing)return '';
+    filming=true;
+    try{
+      if(!ensureWorld())return 'The 3D view could not start on this device.';
+      const unit=units(),film=await ridgeFilms.open(saved,detail,unit);
+      if(!film.clips.length)return film.note;
+      const windows=from.filter(dialog=>dialog.open);
+      // Closed the page while it was loading? Then don't start.
+      if(windows.length<from.length || ride.active)return '';
+      const watts=saved.metrics?.avgPower;
+      showFilm({windows,list:film.clips,sky:film.sky,after,title:saved.title || 'That’s your ride',
+        text:[Number.isFinite(saved.distance) ? formatDistance(saved.distance)+' in '+formatTime(saved.seconds) : formatTime(saved.seconds),Number.isFinite(watts) ? Math.round(watts)+' watts average' : '',film.note].filter(Boolean).join(' · ')});
+      return '';
+    }catch(error){console.error('Ride film',error);return 'Could not film this ride. Check your connection and try again.';}
+    finally{filming=false;}
+  }
+  window.ridgeWatch=watchSaved;
+  if(new URLSearchParams(location.search).get('debug-frames')==='1')window.__ridgeFilm=()=>ridgeReplay.film(filmMap());
+  function showFilm({windows=[],list=null,title,text,sky=null,after=null}){
+    const setup=document.body.dataset.screen!=='ride',unit=units();
     for(const dialog of windows)dialog.close();
     el('ride-screen').hidden=false;document.body.dataset.screen='ride';
     const scene=window.ridgeSaturday,rides=Object.create(settings,{camera:{value:'chase'}});
-    const opened=ridgeReplay.open({sound:settings.rideAudio,unit:{factor:unit.speedFactor,name:unit.speed.toUpperCase()},title:'That’s your ride',text:replayNote,
+    const opened=ridgeReplay.open({sound:settings.rideAudio,unit:{factor:unit.speedFactor,name:unit.speed.toUpperCase()},title,text,list,
+      built:(route,point)=>world.sceneryReady(route,point),
       draw(frame){
         window.ridgeSaturday={director:{car:frame.car,sleigh:frame.sleigh,rocket:frame.rocket},rain:0};
         Object.defineProperty(rides,'fov',{value:frame.shot.fov,configurable:true});
@@ -2455,9 +2489,12 @@
       close(){
         window.ridgeSaturday=scene;
         if(setup){el('ride-screen').hidden=true;document.body.dataset.screen='setup';}
-        world.snap();dirty=true;last=performance.now();
+        if(sky)world.setLiveSky?.(null);
+        skyAt=0;world.snap();dirty=true;last=performance.now();
         for(const dialog of windows.reverse())dialog.showModal();
+        after?.();
       }});
+    if(opened && sky)world.setLiveSky?.(sky);
     if(!opened){if(setup){el('ride-screen').hidden=true;document.body.dataset.screen='setup';}for(const dialog of windows.reverse())dialog.showModal();}
   }
   let replayNote='';
@@ -3031,7 +3068,9 @@
     const intervals=structuredRide?.blocks.filter(block=>block.at<ride.time).map(block=>({
       name:workoutLabels[block.kind],from:block.at,seconds:Math.min(block.duration,ride.time-block.at)
     })) ?? [];
-    const detail={laps:historyCapture.laps.slice(),intervals};
+    let film=null;
+    try{if(!checkpoint)film=ridgeReplay.film(filmMap());}catch(error){console.warn('The ride is saved without its film',error);}
+    const detail={laps:historyCapture.laps.slice(),intervals,...(film ? {film} : {})};
     if(checkpoint){
       void rideCalendarStore.checkpointRide(summary,historyCapture.samples.slice(),fit,detail).catch(()=>{});
       return;

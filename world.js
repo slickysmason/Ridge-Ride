@@ -1482,7 +1482,8 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     const ahead = route.at(point.distance + 8);
     const curve = Math.atan2(Math.sin(ahead.yaw - point.yaw), Math.cos(ahead.yaw - point.yaw));
     const crashed = crashProgress !== null;
-    const view = crashed ? 'crash' : settings.camera;
+    const filmed = crashed ? null : settings.shot;      // broadcast replay cameras (replay.js)
+    const view = crashed ? 'crash' : filmed ? 'replay-'+filmed.id : settings.camera;
     const first = view === 'first';
     const impactProgress = crashed ? Math.min(1,crashProgress * 2.9) : null;
     const rise = crashed ? smooth((crashProgress - .47) / .53) : 0;
@@ -1515,10 +1516,14 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     const side = crashed ? -(caveAtStation(point.station) ? 2.8 : 4.95) : 0;
     if (!first && !crashed) clearCameraLine(pacerRiders,root,point.yaw,back);
     desired.set(root.x + sin * back + cos * side, root.y + height, root.z + cos * back - sin * side);
-    desired.y = Math.max(desired.y, ground(desired.x, -desired.z) + .9);
+    if (!filmed) desired.y = Math.max(desired.y, ground(desired.x, -desired.z) + .9);
     const focus = crashed ? -.83 : first ? 18 : far ? 14 : 20;
     look.set(root.x - sin * focus, root.y + (crashed ? .87 : first ? 1.62 : far ? 1.28 : 1.3) + point.grade * focus * .54, root.z - cos * focus);
-    const snap = !cameraReady || previousCamera !== view || camera.position.distanceTo(desired) > 14;
+    if (filmed) {
+      filmed.set(root,desired,look);
+      desired.y = Math.max(desired.y, ground(desired.x, -desired.z) + .9);
+    }
+    const snap = Boolean(filmed) || !cameraReady || previousCamera !== view || camera.position.distanceTo(desired) > 14;
     const blend = snap ? 1 : 1 - Math.exp(-Math.max(delta, .012) * 9);
     camera.position.lerp(desired, blend);
     aim.lerp(look, blend);

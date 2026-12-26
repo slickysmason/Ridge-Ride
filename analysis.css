@@ -13,8 +13,10 @@
 .an-ride-head { display:flex; align-items:center; gap:12px; margin:14px 0 10px; flex-wrap:wrap; }
 .an-ride-head h3 { margin:0; font-size:1.45rem; }
 .an-ride-head p { margin:2px 0 0; color:#9fb4a6; }
-.an-ride-head > button:not(.an-link) { width:38px; height:38px; border:1px solid #3a4f42; border-radius:50%; background:#1d2820; color:#fff; font-size:1.4rem; cursor:pointer; }
+.an-ride-head > button:not(.an-link):not(.watch-replay) { width:38px; height:38px; border:1px solid #3a4f42; border-radius:50%; background:#1d2820; color:#fff; font-size:1.4rem; cursor:pointer; }
 .an-ride-head > button:disabled { opacity:.35; cursor:default; }
+.an-ride-head > .watch-replay { margin-left:auto; min-height:36px; padding:0 14px; border:0; border-radius:8px; font:inherit; font-weight:700; cursor:pointer; }
+.an-ride-head > .watch-replay:not([hidden]) + .an-link { margin-left:0; }
 .an-link { margin-left:auto; min-height:36px; padding:0 14px; border:1px solid #3a4f42; border-radius:8px; background:#1d2820; color:#dfe9e2; font:inherit; cursor:pointer; }
 .an-tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(118px,1fr)); gap:8px; margin-bottom:12px; }
 .an-tiles.small { grid-template-columns:repeat(auto-fill,minmax(115px,1fr)); }

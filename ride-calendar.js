@@ -443,7 +443,7 @@ window.rideCalendar=(()=>{
       ]));
     }
     readings(ride.performance ?? ride.analytics);
-    for (const id of ['fit','strava','track','analysis','records']) el(id).hidden=true;
+    for (const id of ['watch','fit','strava','track','analysis','records']) el(id).hidden=true;
     el('coverage').hidden=el('recovery').hidden=true;
     el('recovery-status').textContent='';
     el('activity-ftp').hidden=true;
@@ -466,6 +466,8 @@ window.rideCalendar=(()=>{
       const detail=await recoverDetail(ride,stored);
       if (signal!==requestId || !dialog.open) return;
       current={ride,samples:gradeSamples(detail?.samples ?? []),fit:detail?.fit ?? null,map:null};
+      el('watch').hidden=!(current.samples.length>20 || detail?.film);
+      current.detail=detail;
       el('fit').hidden=!current.fit;
       el('strava').hidden=ride.source==='Simulator' || ride.source==='Intervals.icu' || !/\.(fit|tcx|gpx)$/i.test(current.fit?.name ?? '');
       if(current.fit)el('fit').textContent='Download '+(current.fit.name?.match(/\.(fit|tcx|gpx)$/i)?.[1]?.toUpperCase() ?? 'original');
@@ -587,6 +589,13 @@ window.rideCalendar=(()=>{
   });
   function back() { announce();show('overview');renderMonth();el('add').focus(); }
   el('back').addEventListener('click',back);
+  el('watch').addEventListener('click',async()=>{
+    if(!current?.detail || !window.ridgeWatch)return;
+    const {ride,detail}=current,button=el('watch'),label=button.textContent;
+    button.disabled=true;button.textContent='Getting the film ready…';
+    try{announce(await window.ridgeWatch(ride,detail,[dialog],()=>void window.rideCalendar.openActivity(ride.id,{classic:true})) || '');}
+    finally{button.disabled=false;button.textContent=label;}
+  });
   el('plan-back').addEventListener('click',back);
   el('add').addEventListener('click',()=>editPlan());
   el('scrub').addEventListener('input',drawAll);
