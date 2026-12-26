@@ -1,0 +1,250 @@
+> Task :app:mergeReleaseNativeLibs NO-SOURCE
+> Task :app:stripReleaseDebugSymbols NO-SOURCE
+> Task :app:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :capacitor-android:packageReleaseResources
+> Task :capacitor-android:processReleaseNavigationResources
+> Task :capacitor-community-bluetooth-le:generateReleaseResources
+> Task :capacitor-android:javaPreCompileRelease
+> Task :capacitor-community-bluetooth-le:packageReleaseResources
+> Task :capacitor-community-bluetooth-le:processReleaseNavigationResources
+> Task :capacitor-community-bluetooth-le:javaPreCompileRelease
+> Task :capacitor-filesystem:generateReleaseResources
+> Task :capacitor-filesystem:packageReleaseResources
+> Task :capacitor-filesystem:processReleaseNavigationResources
+> Task :capacitor-filesystem:javaPreCompileRelease
+> Task :capacitor-share:generateReleaseResources
+> Task :capacitor-community-bluetooth-le:parseReleaseLocalResources
+> Task :capacitor-filesystem:parseReleaseLocalResources
+> Task :capacitor-android:parseReleaseLocalResources
+> Task :capacitor-share:packageReleaseResources
+> Task :capacitor-share:processReleaseNavigationResources
+> Task :capacitor-filesystem:generateReleaseRFile
+> Task :capacitor-android:generateReleaseRFile
+> Task :capacitor-community-bluetooth-le:generateReleaseRFile
+> Task :capacitor-share:javaPreCompileRelease
+> Task :capacitor-share:parseReleaseLocalResources
+> Task :capacitor-android:compileReleaseKotlin NO-SOURCE
+
+> Task :capacitor-android:compileReleaseJavaWithJavac
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+
+> Task :capacitor-share:generateReleaseRFile
+> Task :capacitor-android:bundleLibRuntimeToDirRelease
+> Task :capacitor-android:bundleLibCompileToJarRelease
+> Task :app:checkReleaseDuplicateClasses
+> Task :capacitor-share:compileReleaseKotlin NO-SOURCE
+> Task :capacitor-share:compileReleaseJavaWithJavac
+> Task :capacitor-share:bundleLibRuntimeToDirRelease
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:processReleaseNavigationResources
+> Task :app:parseReleaseLocalResources
+> Task :app:generateReleaseRFile
+> Task :capacitor-share:bundleLibCompileToJarRelease
+> Task :app:javaPreCompileRelease
+> Task :capacitor-android:writeReleaseAarMetadata
+> Task :capacitor-community-bluetooth-le:writeReleaseAarMetadata
+> Task :capacitor-filesystem:writeReleaseAarMetadata
+> Task :capacitor-share:writeReleaseAarMetadata
+> Task :app:checkReleaseAarMetadata
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:compileReleaseNavigationResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :capacitor-android:extractDeepLinksRelease
+> Task :capacitor-android:processReleaseManifest
+> Task :capacitor-community-bluetooth-le:extractDeepLinksRelease
+> Task :capacitor-community-bluetooth-le:processReleaseManifest
+> Task :capacitor-filesystem:extractDeepLinksRelease
+> Task :capacitor-filesystem:processReleaseManifest
+> Task :capacitor-share:extractDeepLinksRelease
+> Task :app:mergeReleaseResources
+> Task :capacitor-share:processReleaseManifest
+> Task :capacitor-android:mapReleaseSourceSetPaths
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:processReleaseManifestForPackage
+> Task :capacitor-community-bluetooth-le:mapReleaseSourceSetPaths
+> Task :capacitor-android:compileReleaseLibraryResources
+> Task :capacitor-community-bluetooth-le:compileReleaseLibraryResources
+> Task :capacitor-filesystem:mapReleaseSourceSetPaths
+> Task :capacitor-filesystem:compileReleaseLibraryResources
+> Task :capacitor-share:mapReleaseSourceSetPaths
+> Task :capacitor-share:compileReleaseLibraryResources
+> Task :app:desugarReleaseFileDependencies
+> Task :app:mergeReleaseStartupProfile
+> Task :app:processReleaseResources
+> Task :capacitor-android:prepareReleaseArtProfile
+> Task :capacitor-community-bluetooth-le:prepareReleaseArtProfile
+> Task :capacitor-filesystem:prepareReleaseArtProfile
+> Task :capacitor-share:prepareReleaseArtProfile
+> Task :app:mergeReleaseArtProfile
+> Task :capacitor-share:bundleLibRuntimeToJarRelease
+> Task :capacitor-android:bundleLibRuntimeToJarRelease
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :capacitor-android:generateReleaseAssets UP-TO-DATE
+> Task :capacitor-android:mergeReleaseAssets
+> Task :capacitor-community-bluetooth-le:generateReleaseAssets UP-TO-DATE
+> Task :capacitor-community-bluetooth-le:mergeReleaseAssets
+> Task :capacitor-filesystem:generateReleaseAssets UP-TO-DATE
+> Task :capacitor-filesystem:mergeReleaseAssets
+> Task :capacitor-share:generateReleaseAssets UP-TO-DATE
+> Task :capacitor-share:mergeReleaseAssets
+> Task :app:mergeReleaseAssets
+> Task :app:mergeExtDexRelease
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:extractProguardFiles
+> Task :capacitor-android:processReleaseJavaRes
+> Task :capacitor-android:createFullJarRelease
+> Task :capacitor-android:extractProguardFiles
+> Task :capacitor-android:generateReleaseLintModel
+> Task :capacitor-android:prepareLintJarForPublish
+> Task :app:compressReleaseAssets
+> Task :capacitor-community-bluetooth-le:extractProguardFiles
+> Task :capacitor-community-bluetooth-le:prepareLintJarForPublish
+> Task :capacitor-filesystem:extractProguardFiles
+> Task :capacitor-filesystem:prepareLintJarForPublish
+> Task :capacitor-share:processReleaseJavaRes NO-SOURCE
+> Task :capacitor-share:createFullJarRelease
+> Task :capacitor-share:extractProguardFiles
+> Task :capacitor-share:generateReleaseLintModel
+> Task :capacitor-share:prepareLintJarForPublish
+> Task :capacitor-community-bluetooth-le:checkReleaseAarMetadata
+> Task :capacitor-community-bluetooth-le:extractDeepLinksForAarRelease
+> Task :capacitor-community-bluetooth-le:extractReleaseAnnotations
+> Task :capacitor-filesystem:extractDeepLinksForAarRelease
+> Task :capacitor-filesystem:checkReleaseAarMetadata
+> Task :capacitor-filesystem:extractReleaseAnnotations
+> Task :capacitor-share:checkReleaseAarMetadata
+> Task :capacitor-share:extractDeepLinksForAarRelease
+> Task :capacitor-share:extractReleaseAnnotations
+> Task :capacitor-share:mergeReleaseGeneratedProguardFiles
+> Task :capacitor-share:mergeReleaseConsumerProguardFiles
+> Task :capacitor-android:checkReleaseAarMetadata
+> Task :capacitor-android:extractDeepLinksForAarRelease
+> Task :capacitor-android:extractReleaseAnnotations
+> Task :capacitor-android:mergeReleaseGeneratedProguardFiles
+> Task :capacitor-android:mergeReleaseConsumerProguardFiles
+> Task :capacitor-share:mergeReleaseJavaResource
+> Task :capacitor-share:syncReleaseLibJars
+> Task :capacitor-android:mergeReleaseJavaResource
+> Task :capacitor-share:bundleReleaseLocalLintAar
+> Task :capacitor-android:syncReleaseLibJars
+> Task :capacitor-android:bundleReleaseLocalLintAar
+> Task :capacitor-android:writeReleaseLintModelMetadata
+> Task :capacitor-community-bluetooth-le:writeReleaseLintModelMetadata
+> Task :capacitor-filesystem:writeReleaseLintModelMetadata
+
+> Task :capacitor-community-bluetooth-le:compileReleaseKotlin
+w: file:///home/runner/work/Ridge-Ride/Ridge-Ride/app/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/BluetoothLe.kt:245:40 'fun enable(): Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Ridge-Ride/Ridge-Ride/app/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/BluetoothLe.kt:256:40 'fun disable(): Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Ridge-Ride/Ridge-Ride/app/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:328:19 'fun onCharacteristicRead(p0: BluetoothGatt!, p1: BluetoothGattCharacteristic!, p2: Int): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Ridge-Ride/Ridge-Ride/app/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:331:43 'var value: ByteArray!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Ridge-Ride/Ridge-Ride/app/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:383:19 'fun onCharacteristicChanged(p0: BluetoothGatt!, p1: BluetoothGattCharacteristic!): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Ridge-Ride/Ridge-Ride/app/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:385:39 'var value: ByteArray!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Ridge-Ride/Ridge-Ride/app/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:412:19 'fun onDescriptorRead(p0: BluetoothGatt!, p1: BluetoothGattDescriptor!, p2: Int): Unit' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Ridge-Ride/Ridge-Ride/app/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:416:39 'var value: ByteArray!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Ridge-Ride/Ridge-Ride/app/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:492:36 'fun connectGatt(p0: Context!, p1: Boolean, p2: BluetoothGattCallback!, p3: Int, p4: Int, p5: Handler!): BluetoothGatt!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Ridge-Ride/Ridge-Ride/app/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:501:36 'fun connectGatt(p0: Context!, p1: Boolean, p2: BluetoothGattCallback!, p3: Int): BluetoothGatt!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Ridge-Ride/Ridge-Ride/app/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:505:36 'fun connectGatt(p0: Context!, p1: Boolean, p2: BluetoothGattCallback!): BluetoothGatt!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Ridge-Ride/Ridge-Ride/app/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:621:40 'fun <T : Parcelable!> getParcelableExtra(p0: String!): T?' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Ridge-Ride/Ridge-Ride/app/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:779:28 'var value: ByteArray!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Ridge-Ride/Ridge-Ride/app/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:781:41 'fun writeCharacteristic(p0: BluetoothGattCharacteristic!): Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Ridge-Ride/Ridge-Ride/app/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:855:24 'var value: ByteArray!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Ridge-Ride/Ridge-Ride/app/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:856:45 'fun writeDescriptor(p0: BluetoothGattDescriptor!): Boolean' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Ridge-Ride/Ridge-Ride/app/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:925:24 'var value: ByteArray!' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/Ridge-Ride/Ridge-Ride/app/node_modules/@capacitor-community/bluetooth-le/android/src/main/java/com/capacitorjs/community/plugins/bluetoothle/Device.kt:926:41 'fun writeDescriptor(p0: BluetoothGattDescriptor!): Boolean' is deprecated. Deprecated in Java.
+
+> Task :capacitor-filesystem:compileReleaseKotlin
+> Task :capacitor-community-bluetooth-le:compileReleaseJavaWithJavac NO-SOURCE
+> Task :capacitor-filesystem:compileReleaseJavaWithJavac NO-SOURCE
+> Task :capacitor-community-bluetooth-le:bundleLibRuntimeToDirRelease
+> Task :capacitor-filesystem:bundleLibRuntimeToDirRelease
+> Task :capacitor-community-bluetooth-le:bundleLibCompileToJarRelease
+> Task :capacitor-filesystem:bundleLibCompileToJarRelease
+> Task :app:compileReleaseKotlin NO-SOURCE
+> Task :app:compileReleaseJavaWithJavac
+> Task :app:dexBuilderRelease
+> Task :capacitor-community-bluetooth-le:bundleLibRuntimeToJarRelease
+> Task :capacitor-filesystem:bundleLibRuntimeToJarRelease
+> Task :app:mergeReleaseGlobalSynthetics
+> Task :capacitor-community-bluetooth-le:processReleaseJavaRes
+> Task :capacitor-community-bluetooth-le:createFullJarRelease
+> Task :capacitor-community-bluetooth-le:generateReleaseLintModel
+> Task :capacitor-filesystem:processReleaseJavaRes
+> Task :capacitor-filesystem:createFullJarRelease
+> Task :capacitor-filesystem:generateReleaseLintModel
+> Task :app:generateReleaseLintVitalReportModel
+> Task :capacitor-community-bluetooth-le:mergeReleaseGeneratedProguardFiles
+> Task :capacitor-community-bluetooth-le:mergeReleaseConsumerProguardFiles
+> Task :capacitor-community-bluetooth-le:mergeReleaseJavaResource
+> Task :capacitor-community-bluetooth-le:syncReleaseLibJars
+> Task :capacitor-community-bluetooth-le:bundleReleaseLocalLintAar
+> Task :capacitor-filesystem:mergeReleaseGeneratedProguardFiles
+> Task :capacitor-filesystem:mergeReleaseConsumerProguardFiles
+> Task :capacitor-filesystem:mergeReleaseJavaResource
+> Task :capacitor-filesystem:syncReleaseLibJars
+> Task :capacitor-filesystem:bundleReleaseLocalLintAar
+> Task :capacitor-share:writeReleaseLintModelMetadata
+> Task :capacitor-android:generateReleaseLintVitalModel
+> Task :capacitor-community-bluetooth-le:generateReleaseLintVitalModel
+> Task :capacitor-filesystem:generateReleaseLintVitalModel
+> Task :capacitor-share:generateReleaseLintVitalModel
+> Task :app:processReleaseJavaRes NO-SOURCE
+> Task :app:mergeDexRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:mergeReleaseJavaResource
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:optimizeReleaseResources
+> Task :app:validateSigningRelease
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :capacitor-android:stripReleaseDebugSymbols NO-SOURCE
+> Task :capacitor-android:copyReleaseJniLibsProjectAndLocalJars
+> Task :capacitor-android:mergeReleaseResources
+> Task :capacitor-android:bundleReleaseAar
+> Task :capacitor-community-bluetooth-le:stripReleaseDebugSymbols NO-SOURCE
+> Task :capacitor-community-bluetooth-le:copyReleaseJniLibsProjectAndLocalJars
+> Task :capacitor-community-bluetooth-le:bundleReleaseAar
+> Task :capacitor-share:lintVitalAnalyzeRelease
+> Task :capacitor-community-bluetooth-le:mergeReleaseResources
+> Task :capacitor-android:verifyReleaseResources
+> Task :capacitor-android:assembleRelease
+> Task :capacitor-filesystem:stripReleaseDebugSymbols NO-SOURCE
+> Task :capacitor-filesystem:copyReleaseJniLibsProjectAndLocalJars
+> Task :capacitor-filesystem:bundleReleaseAar
+> Task :capacitor-community-bluetooth-le:verifyReleaseResources
+> Task :capacitor-filesystem:mergeReleaseResources
+> Task :capacitor-community-bluetooth-le:assembleRelease
+> Task :capacitor-share:stripReleaseDebugSymbols NO-SOURCE
+> Task :capacitor-share:copyReleaseJniLibsProjectAndLocalJars
+> Task :capacitor-share:bundleReleaseAar
+> Task :capacitor-share:mergeReleaseResources
+> Task :capacitor-filesystem:verifyReleaseResources
+> Task :capacitor-filesystem:assembleRelease
+> Task :capacitor-android:lintVitalAnalyzeRelease
+> Task :capacitor-share:verifyReleaseResources
+> Task :capacitor-share:assembleRelease
+> Task :capacitor-filesystem:lintVitalAnalyzeRelease
+> Task :capacitor-community-bluetooth-le:lintVitalAnalyzeRelease
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+
+[Incubating] Problems report is available at: file:///home/runner/work/Ridge-Ride/Ridge-Ride/app/android/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.8.2/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 59s
+199 actionable tasks: 199 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.8.2/userguide/configuration_cache_enabling.html

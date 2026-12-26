@@ -1,0 +1,30 @@
+== size: 36M
+== game files: 704
+== www files: 702, in APK: 704
+ok  index.html
+ok  native-bridge.js
+ok  render-pro.js
+ok  world.js
+ok  central-florida/index.json
+ok  vendor/three.min.js
+== Florida tiles: 499
+== bridge first in <head>:
+<head>
+<script src="native-bridge.js"></script>
+== badging:
+package: name='app.ridgeride.ride' versionCode='17' versionName='1.0.17' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.BLUETOOTH' maxSdkVersion='30'
+uses-permission: name='android.permission.BLUETOOTH_ADMIN' maxSdkVersion='30'
+uses-permission: name='android.permission.ACCESS_COARSE_LOCATION' maxSdkVersion='30'
+uses-permission: name='android.permission.ACCESS_FINE_LOCATION' maxSdkVersion='30'
+uses-permission: name='android.permission.BLUETOOTH_SCAN' usesPermissionFlags='neverForLocation'
+uses-permission: name='android.permission.BLUETOOTH_CONNECT'
+uses-permission: name='android.permission.WAKE_LOCK'
+uses-permission: name='app.ridgeride.ride.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+application-label:'Ridge Ride'
+launchable-activity: name='app.ridgeride.ride.MainActivity'  label='Ridge Ride' icon=''
+== signature:
+V2 Signer: certificate DN: CN=Ridge Ride, O=Jason Porter, C=US
+V2 Signer: certificate SHA-256 digest: 08883a8ba2d490837dd8cf28fd69394b8a1017de2929935b314d4fad2623d986
+V2 Signer: certificate SHA-1 digest: 45326cbcf0fa05dfbb3c7e0bf0fb1587d071c765
