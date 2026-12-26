@@ -39,6 +39,9 @@ const saturdayLines={
   bridge:['Bridge! Stay on the wheels!','Here’s our mountain! Up and over!'],
   car:['Car back!','Car back! Single up!'],
   clear:['Clear!','All clear.'],
+  revenge:['Not this time! Not this time!','That one’s mine. We’re even.','Been waiting all week for that!'],
+  dodge:['AGAIN? Come on!','Every single week…','Okay. Next Saturday. Mark it down.'],
+  storm:['That sky’s getting dark…','Did anybody check the radar?','Storm’s building. Classic Florida.'],
   won:['Where did THAT come from?','Okay, okay. You got me.','Somebody had their coffee!'],
   chat:['Anybody else’s legs still asleep?','I said easy ride. Nobody listened.','New bar tape. That’s at least two watts.',
     'Coffee’s on whoever gets dropped.','Is it me or is this road uphill both ways?','My computer says I’m tired.',
@@ -66,7 +69,9 @@ class SaturdayRide {
     this.quietUntil=0;this.bridgeAt=0;this.sprintsSeen=0;this.drops=0;this.turn=0;
     this.surge=null;this.car=null;this.sleigh=null;this.sleighTries=0;this.gapRider=null;
     this.points=0;
-    this.stats={surges:0,held:0,bridges:0,cars:0,gaps:0,wins:0,points:0,santa:false};
+    // Who has done what today, for the season standings and the coffee stop.
+    this.tally={};
+    this.stats={surges:0,held:0,bridges:0,cars:0,gaps:0,wins:0,points:0,santa:false,front:0,drops:0};
     this.weather=null;this.chatUsed=new Set();
   }
 
@@ -79,8 +84,13 @@ class SaturdayRide {
     group.bots.forEach((bot,i)=>{
       const who=saturdayCast[i%saturdayCast.length];
       Object.assign(bot,{name:who.name,cast:who,kick:who.kick,club:true,hat:this.o.festive,slack:0,
+        leader:who.name===this.o.leader,
         sprintRole:who.type==='sprinter' ? 1 : who.type==='surger' ? 0 : who.type==='sitter' ? 1 : who.type==='cracker' ? 3 : 2});
     });
+    // Someone you beat last time has been thinking about it all week.
+    const angry=group.bots.find(bot=>bot.name===this.o.revenge);
+    if(angry){angry.kick=angry.cast.kick+.09;angry.sprintRole=1;}
+    for(const bot of group.bots)this.tally[bot.name]??={points:0,front:0,surges:0,cracks:0};
     this.sprintsSeen=session.stats.sprints.length;
     this.drops=session.stats.drops;
     if(this.gapRider)this.gapRider=null;
@@ -138,7 +148,8 @@ class SaturdayRide {
     if(this.neutralNow)return;
     this.pull=cast.pace;
     if(quiet)return;
-    if(cast.type==='surger' && this.random()<.7){
+    if(cast.type==='surger' && (this.random()<.7 || this.promised)){
+      this.promised=false;this.tally[leader.name].surges++;
       this.surge={who:leader,from:this.time};
       this.stats.surges++;
       this.call(this.anyone(leader),this.pick('surge').replace('{who}',leader.name.split(' ')[0]),{priority:2});
@@ -174,12 +185,16 @@ class SaturdayRide {
       s.recovery=Math.max(s.recovery,15);          // nobody is dropped in the jump out of the neutral
       this.newPull(group,true);
     }
+    this.fronts(dt);
     this.chase(dt,point,speed);
+    this.standings();
     this.sprints(ahead,point);
     this.bridges(dt,point,calm);
     this.cars(dt,point,speed,member && !racing);
     this.gaps(dt,calm);
     this.santa(dt,calm,speed);
+    this.rocketShow(dt,point,calm);
+    this.stormTalk(calm);
     this.chatter(calm);
     // Everything that moves the pace, added up and eased in, never a jump.
     let want=0;
@@ -206,9 +221,38 @@ class SaturdayRide {
       text+=this.o.imperial ? Math.round(w.temp*9/5+32)+' degrees' : Math.round(w.temp)+' degrees';
       text+=w.wind>1.3 ? ', wind out of the '+SaturdayRide.compass(w.from)+' at '+Math.round(w.wind*(this.o.imperial ? 2.23694 : 3.6))+'. ' : ', hardly any wind. ';
     }
-    this.call(captain,text+'Easy roll-out, then we ride.',{priority:2});
+    this.call(captain,text+(this.o.greeting ? this.o.greeting+' ' : '')+'Easy roll-out, then we ride.',{priority:2});
   }
   static compass(from){return ['north','northeast','east','southeast','south','southwest','west','northwest'][Math.round((((from%360)+360)%360)/45)%8];}
+
+  // Seconds on the front, yours and everyone else's.
+  fronts(dt){
+    const s=this.session;
+    if(!s.member || this.neutralNow)return;
+    if(s.pulling){this.stats.front+=dt;return;}
+    for(const bot of this.group.bots)if(bot.targetSlot===0 && this.tally[bot.name])this.tally[bot.name].front+=dt;
+  }
+  // When the whole group is through a sprint, everyone gets their points: 5, 3, 2, then 1 each.
+  standings(){
+    const sprint=this.group.sprint;
+    if(sprint){this.scoring=sprint;return;}
+    const done=this.scoring;
+    if(!done)return;
+    this.scoring=null;
+    const mine=this.session.stats.sprints.findLast?.(item=>item.name===done.name && !item.scored);
+    const order=this.group.bots.filter(bot=>bot.finishKey===done.start).sort((a,b)=>a.finishAt-b.finishAt).map(bot=>bot.name);
+    if(mine){mine.scored=true;order.splice(mine.place-1,0,'You');}
+    order.forEach((name,i)=>{if(name!=='You' && this.tally[name])this.tally[name].points+=[5,3,2][i] ?? 1;});
+    this.sprintsHeld=(this.sprintsHeld ?? 0)+1;
+    this.lastSprint={name:done.name,order};
+    this.o.onEvent?.('standings',this.lastSprint);
+  }
+  // The next rider or pair due on the front, and when.
+  upNext(){
+    const s=this.session,group=this.group;
+    return {seconds:group.rotationAt,riders:group.bots.filter(bot=>bot.targetSlot>=s.columns && bot.targetSlot<s.columns*2),
+      you:s.slot>=s.columns && s.slot<s.columns*2 && !s.config.sitIn};
+  }
 
   // Real wind against the way the road is heading. The group shelters from it the way riders do.
   wind(dt,point){
@@ -238,7 +282,7 @@ class SaturdayRide {
   chase(dt,point,speed){
     const s=this.session,group=this.group;
     if(s.stats.drops>this.drops){
-      this.drops=s.stats.drops;
+      this.drops=s.stats.drops;this.stats.drops++;
       this.dropped={at:this.time};this.endSurge();this.leaveSleigh();
       this.o.onEvent?.('dropped',{wait:s.config.policy!=='competitive'});
     }
@@ -270,7 +314,13 @@ class SaturdayRide {
       const result=s.stats.sprints[this.sprintsSeen++];
       const points=[5,3,2][result.place-1] ?? 1;
       this.points+=points;this.stats.points=this.points;
-      if(result.place===1){this.stats.wins++;this.call(this.rider('sprinter'),this.pick('won'),{priority:2});}
+      const angry=this.group.bots.find(bot=>bot.name===this.o.revenge);
+      const beaten=angry && !(angry.finishKey===ahead?.start) && !(angry.finishAt<s.time-.2);
+      if(result.place===1){
+        this.stats.wins++;
+        if(angry && !this.answered){this.answered=true;this.call(angry,this.pick('dodge'),{priority:2});}
+        else this.call(this.rider('sprinter'),this.pick('won'),{priority:2});
+      }else if(angry && !beaten && !this.answered){this.answered=true;this.call(angry,this.pick('revenge'),{priority:2});}
       else this.call(this.rider('captain'),'Nice one. Regroup!',{priority:2});
       this.o.onEvent?.('sprint',{...result,points,total:this.points});
       this.calledSprint=null;
@@ -329,7 +379,7 @@ class SaturdayRide {
     const bot=tired.find(item=>item.targetSlot<s.slot && (s.slot-item.targetSlot)%s.columns===0) ?? tired[0];
     this.nextGap=this.time+(Math.abs(this.cross)>1.3 ? 150 : 240)+this.random()*160;
     if(!bot || !s.slip(bot))return;
-    this.stats.gaps++;this.lastGap=bot;
+    this.stats.gaps++;this.lastGap=bot;this.tally[bot.name].cracks++;
     this.gapRider={bot,time:0};
     this.call(this.anyone(bot),this.pick('gap'),{priority:2});
     this.o.onEvent?.('gap',{name:bot.name});
@@ -378,6 +428,32 @@ class SaturdayRide {
     this.o.onEvent?.('santa-away',{again:this.sleighTries<2});
   }
 
+  // One launch from the Cape per ride, when the road happens to face it. o.pad = {bearing} from here.
+  rocketShow(dt,point,calm){
+    if(this.rocket){
+      const low=this.rocket.t<42;
+      this.rocket.t+=dt;
+      if(low && this.rocket.t>=42)this.o.onEvent?.('rocket',{});   // clear of the trees: worth filming
+      if(this.rocket.t>172)this.rocket=null;
+      return;
+    }
+    if(!this.o.pad || this.rocketDone || !calm || this.car || this.sleigh || this.gapRider || this.time<(this.rocketAt??=1080+this.random()*600) || this.time<this.quietUntil)return;
+    const heading=Math.atan2(-Math.sin(point.yaw),Math.cos(point.yaw))*180/Math.PI;
+    const side=((this.o.pad.bearing-heading+540)%360)-180;
+    if(Math.abs(side)>38)return;                    // wait until you'd actually see it
+    this.rocketDone=true;
+    this.rocket={t:0,bearing:this.o.pad.bearing};
+    this.call(this.rider('talker'),(Math.abs(side)<9 ? 'Straight ahead! ' : side<0 ? 'Look left! ' : 'Look right! ')+'Rocket going up at the Cape!',{priority:3});
+  }
+  // `storm` is kept up to date by ride.js when the sky is set to a summer afternoon.
+  stormTalk(calm){
+    const storm=this.storm;
+    if(!storm)return;
+    if(calm && storm.level>.5 && !this.stormSeen && this.time>this.quietUntil){this.stormSeen=true;this.call(this.anyone(),this.pick('storm'),{priority:1});}
+    if(storm.over>.15 && !this.stormHit){this.stormHit=true;this.call(this.rider('captain'),'Here it comes! Lights on, hold your line!',{priority:2});this.o.onEvent?.('storm',{});}
+    if(storm.passed && !this.stormOver && this.time>this.quietUntil){this.stormOver=true;this.call(this.anyone(),'And it’s gone. Twenty minutes, every single day.',{priority:0});}
+  }
+
   chatter(calm){
     const front=this.front;
     if(calm && front.turnSide && front.turnSide!==this.turn && this.time>this.quietUntil-4 && this.time>(this.turnAt ?? 0)){
@@ -414,7 +490,7 @@ function saturdayLegs(itinerary){
     for(let d=start+40;d<end-40;d+=40)bend=Math.max(bend,turn(from,yaw(edge,d,d+span)));
     if(before!==null)length=Math.max(0,length-12*(1-Math.cos(turn(before,from)/2))*.65);
     before=to;
-    return {length,name:edge.road.name || '',from,to,bend};
+    return {length,name:(edge.road.name || '').split(';')[0].trim(),from,to,bend};
   });
 }
 

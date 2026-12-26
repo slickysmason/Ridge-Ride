@@ -60,7 +60,8 @@ const ridgeCareer=(()=>{
   // The field for a career race: your level's riders, your rivals and (on a team) a few teammates.
   function field(count){
     const lvl=state.level, rnd=raceRandom(state.seed+state.results.length*7919);
-    const rivals=state.rivals.map(rider).filter(Boolean).map(r=>({...r,rival:true,z:Math.max(r.z,.4)+Math.min(.6,state.rivalForm ?? 0)}));
+    const foe=nemesis();
+    const rivals=state.rivals.map(rider).filter(Boolean).map(r=>({...r,rival:true,nemesis:foe?.id===r.id ? {plan:foe.plan} : undefined,z:Math.max(r.z,.4)+Math.min(.6,state.rivalForm ?? 0)}));
     const mates=teammates().slice(0,4).map(r=>({...r,mate:true}));
     const pool=cast().filter(r=>!state.rivals.includes(r.id) && !mates.some(m=>m.id===r.id))
       .sort((a,b)=>Math.abs(a.level-lvl)-Math.abs(b.level-lvl) || rnd()-.5);
@@ -68,6 +69,60 @@ const ridgeCareer=(()=>{
     // Shuffle the grid.
     for(let i=list.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[list[i],list[j]]=[list[j],list[i]];}
     return list;
+  }
+  // ---------- Your nemesis ----------
+  // One rival who takes it personally. He remembers how you beat him and changes his race to stop it.
+  const foePlans={
+    patient:{next:'He hasn’t worked you out yet.',radio:'He’ll be watching how you ride today.'},
+    early:{next:'You beat him in a sprint, so he plans to attack from far out before it can happen again.',radio:'He doesn’t want another sprint with you, so expect him to attack from a long way out.'},
+    mark:{next:'You rode away from him, so now he’s going to sit on you and jump the moment you do.',radio:'He’s glued to you today. If you attack, he’s coming with you, so make it count.'},
+    sprint:{next:'He’s been training his sprint, just for you.',radio:'Word is he’s been working on his sprint. Don’t leave it to the last two hundred.'},
+    climb:{next:'You beat him uphill, so he’s been climbing. He’ll go on the steepest part.',radio:'He’s been training on hills. When the road goes up, he’ll go.'}
+  };
+  function nemesis(){
+    if(!state?.rivals.length)return null;
+    // A rival who became a teammate can't be your nemesis: the next one steps up.
+    if(!state.nemesis || !state.rivals.includes(state.nemesis.id))
+      state.nemesis={id:state.rivals[0],since:Date.now(),you:0,him:0,plan:'patient',said:'',how:null};
+    return state.nemesis;
+  }
+  function foeRace(info,position){
+    const foe=nemesis(),him=foe && rider(foe.id);
+    if(!him)return '';
+    const mine=info.results.find(row=>row.you),his=info.results.find(row=>row.name===him.name),last=him.name.split(' ').at(-1);
+    const place=info.results.indexOf(his)+1,won=!place || place>position,gap=his && mine ? his.time-mine.time : 99;
+    const kind=info.career.courseKind;
+    // How it was decided: together at the line, clear of him, or on a climb.
+    const how=Math.abs(gap)<4 ? 'sprint' : kind==='uphill' || kind==='hilly' ? 'climb' : 'break';
+    if(won){
+      foe.you++;foe.how=how;
+      // Beaten the same way after he'd prepared for it: he tries something else.
+      const answer={sprint:'early',break:'mark',climb:'climb'}[how];
+      foe.plan=answer===foe.plan ? (answer==='early' ? 'mark' : 'sprint') : answer;
+      foe.said={sprint:'“You got lucky in that sprint. It won’t come to a sprint next time.”',break:'“Enjoy riding alone. Next time you’ll have company.”',
+        climb:'“See you on the next hill. I’ll be waiting at the top.”'}[how];
+      return 'You beat '+last+(how==='sprint' ? ' in the sprint' : how==='climb' ? ' on the climbs' : '')+'. '+foe.you+' to '+foe.him+'.';
+    }
+    foe.him++;foe.how=how;
+    if(foe.plan==='patient')foe.plan=how==='climb' ? 'climb' : 'sprint';   // what worked, again
+    foe.said=foe.him>foe.you+1 ? '“Are you still trying? That’s sweet.”' : '“That’s how it’s done. Same again next time?”';
+    return last+' beat you. '+foe.you+' to '+foe.him+'.';
+  }
+  function foeCard(){
+    const foe=nemesis(),him=foe && rider(foe.id);
+    if(!him)return null;
+    const box=make('section',null,'career-nemesis');
+    box.style.setProperty('--team',hex(him.color));
+    box.append(make('h3','Your nemesis'),make('strong',him.name),make('span',him.team+' · '+him.type),
+      make('p',foe.you+foe.him ? 'You '+foe.you+' – '+foe.him+' '+him.name.split(' ').at(-1) : 'You haven’t raced each other yet.','career-nemesis-score'));
+    if(foe.said)box.append(make('p',foe.said,'career-nemesis-said'));
+    box.append(make('p',foePlans[foe.plan].next,'career-muted'));
+    return box;
+  }
+  // What the coach should warn you about before the start.
+  function foeBrief(){
+    const foe=nemesis(),him=foe && rider(foe.id);
+    return him ? {name:him.name,text:him.name.split(' ').at(-1)+' is here. '+(foe.you+foe.him ? (foe.you>foe.him ? 'You’re ahead ' : foe.you<foe.him ? 'He’s ahead ' : 'It’s level, ')+Math.max(foe.you,foe.him)+' to '+Math.min(foe.you,foe.him)+'. ' : '')+foePlans[foe.plan].radio} : null;
   }
   function start(mode){
     const seed=Math.floor(Math.random()*1e9);
@@ -156,6 +211,7 @@ const ridgeCareer=(()=>{
       state.points+=points;
       // Rivals keep improving as you do.
       state.rivalForm=Math.min(.6,(state.rivalForm ?? 0)+.02);
+      const duel=foeRace(info,position);
       const lvl=level();
       if(state.points>=lvl.upgrade && state.level<careerLevels.length-1){
         state.level++;state.points=0;state.rivalForm=0;
@@ -163,6 +219,7 @@ const ridgeCareer=(()=>{
         // Reaching Cat 2: teams come calling.
         if(level().id==='cat2' && !state.team)state.offers=offers();
       }
+      if(duel)news+=' · '+duel;
     }
     save();
     return news;
@@ -255,6 +312,8 @@ const ridgeCareer=(()=>{
       list.append(box);
     }
     sections.push(next);
+    const foe=foeCard();
+    if(foe)sections.splice(sections.indexOf(next),0,foe);
     const rivals=make('section',null,'career-rivals');
     rivals.append(make('h3','Rivals'));
     for(const id of state.rivals){
@@ -320,6 +379,7 @@ const ridgeCareer=(()=>{
     courseKind,
     jobFor:entry=>state ? job(entry).text : '',
     stageCareer,
+    foeBrief:()=>state ? foeBrief() : null,
     tourSetup,
     tourFinished,
     bind(value){host={...host,...value};},

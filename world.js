@@ -699,7 +699,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     return rider;
   }
   function dressRider(rider) {
-    rider.setKit?.(jerseySuit === 'santa' ? '#c4161c' : jerseyColor ?? '#769346',jerseySuit);
+    rider.setKit?.(jerseySuit === 'santa' ? '#c4161c' : jerseySuit === 'leader' ? '#ffd21f' : jerseyColor ?? '#769346',jerseySuit);
     rider.setHat?.(themeHats || jerseySuit === 'santa');
   }
   // The Santa suit you win by catching the sleigh; null goes back to your own jersey colour.
@@ -734,6 +734,9 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
   let liveSky = null;
   // Live sky (Saturday Ride): the sun where it really is and today's clouds, worked out by
   // saturday-extras.js and refreshed as you ride. A theme (Christmas, night, ...) keeps its own sky.
+  // Lightning: a blink of white over everything, decided by the storm in saturday-extras.js.
+  function flashSky(amount) { flash = amount; }
+  let flash = 0;
   function setLiveSky(look) {
     if (!look && !liveSky) return false;
     if (!look || themePalette[themeKey]) {
@@ -743,7 +746,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     }
     liveSky = look;
     lightingPresets.live = [look.high,look.low,look.cloud,look.light,look.strength,look.ambient,look.direction,look.fog];
-    gradePresets.live = look.gold ? gradePresets.gold : look.cloud > .7 ? gradePresets.cloud : gradePresets.day;
+    gradePresets.live = look.gloom > .02 ? {...gradePresets.cloud, exposure:1.08-.2*look.gloom, vignette:.26+.14*look.gloom} : look.gold ? gradePresets.gold : look.cloud > .7 ? gradePresets.cloud : gradePresets.day;
     setLighting('live');
     return true;
   }
@@ -1129,6 +1132,11 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
   // Santa hats (everyone in a Christmas theme, or the December Saturday Ride), and a rider pointing out what they've just called.
   function saturdayTouches(model,bot){
     model.setHat?.(themeHats || Boolean(bot.hat));
+    // The season leader's yellow jersey (saturday-season.js).
+    if(model.setKit && Boolean(bot.leader)!==Boolean(model.wearsYellow)){
+      model.wearsYellow=Boolean(bot.leader);
+      model.setKit(bot.leader ? '#ffd21f' : '#'+clubKits[(bot.number+2)%clubKits.length].toString(16).padStart(6,'0'));
+    }
     if(bot.signalAsk && model.signal){model.signal?.(bot.signalAsk.type,bot.signalAsk.side);bot.signalAsk=null;}
   }
   function drawRideBots(models,makeRider,bots,helpers,route,botRoute,point,mapped=false,sprinters=[],makeDistant=null) {
@@ -1201,7 +1209,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
           const talking=bot.talkUntil>performance.now();   // a Saturday rider calling something out
           model.tag.visible=talking ? gap<45 : bot.race ? gap<(bot.rival ? 45 : 6.5) : gap<34 && !bot.groupId;
           model.label.classList.toggle('talking',talking);
-          const name=talking ? bot.name.split(' ')[0]+': '+bot.talk : bot.race || bot.groupId ? bot.name : bot.line ? bot.name+' · Paceline' : bot.traffic ? bot.name : bot.name+' · '+bot.effort.toFixed(1)+' W/kg';
+          const name=talking ? bot.name.replace(/ \S+$/,'')+': '+bot.talk : bot.race || bot.groupId ? bot.name : bot.line ? bot.name+' · Paceline' : bot.traffic ? bot.name : bot.name+' · '+bot.effort.toFixed(1)+' W/kg';
           if(model.label.textContent!==name)model.label.textContent=name;
         }
         const bend=bot.path.ahead(5).yaw-location.yaw;
@@ -1248,7 +1256,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
         }
         model.group.visible=true;
         if (model.tag) {
-          const talking=bot.talkUntil>performance.now(),name=talking ? bot.name.split(' ')[0]+': '+bot.talk : bot.name;
+          const talking=bot.talkUntil>performance.now(),name=talking ? bot.name.replace(/ \S+$/,'')+': '+bot.talk : bot.name;
           model.tag.visible=gap>-7 && gap<(talking ? 45 : 34) && (talking || !bot.groupId);
           model.label.classList.toggle('talking',talking);
           if((bot.groupId || bot.friend) && model.label.textContent!==name)model.label.textContent=name;
@@ -1316,7 +1324,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     }
     else map.scenery.update(point,quality,time,route.reverse,route.at(point.distance+1020));
     const first = settings.camera === 'first';
-    const view = stationView ? 'el-cheapo' : (earth ? 'earth-' : route.reverse ? 'seminole-reverse-' : 'seminole-') + settings.camera;
+    const view = settings.shot ? 'replay-'+settings.shot.id : stationView ? 'el-cheapo' : (earth ? 'earth-' : route.reverse ? 'seminole-reverse-' : 'seminole-') + settings.camera;
     const ahead = route.at(point.distance+7);
     const curve = Math.atan2(Math.sin(ahead.yaw-point.yaw),Math.cos(ahead.yaw-point.yaw));
     const limit = Math.max(0,(point.width-1.65)*.5);
@@ -1332,6 +1340,10 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
       saturdayScene??=createSaturdayScene(T);
       saturdayScene.update(map.scene,camera,route,point,window.ridgeSaturday,time,Boolean(themePalette[themeKey]));
     }
+    if(earth && typeof createRoadWildlife==='function' && !settings.shot){
+      roadWildlife??=createRoadWildlife(T,(x,z)=>map.scenery.ground(x,z) ?? 0);
+      roadWildlife.update(map.scene,earth,route,point,performance.now()/1000);
+    }
     map.renderedRiders=drawRideBots(map.riders,map.makeRider,bots,helpers,route,route,point,true,sprinters,map.makeDistant);
     const root=map.player.group.position;
     const sin=Math.sin(point.yaw),cos=Math.cos(point.yaw);
@@ -1342,14 +1354,16 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     desired.set(root.x+sin*back,root.y+height,root.z+cos*back);
     const focus=first ? 12 : far ? 11 : 19;
     look.set(root.x-sin*focus,root.y+(first ? 1.58 : far ? 1.07 : 1.12)+point.grade*focus*.64,root.z-cos*focus);
-    if(!first)clearCameraLine(map.riders,root,point.yaw,back);
+    const shot=settings.shot;                    // the broadcast replay brings its own cameras (replay.js)
+    if(shot)shot.set(root,desired,look);
+    else if(!first)clearCameraLine(map.riders,root,point.yaw,back);
     if (stationView) {
       const {x,z} = elCheapoStation;
       const y = map.scenery.ground(x,z);
       desired.set(x+27,y+8.8,z+35);
       look.set(x+3,y+2.45,z+6);
     }
-    const snap=!cameraReady||previousCamera!==view||camera.position.distanceTo(desired)>30;
+    const snap=Boolean(settings.shot)||!cameraReady||previousCamera!==view||camera.position.distanceTo(desired)>30;
     const blend=snap ? 1 : 1-Math.exp(-Math.max(delta,.012)*10);
     camera.position.lerp(desired,blend);
     aim.lerp(look,blend);
@@ -1358,7 +1372,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     previousCamera=view;
     if(camera.fov!==settings.fov){camera.fov=settings.fov;camera.updateProjectionMatrix();}
     map.sky.position.copy(camera.position);
-    map.ambient.intensity=outdoorAmbient*(earth ? 1.08 : 1.20);
+    map.ambient.intensity=outdoorAmbient*(earth ? 1.08 : 1.20)*(1+flash*1.6);
     map.direct.intensity=outdoorSun*(earth ? 1.04 : .89);
     if(earth){
       if(earth.graph.granite && !map.graniteLamp){
@@ -1610,7 +1624,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
   let themeParticles = null, themeKey = 'none', themeFall = 0;
   let themeStars = null, headlight = null, taillight = null, lightTarget = null;
   const themeForward = new T.Vector3();
-  let orlandoSkyline = null, spaceCenter = null, saturdayScene = null;
+  let orlandoSkyline = null, spaceCenter = null, saturdayScene = null, roadWildlife = null;
   function buildThemeProp(kind) {
     const group = new T.Group();
     const add = (geometry, material, x, y, z) => {
@@ -1941,7 +1955,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
 
   if (debugFrames) Object.assign(window.__ridgeWorld, { forest, grass, mapped: () => (earthVisible ? earthWorld : mappedWorld), theme: { set: setTheme, update: updateThemeProps } });
   const api = {
-    draw, setLighting, setLiveSky, setQuality, setTheme, setJerseyColor, setJerseySuit,
+    draw, setLighting, setLiveSky, flashSky, setQuality, setTheme, setJerseyColor, setJerseySuit,
     sceneryReady(route,point) {
       if(route.earth)return earthWorld?.graph===route.earth.graph && earthWorld.scenery.ready(point);
       if(route===SeminoleRoute || route===ReverseSeminoleRoute)return mappedWorld?.scenery.ready(point) ?? false;

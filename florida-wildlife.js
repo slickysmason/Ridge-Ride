@@ -75,6 +75,12 @@ function createFloridaWildlife(T, env) {
   function build(site) {
     seed = site.seed;
     const live = { animals: [], fliers: [], started: false };
+    // In town: use the other side of the road if this one is built up, or skip the spot.
+    const reach = { deer: 26, cranes: 11, turkeys: 14 }[site.type];
+    if (reach && env.blocked) {
+      const open = s => { const p = place(site.d, s * reach); return !env.blocked(p.x, p.z, site.type); };
+      if (!open(site.side)) { if (open(-site.side)) site.side = -site.side; else return live; }
+    }
     const { d, side } = site;
     if (site.type === 'deer') {
       const count = 1 + Math.floor(rand() * 3), base = place(d, side * (16 + rand() * 18));
@@ -97,14 +103,16 @@ function createFloridaWildlife(T, env) {
         site.side = right.y < left.y ? 1 : -1;
       }
       const side2 = site.side;
-      const shoreSpot = shore(d, side2 * (9 + rand() * 4));
+      // Where the water is known (site.lateral), stand at its edge; otherwise near the road and step in.
+      const reach = site.lateral ? () => site.lateral : extra => extra + rand() * 4;
+      const shoreSpot = shore(d, side2 * reach(9));
       live.animals.push(animal(W.heron(), shoreSpot.x, shoreSpot.z, shoreSpot.yaw + side2 * Math.PI / 2 + (rand() - .5), { species: 'heron', mode: 'still', timer: 6 + rand() * 8 }));
-      const egretSpot = shore(d + 9, side2 * (11 + rand() * 4));
+      const egretSpot = shore(d + 9, side2 * reach(11));
       live.animals.push(animal(W.egretStanding(), egretSpot.x, egretSpot.z, rand() * Math.PI * 2, { species: 'egret', mode: 'still', timer: 4 + rand() * 6 }));
-      const ibisSpot = shore(d - 10, side2 * (8 + rand() * 4));
+      const ibisSpot = shore(d - 10, side2 * reach(8));
       for (let k = 0; k < 3 + Math.floor(rand() * 3); k++)
         live.animals.push(animal(W.ibis(), ibisSpot.x + (rand() - .5) * 4, ibisSpot.z + (rand() - .5) * 4, rand() * Math.PI * 2, { species: 'ibis' }));
-      const gatorSpot = shore(d + 22, side2 * (9 + rand() * 3));
+      const gatorSpot = shore(d + 22, side2 * reach(9));
       const gator = W.alligator();
       gator.position.set(gatorSpot.x, env.ground(gatorSpot.x, gatorSpot.z) - .04, gatorSpot.z);
       gator.rotation.y = gatorSpot.yaw + side2 * (Math.PI / 2 + .4);
@@ -298,6 +306,13 @@ function createFloridaWildlife(T, env) {
   root.userData.sites = sites;
   return {
     group: root,
+    // A lake found along the way (Ridge Rider Earth loads its map as you ride).
+    addLake(d, side, lateral) {
+      if (sites.some(site => site.type === 'lake' && Math.abs(site.d - d) < 500)) return false;
+      sites.push({ type: 'lake', d, side, lateral, seed: Math.floor(Math.abs(Math.sin(d) * 1e6)), live: null });
+      return true;
+    },
+    dispose() { for (const site of sites) if (site.live) release(site); root.removeFromParent(); },
     update(point, time) {
       const dt = clock < 0 ? .016 : Math.min(.05, Math.max(0, time - clock));
       clock = time;

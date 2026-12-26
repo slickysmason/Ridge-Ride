@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="granite.css?v=turn-compact-1">
 <link rel="stylesheet" href="home-v2.css?v=career-29">
 <link rel="stylesheet" href="home-clean.css?v=local-1">
-<link rel="stylesheet" href="speed-groups.css?v=saturday-ride-1">
+<link rel="stylesheet" href="speed-groups.css?v=season-1">
 <link rel="stylesheet" href="race.css?v=career-29">
 <link rel="stylesheet" href="mobile-hud.css?v=devices-2">
 <link rel="stylesheet" href="ride-clean.css?v=effort-bar-1">
@@ -46,7 +46,7 @@
 <script defer src="village.js"></script>
 <script defer src="forest.js?v=lod-contact-1"></script>
 <script defer src="mountains.js?v=snow-2"></script>
-<script defer src="cyclists.js?v=santa-hats-1"></script>
+<script defer src="cyclists.js?v=season-1"></script>
 <script defer src="seminole-data.js"></script>
 <script defer src="seminole-route.js?v=race-weekend"></script>
 <script defer src="sprints.js?v=earth-live-1"></script>
@@ -56,10 +56,11 @@
 <script defer src="enterprise.js?v=race-weekend"></script>
 <script defer src="gpx-surface.js"></script>
 <script defer src="wildlife-models.js?v=florida-1"></script>
-<script defer src="florida-wildlife.js?v=florida-2"></script>
+<script defer src="florida-wildlife.js?v=season-1"></script>
+<script defer src="florida-roads.js?v=season-1"></script>
 <script defer src="seminole-world.js?v=computer-1"></script>
 <script defer src="ride-map.js?v=one-map-2"></script>
-<script defer src="world.js?v=santa-hats-1"></script>
+<script defer src="world.js?v=season-1"></script>
 <script defer src="ride-devices.js"></script>
 <script defer src="trainer.js?v=shift-1"></script>
 <script defer src="export.js?v=performance"></script>
@@ -100,17 +101,20 @@
 <script defer src="workout-catalog.js?v=ftp-tests-1"></script>
 <script defer src="workout-library.js?v=ftp-tests-1"></script>
 <script defer src="coach-data.js?v=library-1"></script>
-<script defer src="coach-ui.js?v=coach-login-1"></script>
+<script defer src="coach-ui.js?v=season-1"></script>
 <script defer src="activity-archive.js"></script>
 <script defer src="intervals-sync.js?v=ride-details-1"></script>
 <script defer src="ride-calendar.js?v=saturday-1"></script>
 <script defer src="training-performance.js"></script>
-<script defer src="account-sync.js?v=coach-login-1"></script>
-<script defer src="speed-groups.js?v=saturday-ride-1"></script>
-<script defer src="saturday-ride.js?v=saturday-ride-1"></script>
-<script defer src="saturday-extras.js?v=saturday-ride-1"></script>
-<script defer src="speed-groups-ui.js?v=saturday-ride-1"></script>
-<script defer src="race.js?v=career-29"></script>
+<script defer src="account-sync.js?v=season-1"></script>
+<script defer src="speed-groups.js?v=season-1"></script>
+<script defer src="saturday-ride.js?v=season-1"></script>
+<script defer src="saturday-coach.js?v=season-1"></script>
+<script defer src="saturday-season.js?v=season-1"></script>
+<script defer src="replay.js?v=season-1"></script>
+<script defer src="saturday-extras.js?v=season-1"></script>
+<script defer src="speed-groups-ui.js?v=season-1"></script>
+<script defer src="race.js?v=season-1"></script>
 <script defer src="race-courses.js?v=race-1"></script>
 <script defer src="race-stages.js?v=race-1"></script>
 <script defer src="music.js?v=career-29"></script>
@@ -119,10 +123,10 @@
 <script defer src="coach-voice.js?v=coach-login-1"></script>
 <script defer src="steering.js?v=career-29"></script>
 <script defer src="tour.js?v=career-29"></script>
-<script defer src="race-coach.js?v=career-29"></script>
+<script defer src="race-coach.js?v=season-1"></script>
 <script defer src="race-ui.js?v=career-29"></script>
-<script defer src="career.js?v=career-29"></script>
-<script defer src="ride.js?v=saturday-ride-1"></script>
+<script defer src="career.js?v=season-1"></script>
+<script defer src="ride.js?v=season-1"></script>
 <script defer src="home-v2.js?v=saturday-ride-1"></script>
 <script defer src="hud-layout.js?v=mobile-3"></script>
 <script defer src="themes.js?v=xmasnight-1"></script>
@@ -921,8 +925,9 @@
             <label>Pull duration (s)<input id="groups-pull" type="number" min="10" max="180"></label>
             <label>Group policy<select id="groups-policy"><option value="competitive">Competitive</option><option value="friendly">Friendly</option><option value="nodrop">No Drop</option></select><small id="groups-policy-help" class="group-policy-help"></small></label>
             <label class="group-check"><input id="groups-sitIn" type="checkbox"> Sit in (skip my pulls)</label>
-            <label hidden>Weather and sun<select id="groups-clubSky"><option value="seven">7 a.m. start, today’s weather</option><option value="now">Right now, live</option><option value="off">Off (my lighting, no wind)</option></select></label>
+            <label hidden>Weather and sun<select id="groups-clubSky"><option value="seven">7 a.m. start, today’s weather</option><option value="now">Right now, live</option><option value="storm">Summer afternoon storm</option><option value="off">Off (my lighting, no wind)</option></select></label>
             <label class="group-check" hidden><input id="groups-clubCalls" type="checkbox"> Riders’ calls out loud</label>
+            <label class="group-check" hidden><input id="groups-clubCoach" type="checkbox"> Coach in my ear</label>
             <label class="group-check" hidden><input id="groups-clubCars" type="checkbox"> Passing cars</label>
             <small id="groups-club-credit" class="group-policy-help" hidden>Weather by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a>. A theme such as Christmas keeps its own sky; the wind still blows.</small>
           </div>
@@ -974,7 +979,7 @@
         <label>Lighting<select id="quick-lighting"><option value="day">Daylight</option><option value="gold">Golden hour</option><option value="cloud">Overcast</option></select></label>
         <label>Sharpness<select id="quick-sharpness"><option value="auto">Balanced</option><option value="sharp">Sharp</option></select></label>
         <label>Units<select id="quick-units"><option value="metric">Metric</option><option value="imperial">Imperial</option></select></label>
-        <p id="build-label" style="margin:4px 0 0;font-size:.72rem;opacity:.65">Build: Dec 25 · Coach on every device</p>
+        <p id="build-label" style="margin:4px 0 0;font-size:.72rem;opacity:.65">Build: Dec 25 · Replay, season and storms</p>
       </section>
       <div id="saved-ride-banner" role="status" hidden><span id="saved-ride-summary"></span> <button id="saved-ride-download" type="button" hidden>Download FIT</button> <a id="saved-ride-strava" class="strava-export" href="https://www.strava.com/upload/select" target="_blank" rel="noopener noreferrer" hidden>Upload to Strava</a> <button id="saved-ride-feedback" type="button" hidden>Add ride feedback</button></div>
       <p id="setup-error" role="alert" hidden></p>
@@ -991,12 +996,23 @@
     </div>
     <dl id="ride-summary-stats"></dl>
     <div class="summary-actions">
+      <button type="button" id="ride-summary-replay" class="watch-replay" hidden>▶ Watch highlights</button>
       <button type="button" id="ride-summary-fit" hidden>Download FIT</button>
       <a id="ride-summary-strava" class="strava-export" href="https://www.strava.com/upload/select" target="_blank" rel="noopener noreferrer" hidden>Upload to Strava</a>
       <button type="button" id="ride-summary-feedback" hidden>Add ride feedback</button>
       <button value="ok" class="primary" id="ride-summary-ok" autofocus>OK</button>
     </div>
   </form>
+</dialog>
+<dialog id="cafe-dialog" class="setup-dialog cafe-dialog" aria-labelledby="cafe-title">
+  <div id="cafe-scene" class="cafe-scene"></div>
+  <h2 id="cafe-title"></h2>
+  <div id="cafe-news" class="cafe-news"></div>
+  <div id="cafe-talk" class="cafe-talk"></div>
+  <h3>Today’s awards</h3>
+  <div id="cafe-awards" class="cafe-awards"></div>
+  <div id="cafe-tables" class="cafe-tables"></div>
+  <form method="dialog" class="summary-actions"><button type="button" id="cafe-replay" class="watch-replay" hidden>▶ Watch highlights</button><button class="primary" autofocus>Finish my coffee</button></form>
 </dialog>
 <dialog id="rider-profile" class="setup-dialog" aria-labelledby="profile-title">
   <form method="dialog" id="profile-form">
@@ -1349,6 +1365,7 @@
     <section id="race-results" class="race-results" hidden aria-label="Race results"><h3>Results</h3><ol></ol><p></p><p class="race-debrief" hidden></p><div class="race-tour-summary" hidden><div></div><button type="button">Tour standings</button></div></section>
     <div class="finish-actions">
       <button id="finish-done" type="button" class="primary">Save &amp; finish</button>
+      <button id="finish-replay" type="button" class="watch-replay" hidden>▶ Watch highlights</button>
       <button id="next-lap" type="button">Ride another lap</button>
       <button id="end-at-finish" type="button">Stay here</button>
       <button id="finish-download" type="button" hidden>Download FIT</button>

@@ -7,7 +7,7 @@ const ridgeAccount=(()=>{
   const stores=['rides','details','plans','workouts','coach','bucketSessions'];
   const settings=['rider-profile','ridge-earth-starts-v1','ridge-earth-routes-v1','ridge-ride-workout-folders-v1','ridge-ride-workout-favorites-v1','ridge-ride-career-v1','ridge-ride-tour-v1','ridge-ride-race-v1','ridge-ride-workout-recent-v1','ridge-ride-sprints-v1',
     'ridge-ride-best-long-rollers-v1','ridge-ride-courier-best-full-pass-v1','ridge-ride-outbreak-records-v1','ridge-power-buckets-v1',
-    'ridge-speed-groups-v1','ridge-santa-suit-v1','ridge-speed-group-bests-v1','ridge-ride-company-v1'];
+    'ridge-speed-groups-v1','ridge-santa-suit-v1','ridge-saturday-season-v1','ridge-speed-group-bests-v1','ridge-ride-company-v1'];
   const coachKeys=new Set(['profile','memory','threads','feedback','ftp-history','performance-settings']);
   const gzipLimit=60*1024*1024, pieceSize=384*1024;
   const getFlag=key=>{try{return localStorage.getItem(key);}catch{return null;}};

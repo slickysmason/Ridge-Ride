@@ -177,6 +177,9 @@ class RaceCoach{
     const s=this.look();
     this.track(s,dt);
     if(race.time<1.5)return;
+    // He's made his move: hear about it before anything else.
+    if(race.nemesisSaid && race.time-race.nemesisSaid.at<8 &&
+      this.say('nemesis-'+Math.round(race.nemesisSaid.at),race.nemesisSaid.text+(this.wbal>this.wprime*.4 ? '. Don’t let him go alone!' : '. Stay calm, let the others chase.'),{priority:3,cooldown:1e9}))return;
     if(this.brief(s))return;
     for(const rule of [this.praise,this.finale,this.losingWheel,this.moves,this.leaderCare,this.redZone,this.climbs,this.corners,
       this.wind,this.counter,this.opportunity,this.rivalNews,this.status]){
@@ -220,6 +223,8 @@ class RaceCoach{
       job=stage+gc+job;
     }
     if(this.first('brief',job+' '+course,{priority:2}))return true;
+    const foe=this.race.nemesis && this.race.nemesisBrief;
+    if(foe && this.race.time>14 && !this.once.has('brief-rivals'))return this.first('brief-rivals',foe,{priority:2});
     if(g.rivals.length && this.race.time>14){
       const r=g.rivals.map(r=>r.name+' ('+r.type+')').join(', ');
       return this.first('brief-rivals',this.pick('Keep an eye on '+r+'. If one of them goes, you go.','Your rivals are here: '+r+'. Don’t let them out of your sight.'),{priority:1});

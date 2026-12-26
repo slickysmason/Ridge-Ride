@@ -74,12 +74,28 @@ const ridgeSaturdayWeather=(()=>{
     const dim=hex=>mix(0x070b16,hex,day);
     high=mix(high,dim(0x8d9ead),grey*.92);low=mix(low,dim(0xcfd8dd),grey*.85);light=mix(light,0xdfe9f7,grey);
     fog=mix(fog,dim(0xaab6bc),grey*.9);strength*=1-.74*grey;ambient=ambient*(1+.12*grey)-.25*rain;
+    // Under a thunderstorm the afternoon goes slate grey.
+    const gloom=(weather?.gloom ?? 0)*day;
+    high=mix(high,0x2b3742,gloom*.9);low=mix(low,0x66747c,gloom*.9);light=mix(light,0xb4c4d6,gloom);fog=mix(fog,0x57646b,gloom*.9);
+    strength*=1-.55*gloom;ambient*=1-.34*gloom;
     const up=Math.max(5,height)*Math.PI/180,to=bearing*Math.PI/180;
-    return {height,bearing,high,low,light,strength,ambient,fog,cloud:.12+cloud*.76,gold:height<9 && grey<.6,rain,glow:(height<9 ? 1.25 : 1)*(1-.88*grey),
+    return {height,bearing,high,low,light,strength,ambient,fog,cloud:.12+cloud*.76,gold:height<9 && grey<.6,rain,glow:(height<9 ? 1.25 : 1)*(1-.88*grey)*(1-.6*gloom),gloom,
       density:1+(weather?.fog ? 2.6 : 0)+rain*1.1+(height<6 ? .25 : 0),
       direction:[Math.sin(to)*Math.cos(up)*120,Math.sin(up)*120,-Math.cos(to)*Math.cos(up)*120]};
   }
-  return {load,sun,sky,sevenAm,home,get latest(){return latest;}};
+  // A mid-July afternoon at 3:20, Florida time: the one that always ends in a storm.
+  function julyAfternoon(now=new Date()){return new Date(Date.UTC(now.getFullYear(),6,18,19,20));}
+  /* The storm's life over a ride (seconds in, length of ride if known): it builds in the west, comes
+     over with rain and thunder, then clears to the east. */
+  function storm(seconds,length=3600){
+    const smooth=(a,b)=>{const t=Math.max(0,Math.min(1,(seconds-a)/(b-a)));return t*t*(3-2*t);};
+    const hit=Math.max(900,Math.min(1800,length*.5)),end=hit+420;
+    const level=smooth(60,hit-120),over=smooth(hit-60,hit+50)*(1-smooth(end-90,end+90)),gone=smooth(end,end+900);
+    return {level:level*(1-gone*.75),over,bearing:gone>.02 || seconds>hit+200 ? 95 : 255,hit,passed:seconds>end+60,
+      weather:{temp:33-8*smooth(hit-60,hit+120)+2*gone,wind:2.4+5.5*Math.max(over,smooth(hit-200,hit-40)*(1-smooth(hit+60,end))),from:255,
+        cloud:.28+.3*level*(1-gone)+.42*over,rain:over,gloom:over,fog:false,live:false,made:true}};
+  }
+  return {load,sun,sky,sevenAm,julyAfternoon,storm,home,get latest(){return latest;}};
 })();
 
 /* ---------------- On screen and out loud ---------------- */
@@ -163,7 +179,20 @@ const ridgeSaturdayHud=(()=>{
       chase.dataset.holding=String(Boolean(sleigh.holding));
     }
   }
-  return {say,paint,whoosh,bells};
+  // Thunder: a crack if it's close, then a long low roll.
+  function thunder(near=.5){
+    try{
+      const c=audio();if(!c)return;
+      const length=5+Math.random()*2,buffer=c.createBuffer(1,c.sampleRate*length,c.sampleRate),data=buffer.getChannelData(0);
+      let low=0;
+      for(let i=0;i<data.length;i++){low=low*.985+(Math.random()*2-1)*.12;data[i]=low*(1+.6*Math.sin(i/c.sampleRate*7+Math.sin(i/c.sampleRate*2.1)*3));}
+      const source=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain(),t=c.currentTime;
+      source.buffer=buffer;filter.type='lowpass';filter.frequency.setValueAtTime(260+900*near,t);filter.frequency.exponentialRampToValueAtTime(90,t+2.4);
+      gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.16+.55*near,t+.06+.5*(1-near));gain.gain.exponentialRampToValueAtTime(.0001,t+length);
+      source.connect(filter).connect(gain).connect(c.destination);source.start();
+    }catch{}
+  }
+  return {say,paint,whoosh,bells,thunder};
 })();
 
 /* ---------------- In the world ---------------- */
@@ -252,6 +281,85 @@ function createSaturdayScene(T){
   const rain2=new T.LineSegments(rainShape,rain.material);rain2.frustumCulled=false;rain2.visible=false;
   root.add(rain,rain2);
 
+  // ---------- Far away: a thunderhead over the trees, and a rocket off the Cape ----------
+  const soft=(stops,size=128)=>{
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+    const ctx=canvas.getContext('2d'),g=ctx.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);
+    for(const [at,color] of stops)g.addColorStop(at,color);
+    ctx.fillStyle=g;ctx.fillRect(0,0,size,size);
+    const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;return texture;
+  };
+  let tower=null,launch=null;
+  // Cumulonimbus: dozens of soft puffs, dark and flat underneath, bright up top, with an anvil.
+  function towerFor(){
+    if(tower)return tower;
+    const puff=soft([[0,'rgba(255,255,255,1)'],[.45,'rgba(255,255,255,.82)'],[.75,'rgba(255,255,255,.28)'],[1,'rgba(255,255,255,0)']]);
+    tower={group:new T.Group(),puffs:[],flash:0};
+    let seed=77;const r=()=>{seed=seed*16807%2147483647;return seed/2147483647;};
+    for(let i=0;i<74;i++){
+      const h=i<50 ? r() : .86+r()*.14,anvil=i>=50;
+      const spread=anvil ? 1.05 : .62-.22*h+.12*Math.sin(h*9);
+      const material=new T.SpriteMaterial({map:puff,transparent:true,depthWrite:false,fog:false});
+      const sprite=new T.Sprite(material);
+      sprite.userData={x:(r()-.5)*2*spread*620+(anvil ? 160 : 0),y:h*1050,size:(anvil ? 420 : 460-150*h)*(.75+r()*.5),h,flat:anvil ? .42 : .86,shade:.8+r()*.2};
+      tower.group.add(sprite);tower.puffs.push(sprite);
+    }
+    root.add(tower.group);
+    return tower;
+  }
+  const low=new T.Color(),high=new T.Color(),white=new T.Color(1,1,1);
+  function drawStorm(camera,storm,sky){
+    if(!storm || storm.level<.03 || storm.over>.9){if(tower)tower.group.visible=false;return;}
+    const {group,puffs}=towerFor(),turn=storm.bearing*Math.PI/180,far=2700;
+    group.visible=true;
+    group.position.set(camera.position.x+Math.sin(turn)*far,-40,camera.position.z-Math.cos(turn)*far);
+    const across=[Math.cos(turn),Math.sin(turn)],size=.65+.95*storm.level;
+    low.setHex(0x2c3846);high.setHex(sky?.height<12 ? 0xffd9bd : 0xf4f7fb);
+    for(const sprite of puffs){
+      const d=sprite.userData,grown=Math.max(0,Math.min(1,(storm.level*1.25-d.h)/.18));
+      sprite.visible=grown>.02;
+      if(!sprite.visible)continue;
+      sprite.position.set(across[0]*d.x*size,d.y*size,across[1]*d.x*size);
+      sprite.scale.set(d.size*size*(.6+.4*grown)*1.25,d.size*size*(.6+.4*grown)*d.flat,1);
+      sprite.material.color.copy(low).lerp(high,Math.min(1,d.h*1.05)**1.3).multiplyScalar(d.shade).lerp(white,storm.flash*(1-d.h*.6));
+      sprite.material.opacity=grown*(.7+.3*storm.level)*(1-storm.over);
+    }
+  }
+  // Seen from 45 miles off: a bright point climbing on a white trail, tilting out over the ocean.
+  function launchFor(){
+    if(launch)return launch;
+    const glow=soft([[0,'rgba(255,255,245,1)'],[.16,'rgba(255,214,140,.95)'],[.45,'rgba(255,150,60,.35)'],[1,'rgba(255,120,40,0)']]);
+    const smoke=soft([[0,'rgba(255,255,255,.9)'],[.5,'rgba(250,248,244,.45)'],[1,'rgba(250,248,244,0)']]);
+    launch={group:new T.Group(),spark:new T.Sprite(new T.SpriteMaterial({map:glow,transparent:true,depthWrite:false,fog:false,blending:T.AdditiveBlending})),trail:[]};
+    for(let i=0;i<72;i++){
+      const sprite=new T.Sprite(new T.SpriteMaterial({map:smoke,transparent:true,depthWrite:false,fog:false}));
+      launch.trail.push(sprite);launch.group.add(sprite);
+    }
+    launch.group.add(launch.spark);root.add(launch.group);
+    return launch;
+  }
+  function drawRocket(camera,rocket){
+    if(!rocket){if(launch)launch.group.visible=false;return;}
+    const {group,spark,trail}=launchFor(),far=3000,turn=rocket.bearing*Math.PI/180;
+    group.visible=true;group.position.copy(camera.position);
+    const path=t=>{
+      const up=Math.min(1,Math.max(0,t)/105),angle=(-.6+30*up**1.35)*Math.PI/180,out=turn+.34*up**2.2;
+      return [Math.sin(out)*Math.cos(angle)*far,Math.sin(angle)*far,-Math.cos(out)*Math.cos(angle)*far];
+    };
+    const now=Math.min(rocket.t,112),fade=rocket.t>112 ? Math.max(0,1-(rocket.t-112)/60) : 1;
+    spark.visible=rocket.t<112;
+    spark.position.set(...path(now));
+    const burn=(rocket.t<8 ? 190 : 125-55*now/112)*(1+.08*Math.sin(rocket.t*37));
+    spark.scale.set(burn,burn,1);
+    trail.forEach((sprite,i)=>{
+      const born=i/(trail.length-1)*now,age=rocket.t-born;
+      sprite.position.set(...path(born));
+      const wide=14+Math.min(70,age*.75);
+      sprite.scale.set(wide,wide*1.25,1);
+      sprite.material.opacity=Math.min(.85,age*.5)*fade*Math.max(.18,1-age/190);
+    });
+  }
+
   const gates=new Map();
   // Where a spot this far ahead of you (or behind) is on your road.
   function spot(route,point,ahead){
@@ -285,6 +393,8 @@ function createSaturdayScene(T){
       santa.rotation.set(sleigh.lift ? -Math.min(.42,sleigh.lift*.05) : -Math.atan(pose.grade ?? 0),pose.yaw+Math.PI-.42,Math.sin(time*2.4)*.025,'YXZ');
       santa.visible=true;
     }else if(santa)santa.visible=false;
+    drawStorm(camera,themed ? null : state.storm,state.sky);
+    drawRocket(camera,director.rocket);
     const wet=themed ? 0 : state.rain ?? 0;
     rain.visible=rain2.visible=wet>.02;
     if(wet>.02){

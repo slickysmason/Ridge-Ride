@@ -540,6 +540,14 @@ window.ridgeCoach=(()=>{
     }
     return result.blob();
   }
-  return {setRiderBridge:coachingData.setRiderBridge,voiceReady,speak,
+  // One quick answer for the coach in your ear (saturday-coach.js): text only, or null.
+  async function quick(prompt,timeout=16000){
+    if(!await voiceReady())return null;
+    let text='';
+    await Promise.race([stream([{role:'user',content:prompt}],delta=>{text+=delta;}),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error('Too slow')),timeout))]);
+    return text.trim() || null;
+  }
+  return {quick,setRiderBridge:coachingData.setRiderBridge,voiceReady,speak,
     recordFtp(watts){void coachingData.recordFtp(watts).catch(()=>{});},openRide:open};
 })();

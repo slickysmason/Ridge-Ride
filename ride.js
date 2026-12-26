@@ -58,9 +58,10 @@
   groupSettings.club=savedGroups?.club===true;
   groupSettings.clubCount=Number.isFinite(savedGroups?.clubCount) ? Math.round(range(savedGroups.clubCount,4,13)) : 11;
   groupSettings.clubFormation=savedGroups?.clubFormation==='single' ? 'single' : 'double';
-  groupSettings.clubSky=['seven','now','off'].includes(savedGroups?.clubSky) ? savedGroups.clubSky : 'seven';
+  groupSettings.clubSky=['seven','now','storm','off'].includes(savedGroups?.clubSky) ? savedGroups.clubSky : 'seven';
   groupSettings.clubCars=savedGroups?.clubCars!==false;
   groupSettings.clubCalls=savedGroups?.clubCalls!==false;
+  groupSettings.clubCoach=savedGroups?.clubCoach!==false;
   // Group type: a speed group (set mph) or a power paceline (set W/kg for pulls; draft follows).
   groupSettings.pace=savedGroups?.pace==='power' ? 'power' : 'speed';
   groupSettings.pullWkg=Number.isFinite(savedGroups?.pullWkg) ? range(savedGroups.pullWkg,.5,8) : 2.5;
@@ -95,7 +96,7 @@
   const useSpeedGroups=()=>groupMode==='speed' || groupMode==='saturday';
   const clubRide=()=>groupMode==='speed' && groupSettings.club && groupSettings.pace!=='power' && !benchmarkPage;
   const groupConfig=()=>clubRide() ? {...groupSettings,count:groupSettings.clubCount,formation:groupSettings.clubFormation} : groupSettings;
-  let saturday=null, skyAt=0;
+  let saturday=null, skyAt=0, saturdayCoach=null, seasonToday=null, lastWon=null, revengeTaken=false, storm=null, stormFlash=0, boltAt=0;
   const legacyMass = savedSettings?.units === undefined;
   const units = () => unitSystems[settings.units];
   for (const key of Object.keys(defaults)) {
@@ -1939,6 +1940,9 @@
     // The urgent shouts are recorded before the gun, so they play the instant he calls them.
     coachVoice.setPersona(raceUI.coachPersona());
     if(raceUI.coachMode()==='voice')void coachVoice.prefetch(RaceCoach.shouts(raceCoach.name),3,raceUI.coachVoiceName());
+    // Your nemesis has a plan; the coach warns you before he uses it.
+    const foe=raceEntry.career ? ridgeCareer.foeBrief() : null;
+    if(foe && race.nemesis?.name===foe.name)race.nemesisBrief=foe.text;
     el('race-goal').textContent='Goal: '+raceCoach.goalText();
     // Stage races: categorised climbs for the polka-dot jersey, and where you stand overall.
     const tour=raceEntry.tour;
@@ -2118,7 +2122,7 @@
   function prepareSpeedGroups(distance=0,stats=null) {
     // A structured workout owns your power: no speed group or paceline asking for different watts.
     groupWind=0;
-    if(!clubRide() || selectedWorkout || raceEntry){saturday=null;syncSaturday();}
+    if(!clubRide() || selectedWorkout || raceEntry){saturday=null;saturdayCoach=null;syncSaturday();}
     if(!useSpeedGroups() || selectedWorkout || raceEntry){speedGroup=null;return;}
     const segments=mapped && reverseMap ? [...seminoleSprints] : [];
     const graniteSegments=[];
@@ -2165,28 +2169,64 @@
   function joinSaturday(fresh){
     if(fresh){
       const planned=earth ? earth.itinerary?.distance ?? Infinity : currentRoute().length;
-      saturday=new SaturdayRide({riders:groupSettings.clubCount,routeLength:planned,imperial:settings.units==='imperial',cars:groupSettings.clubCars,
+      const names=SaturdayRide.names(groupSettings.clubCount);
+      seasonToday=ridgeSeason.setup(names);lastWon=null;revengeTaken=false;storm=null;stormFlash=0;
+      saturday=new SaturdayRide({riders:groupSettings.clubCount,routeLength:planned,
+        leader:seasonToday.leader,revenge:seasonToday.revenge,greeting:seasonToday.greeting,pad:padFromHere(),imperial:settings.units==='imperial',cars:groupSettings.clubCars,
         festive:december(),
         onCall:line=>ridgeSaturdayHud.say(line,{sound:ride.active && settings.rideAudio && groupSettings.clubCalls}),
         onEvent:saturdayEvent});
+      saturdayCoach=new SaturdayCoach(saturday,{ftp:riderFtp,kg:settings.mass,name:sprintLineup.name || '',imperial:settings.units==='imperial',
+        say:message=>{if(groupSettings.clubCoach && ride.active)radio(message);},
+        ask:prompt=>groupSettings.clubCoach && trainerInfo && raceUI.coachMode()!=='off' ? window.ridgeCoach?.quick?.(prompt) : null});
+      coachVoice.setPersona(raceUI.coachPersona());
     }
     saturday.attach(speedGroup);
-    saturday.setWeather(groupSettings.clubSky==='off' ? null : ridgeSaturdayWeather.latest);
+    saturday.setWeather(['off','storm'].includes(groupSettings.clubSky) ? null : ridgeSaturdayWeather.latest);
+    syncSuit();
   }
   function saturdayPlace(){
     if(!earth || inGranite())return ridgeSaturdayWeather.home;
     const point=earth.pose(),at=earth.graph.coordinates(point.x,point.z);
     return Number.isFinite(at?.latitude) ? at : ridgeSaturdayWeather.home;
   }
+  // Which way Pad 39A is from here, if it's near enough to see and too far for the full launch show.
+  function padFromHere(){
+    if(inGranite())return null;
+    const here=saturdayPlace(),k=Math.PI/180,east=(-80.6041-here.longitude)*Math.cos(here.latitude*k),north=28.6083-here.latitude,km=Math.hypot(east,north)*111.2;
+    return km>22 && km<130 ? {bearing:(Math.atan2(east,north)/k+360)%360} : null;
+  }
+  // Every frame of a summer afternoon: the cloud grows, comes over, and lets go.
+  function stormStep(now){
+    if(!saturday || groupSettings.clubSky!=='storm' || speedGroup?.director!==saturday){
+      if(storm){storm=null;world?.flashSky?.(0);}
+      return;
+    }
+    const life=ridgeSaturdayWeather.storm(ride.time,(Number.isFinite(saturday.o.routeLength) ? saturday.o.routeLength : 34000)/9);
+    storm=life;saturday.storm=life;saturday.setWeather(life.weather);
+    if(ride.active && life.level>.45 && !life.passed && now>boltAt){
+      if(boltAt){
+        stormFlash=1;
+        const near=life.over>.4 ? .35+Math.random()*.65 : .05+life.level*.12;
+        if(settings.rideAudio)setTimeout(()=>{if(ride.active)ridgeSaturdayHud.thunder(near);},near>.35 ? 300+Math.random()*1500 : 3500+Math.random()*3000);
+      }
+      boltAt=now+(life.over>.4 ? 7000+Math.random()*11000 : 14000+Math.random()*16000);
+    }
+    // Two quick blinks and a fade, the way lightning does it.
+    const age=stormFlash>0 ? (stormFlash-=.035) : 0;
+    life.flash=reducedMotion.matches ? 0 : age>.9 || age>.62 && age<.74 ? 1 : Math.max(0,age)*.35;
+    world?.flashSky?.(life.over*life.flash);
+    if(window.ridgeSaturday)Object.assign(window.ridgeSaturday,{storm:life,rain:life.weather.rain});
+  }
   // The scene reads this: who's on the road, the rain, and where the sprint gates stand.
   function syncSaturday(){
     const on=Boolean(saturday && speedGroup?.director===saturday);
-    window.ridgeSaturday=on ? {director:saturday,rain:groupSettings.clubSky==='off' ? 0 : ridgeSaturdayWeather.latest?.rain ?? 0,
+    window.ridgeSaturday=on ? {director:saturday,rain:['off','storm'].includes(groupSettings.clubSky) ? 0 : ridgeSaturdayWeather.latest?.rain ?? 0,
       gates:earth && !inGranite() ? speedGroup.segments.flatMap(s=>[[s.id+'-start',s.start,s,false],[s.id+'-finish',s.finish,s,true]]) : null} : null;
     if(!on){groupWind=0;ridgeSaturdayHud.paint(null);}
     skyAt=0;
-    if(on && groupSettings.clubSky!=='off')void ridgeSaturdayWeather.load(saturdayPlace()).then(weather=>{
-      if(!saturday || !weather)return;
+    if(on && !['off','storm'].includes(groupSettings.clubSky))void ridgeSaturdayWeather.load(saturdayPlace()).then(weather=>{
+      if(!saturday || !weather || ['off','storm'].includes(groupSettings.clubSky))return;
       saturday.setWeather(weather);skyAt=0;
       if(window.ridgeSaturday)window.ridgeSaturday.rain=weather.rain;
     });
@@ -2197,11 +2237,28 @@
     skyAt=now+(saturday ? 4000 : 1500);
     if(!world?.setLiveSky)return;
     if(!saturday || groupSettings.clubSky==='off' || speedGroup?.director!==saturday){world.setLiveSky(null);return;}
-    const from=groupSettings.clubSky==='seven' ? new Date(ridgeSaturdayWeather.sevenAm().getTime()+ride.time*1000) : new Date();
-    world.setLiveSky(ridgeSaturdayWeather.sky(from,saturdayPlace(),ridgeSaturdayWeather.latest));
+    const from=groupSettings.clubSky==='storm' ? new Date(ridgeSaturdayWeather.julyAfternoon().getTime()+ride.time*1000) : groupSettings.clubSky==='seven' ? new Date(ridgeSaturdayWeather.sevenAm().getTime()+ride.time*1000) : new Date();
+    const look=ridgeSaturdayWeather.sky(from,saturdayPlace(),groupSettings.clubSky==='storm' ? storm?.weather : ridgeSaturdayWeather.latest);
+    if(window.ridgeSaturday)window.ridgeSaturday.sky=look;
+    world.setLiveSky(look);
   }
   function saturdayEvent(kind,data){
     const sound=settings.rideAudio && ride.active;
+    // The moments worth filming.
+    const film=(...clip)=>ridgeReplay.mark(...clip);
+    if(kind==='live')film('start','Off we go','The neutral’s over',{score:3,before:3,after:7});
+    else if(kind==='sprint')film(data.place===1 ? 'win' : 'sprint',data.place===1 ? 'You win the '+data.name : ordinal(data.place)+' in the '+data.name,Math.round(data.peak)+' watts at the peak',{score:data.place===1 ? 11 : data.place<=3 ? 8 : 5,before:8,after:2.5,slow:data.place<=3});
+    else if(kind==='santa-caught')film('santa','You caught Santa','Seventy seconds flat out',{score:10,before:6,after:6});
+    else if(kind==='back')film('back','Back in the group','Dropped, chased, and made it',{score:7,before:9,after:3});
+    else if(kind==='rocket')film('rocket','Rocket over the Cape','Launch from the Space Coast',{score:8,before:1,after:12});
+    else if(kind==='storm')film('storm','The storm rolls in','Lights on',{score:6,before:3,after:8});
+    else if(kind==='gap' && speedGroup.slot>=speedGroup.columns)film('bridge',data.name.split(' ')[0]+' lets the wheel go','You close the gap',{score:3.5,before:2,after:8});
+    else if(kind==='surge')film('nemesis',data.name.split(' ')[0]+' lights it up','And you hold the wheel',{score:3,before:1,after:9});
+    else if(kind==='standings'){
+      if(data.order[0]==='You')lastWon=data;
+      const angry=seasonToday?.revenge;
+      if(angry && data.order.includes('You') && data.order.indexOf(angry)>=0 && data.order.indexOf(angry)<data.order.indexOf('You'))revengeTaken=true;
+    }
     if(kind==='car'){if(sound)ridgeSaturdayHud.whoosh();}
     else if(kind==='live')showLapToast('Neutral’s over','Ride on! Regroup after every sprint');
     else if(kind==='surge')showLapToast(data.name.split(' ')[0]+' surges!','Hold the wheel. Follow the power bar');
@@ -2225,15 +2282,15 @@
     const suit=santaSuit();
     el('santa-suit-row').hidden=!suit.won;
     el('santaSuit').checked=suit.wear===true;
-    world?.setJerseySuit?.(suit.won && suit.wear ? 'santa' : null);
+    world?.setJerseySuit?.(suit.won && suit.wear ? 'santa' : clubRide() && ridgeSeason.leader()==='You' ? 'leader' : null);
   }
   el('santaSuit').addEventListener('change',event=>{save(santaKey,{...santaSuit(),wear:event.target.checked});syncSuit();dirty=true;});
-  for(const key of ['clubSky','clubCars','clubCalls']){
+  for(const key of ['clubSky','clubCars','clubCalls','clubCoach']){
     const input=el('groups-'+key);
     input.addEventListener('change',()=>{
       groupSettings[key]=input.type==='checkbox' ? input.checked : input.value;
       save(groupSettingsKey,groupSettings);
-      if(saturday){saturday.o.cars=groupSettings.clubCars;if(groupSettings.clubSky==='off')saturday.setWeather(null);syncSaturday();}
+      if(saturday){saturday.o.cars=groupSettings.clubCars;if(['off','storm'].includes(groupSettings.clubSky))saturday.setWeather(null);syncSaturday();}
       dirty=true;
     });
   }
@@ -2361,6 +2418,7 @@
       cell.append(label,reading);
       return cell;
     }));
+    el('ride-summary-replay').hidden=!ridgeReplay.ready;
     el('ride-summary-fit').hidden=!fit;
     el('ride-summary-strava').hidden=!fit;
     if (!dialog.open) dialog.showModal();
@@ -2369,7 +2427,52 @@
   // Strava: save the FIT to the phone and open Strava's upload page in a new tab to pick it.
   el('ride-summary-strava').addEventListener('click',()=>el('saved-ride-download').click());
   el('ride-summary-feedback').addEventListener('click',()=>{ el('ride-summary').close(); el('saved-ride-feedback').click(); });
+  // ---------- The Broadcast Replay ----------
+  let filmed={};
+  function raceFilm(){
+    const said=race.nemesisSaid;
+    if(said && filmed.foe!==said.at){filmed.foe=said.at;if(Math.abs(race.nemesis.distance-race.player.distance)<45)ridgeReplay.mark('nemesis',race.nemesis.name+' makes his move',said.text,{score:8,before:2,after:9});}
+    if(race.playerFinish!==null && filmed.race!==race){
+      filmed.race=race;
+      const s=race.standing();
+      ridgeReplay.mark(s.position===1 ? 'win' : 'finish',s.position===1 ? 'You win!' : ordinal(s.position)+' of '+s.field,race.name,{score:12,before:9,after:3,slow:true});
+    }
+  }
+  /* Plays the highlights and comes back to where you were: `from` are the windows to close meanwhile. */
+  function watchReplay(from=[]){
+    if(!world || !ridgeReplay.ready || ridgeReplay.playing || ride.active)return;
+    const windows=from.filter(dialog=>dialog?.open),setup=document.body.dataset.screen!=='ride',unit=units();
+    for(const dialog of windows)dialog.close();
+    el('ride-screen').hidden=false;document.body.dataset.screen='ride';
+    const scene=window.ridgeSaturday,rides=Object.create(settings,{camera:{value:'chase'}});
+    const opened=ridgeReplay.open({sound:settings.rideAudio,unit:{factor:unit.speedFactor,name:unit.speed.toUpperCase()},title:'That’s your ride',text:replayNote,
+      draw(frame){
+        window.ridgeSaturday={director:{car:frame.car,sleigh:frame.sleigh,rocket:frame.rocket},rain:0};
+        Object.defineProperty(rides,'fov',{value:frame.shot.fov,configurable:true});
+        Object.defineProperty(rides,'shot',{value:frame.shot,configurable:true});
+        world.draw(frame.point,frame.phase,rides,Math.max(.001,frame.dt),null,frame.speed*unit.speedFactor,unit.speed,frame.bots,frame.lane,frame.time,frame.route,null,frame.route,null,null,[],false,[],null,false);
+      },
+      close(){
+        window.ridgeSaturday=scene;
+        if(setup){el('ride-screen').hidden=true;document.body.dataset.screen='setup';}
+        world.snap();dirty=true;last=performance.now();
+        for(const dialog of windows.reverse())dialog.showModal();
+      }});
+    if(!opened){if(setup){el('ride-screen').hidden=true;document.body.dataset.screen='setup';}for(const dialog of windows.reverse())dialog.showModal();}
+  }
+  let replayNote='';
+  el('ride-summary-replay').addEventListener('click',()=>watchReplay([el('ride-summary')]));
+  el('finish-replay').addEventListener('click',()=>watchReplay());
+  // The coffee stop: what the ride did for the season, and what everyone has to say about it.
+  function coffeeStop(){
+    if(!saturday || !speedGroup || speedGroup.director!==saturday || ride.time<600)return null;
+    return ridgeSeason.finish({real:Boolean(trainerInfo),seconds:ride.time,points:saturday.points,tally:saturday.tally,stats:{...saturday.stats},
+      names:speedGroup.groups[0].bots.map(bot=>bot.name),lastWon,revengeTaken});
+  }
   function saveAndEndRide(withSummary=true) {
+    replayNote=formatDistance(ride.travelled)+' in '+formatTime(ride.time)+(rideMetrics.powerTime ? ' · '+Math.round(rideMetrics.work/rideMetrics.powerTime)+' watts average' : '');
+    ridgeReplay.closing('Rolling home',replayNote);
+    const coffee=coffeeStop();
     const summaryRows=withSummary && ride.time>0 ? rideSummaryStats() : null, rideSeconds=ride.time;
     pauseWorkout();
     saveHistory(performance.now());
@@ -2380,9 +2483,12 @@
     returnToSetup();
     reset();
     if (summaryRows) showRideSummary(summaryRows,stored,fit,rideSeconds,summary.source==='Simulator');
+    if (coffee) ridgeSeason.open(coffee,{festive:december(),replay:ridgeReplay.ready ? dialog=>watchReplay([dialog,el('ride-summary')]) : null});
+    syncSuit();
   }
   el('finish-done').addEventListener('click',()=>saveAndEndRide(false));
   function discardRide() {
+    ridgeReplay.reset();
     if(historyCapture)void rideCalendarStore.deleteCheckpoint(historyCapture.info.id).catch(()=>{});
     // Throw the ride away: no history entry, and drop its FIT from the download slot.
     if (workout && recentFit?.startedAt===workout.startedAt) {
@@ -2941,6 +3047,7 @@
     const speed = value => value.toFixed(1) + ' ' + unit.speed;
     const height = value => Math.round(value * unit.heightFactor) + ' ' + unit.height;
     const waiting = ride.finished;
+    el('finish-replay').hidden=!waiting || !ridgeReplay.ready;
     el('finish-title').textContent = summary.title;
     if(!race)el('race-results').hidden=true;
     el('finish-note').textContent = race ? 'Race over. Results below.' : earth?.itinerary ? 'You reached the end of your planned route.'
@@ -3132,6 +3239,8 @@
       return;
     }
     captureHistory(now,true);
+    replayNote=formatDistance(ride.travelled)+' in '+formatTime(ride.time);
+    ridgeReplay.closing(race ? 'The finish' : 'Across the line',replayNote);
     ride.active = false;
     finishSpeed = ride.speed;
     if(freeRide() && !ride.preview && !ride.turned)workout?.markLap(now,trainerSample(now));
@@ -4713,6 +4822,7 @@
 
   let last = performance.now(), lastHud = -Infinity;
   function frame(now) {
+    if(ridgeReplay.playing){last=now;ridgeReplay.frame(now);requestAnimationFrame(frame);return;}
     const interval = now-last;
     let dt = Math.min(.25, Math.max(0, interval/1000));
     last = now;
@@ -4794,6 +4904,7 @@
         if(speedGroup){
           groupPlan.draft=earthRiders.draft;
           speedGroup.advance(tick,groupPoint,earth.pose(),ride.speed,watts,mass,playerLane,groupPlan);
+          saturdayCoach?.update(tick,watts,groupPoint);
         }
         // A race or coach error must never stop the ride: report it once and carry on without the coach.
         try{race?.step(tick,null,ride.speed,playerLane);}catch(error){raceFault('race',error);}
@@ -4901,6 +5012,7 @@
         if(speedGroup){
           groupPlan.draft=draft;
           speedGroup.advance(tick*fraction,point,nextPoint,ride.speed,watts,groupMass,playerLane,groupPlan);
+          saturdayCoach?.update(tick*fraction,watts,nextPoint);
         }
         if (linePlan) paceline.advance(route,tick*fraction,nextPoint,ride.speed,braking ? 0 : wattsPerKg,lineConfig,linePlan.draft,playerLane);
         if (heist && nextPoint.distance < point.distance) {
@@ -5061,6 +5173,7 @@
     const renderInterval=document.body.dataset.screen==='ride' && (ride.active || dirty || falling)
       ? framePacer.next(now,(compatibilityGraphics || settings.frameTarget==='30') && ride.active) : null;
     if (renderInterval!==null) {
+      stormStep(now);
       saturdaySky(now);
       tuneDetail(now,renderInterval);
       const chaser = outbreak ? (ride.active ? outbreak.chaser(point) : null)
@@ -5098,6 +5211,10 @@
         }).sort((a,b)=>Math.abs(a.gap)-Math.abs(b.gap)).slice(0,2);
         ridgeLive.chip('👥 '+(gaps.length ? gaps.map(({friend,gap})=>friend.name+' '+(Math.abs(gap)<6 ? 'with you' : formatDistance(Math.abs(gap))+(gap>0 ? ' ahead' : ' behind'))).join(' · ') :
           ridgeLive.peers.size ? ridgeLive.peers.size+' in the ride, not on this map' : 'Live · waiting for friends'));
+      }
+      if(ride.active && !benchmarkPage && !outbreak && !heist && !courier){
+        if(race)raceFilm();
+        ridgeReplay.record({t:ride.time,point,lane:playerLane,phase:ride.phase,speed:ride.speed,watts,bots:drawnBots,route,saturday:window.ridgeSaturday?.director});
       }
       world?.draw(point, ride.phase, settings, Math.min(.25,renderInterval/1000), crashed ? null : ghostAt(lapTime()), (outbreak?.virtualSpeed ?? ride.speed) * unit.speedFactor, unit.speed,
         drawnBots, playerLane, ride.time, route, courier, pack.route, outbreak || settings.bearChallenge || crashed ? chaser : null,

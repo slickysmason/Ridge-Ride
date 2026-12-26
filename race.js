@@ -73,6 +73,7 @@ class RaceSession{
       used.add(name);
       const wprime=(type==='sprinter' ? 21000 : type==='climber' ? 15000 : 18000)*(.85+rnd()*.3)*botKg/70;
       return {race:true,number:i+1,name,team:team[0],groupColor:jersey ? ({yellow:0xffd21f,green:0x22c55e,kom:0xf4f4f4})[jersey] : team[1],jersey,type,kg:botKg,cp,rival:Boolean(known?.rival),mate:Boolean(known?.mate),id:known?.id,
+        nemesis:known?.nemesis ?? null,
         wprime,wbal:wprime,sprint:botKg*(type==='sprinter' ? 17 : type==='climber' ? 12 : 14.5)*(.9+rnd()*.2),
         aggression:.3+rnd()*.7,sprintFrom:type==='sprinter' ? 200+rnd()*90 : 240+rnd()*160,
         lane:0,laneGoal:0,speed:0,phase:rnd()*6,path:null,distance:this.start,finishTime:null,power:0,pack:null,jitter:rnd()};
@@ -90,6 +91,10 @@ class RaceSession{
     // Team tactics, set by the coach: who leads (you, or a teammate you ride for).
     this.youLead=false;this.leaderBot=null;this.awaySince=null;
     this.order=[...this.bots,this.player].sort((a,b)=>b.distance-a.distance);
+    // Your nemesis (career.js) turns up with a plan made from how you beat him last time.
+    this.nemesis=this.bots.find(bot=>bot.nemesis) ?? null;
+    if(this.nemesis?.nemesis.plan==='sprint'){this.nemesis.sprint*=1.08;this.nemesis.sprintFrom+=45;}
+    if(this.nemesis?.nemesis.plan==='climb')this.nemesis.cp*=1.025;
   }
   columns(width){return Math.max(2,Math.min(6,Math.floor(width/1.05)));}
   makePack(riders,kind,speed=0){
@@ -197,6 +202,7 @@ class RaceSession{
     this.time+=dt;
     Object.assign(this.player,{distance:this.ride.distance,speed:playerSpeed,lane:playerLane});
     if(this.time>this.nextAttack)this.attack();
+    this.nemesisMove();
     // Packs front first.
     this.packs=this.packs.filter(pack=>pack.riders.length);
     // Packs keep their own formation order (who's on the front, who's behind whom); re-sorting by
@@ -481,6 +487,32 @@ class RaceSession{
       }
       units.splice(i,1);
     }
+  }
+  /* early: he goes from far out, before it can come down to your sprint.
+     mark: he sits on you, and when you go he jumps across.
+     climb: he goes at the foot of a climb. sprint: he's trained his sprint and waits. */
+  nemesisMove(){
+    const him=this.nemesis;
+    if(!him || him.finishTime!==null || !him.pack || him.pack.kind!=='bunch' || this.time<60 || this.playerFinish!==null)return;
+    const pack=him.pack,plan=him.nemesis.plan,share=1-this.togo(him.distance)/this.length,last=him.name.split(' ').at(-1);
+    const go=(text,power,seconds,rope)=>{
+      pack.riders.splice(pack.riders.indexOf(him),1);
+      const move=this.makePack([him],'attack',pack.speed+2.5);
+      move.until=this.time+seconds;move.born=this.time;move.attackPower=power;move.chaseFrom=this.time+rope;
+      him.wbal=Math.max(him.wbal,him.wprime*.8);
+      const edge=Math.max(0,(him.path.pose().width-1.65)*.5);
+      him.laneGoal=(pack.riders[0]?.lane>0 ? -1 : 1)*edge*.85;
+      this.packs.push(move);
+      him.nemesis.moves=(him.nemesis.moves ?? 0)+1;
+      this.nemesisSaid={at:this.time,text};
+      this.say(text);
+    };
+    if(plan==='mark' && this.player.distance-pack.riders[0].distance>14 && this.player.distance-pack.riders[0].distance<90 && (him.nemesis.moves ?? 0)<3 &&
+      this.time>(him.nemesis.rest ?? 0) && share>.1 && share<.95){
+      him.nemesis.rest=this.time+120;
+      go(last+' goes after you! He’s been waiting for it',1.5,14,40);
+    }else if(plan==='early' && !him.nemesis.moves && share>.5 && share<.62)go(last+' attacks from far out, just to avoid your sprint',1.5,24,70);
+    else if(plan==='climb' && !him.nemesis.moves && share>.3 && share<.85 && (him.path.pose().grade ?? 0)>.035)go(last+' attacks on the climb. This is his plan',1.5,24,60);
   }
   attack(){
     this.nextAttack=this.time+60+this.random()*110;
