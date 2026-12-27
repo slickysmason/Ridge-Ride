@@ -1488,8 +1488,17 @@
   // borrowed from where they normally live and put back when the sheet closes.
   const companySetup=el('company-setup'),companyHost=el('company-setup-host'),borrowed=[];
   const companyTitles={traditional:'Power paceline setup',group:'Group ride setup',club:'The Saturday Ride',pacers:'Pacers & draft helpers'};
+  function returnPanels(){
+    while(borrowed.length){
+      const {part,parent,next,open}=borrowed.pop();
+      parent.insertBefore(part,next && next.parentElement===parent ? next : null);
+      if(part.tagName==='DETAILS')part.open=open;
+    }
+  }
   function openCompanySetup(type){
     if(!companyTitles[type])return;
+    returnPanels();                 // switching between kinds of group with the window open
+    companySetup.dataset.type=type;
     el('company-setup-title').textContent=companyTitles[type];
     el('company-setup-help').textContent=paceModeHelp[type] ?? '';
     const parts=type==='pacers' ? [el('regular-bots'),el('pacer-warmup-options')] : [el('groups-setup'),el('pacer-warmup-options')];
@@ -1502,11 +1511,7 @@
     if(!companySetup.open)companySetup.showModal();
   }
   companySetup.addEventListener('close',()=>{
-    while(borrowed.length){
-      const {part,parent,next,open}=borrowed.pop();
-      parent.insertBefore(part,next && next.parentElement===parent ? next : null);
-      if(part.tagName==='DETAILS')part.open=open;
-    }
+    returnPanels();
     // Settings take effect for the ride being set up (never mid-ride).
     if(!ride.active && !ride.time)reset();
   });
@@ -4657,6 +4662,25 @@
     button.click();
     return true;
   }
+  // One tap on the home screen (home-simple.js) sets the road, without starting. Returns what went wrong, or ''.
+  window.ridgeSetup={
+    async pick(route){
+      if(benchmarkPage || userConnecting() || document.body.dataset.screen!=='setup')return 'Finish the ride you’re on first.';
+      if(Array.isArray(route.coordinates)){
+        const {graph,start,itinerary}=uploadedRoutes.world(await earthRoutes.ensureStreets(route));
+        if(document.body.dataset.screen!=='setup')return '';
+        prepareEarthRide(graph,start,itinerary);
+      }else{
+        const graph=await earthUI.florida();
+        await graph.loadTiles(route.tiles,{roadsOnly:true});
+        const planned=earthPlanner.restore(graph,route);
+        if(document.body.dataset.screen!=='setup')return '';
+        prepareEarthRide(graph,planned.start,planned.itinerary);
+      }
+      window.dispatchEvent(new Event('ridge-uploaded-route-selected'));
+      return '';
+    }
+  };
   // ---------- The story ride (story.js) ----------
   function storySetup(){
     return {name:(sprintLineup.name || '').trim().split(/\s+/)[0].replace(/^you$/i,''),

@@ -469,6 +469,6 @@ const earthRoutes=(()=>{
     if(!dialog.open)dialog.showModal();
     $('route-library').scrollTop=0;
   }
-  return {clear,preview,cancel,busy:()=>Boolean(task),openUploaded,browse,bindUploaded(launch){uploadedLaunch=launch;},
+  return {clear,preview,cancel,ensureStreets,busy:()=>Boolean(task),openUploaded,browse,bindUploaded(launch){uploadedLaunch=launch;},
     setBuiltins(routes){builtins=routes;}};
 })();
