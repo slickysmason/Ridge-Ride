@@ -87,7 +87,7 @@ class SaturdayCoach {
     if(d.surge && d.time-d.surge.from>12)return this.tell('hold',this.pick('Good, you’re glued on. This won’t last.','That’s it. Let him burn his matches, not yours.'),{every:260});
     if(s.efficiency==='high' && Number.isFinite(s.optimal?.high)){
       this.waste=(this.waste ?? 0)+.5;
-      if(this.waste>25)return this.tell('waste',this.pick('You’re working too hard back there. ','Breathe. ')+this.round((s.optimal.low+s.optimal.high)/2)+' watts holds this wheel.',{every:300});
+      if(this.waste>25)return this.tell('waste',this.pick('You’re working too hard back there. ','Breathe. ')+this.round(s.optimal.need)+' watts holds this wheel.',{every:300});
     }else this.waste=0;
     if(d.bridge>10)return this.tell('bridge',this.pick('Up and over. Stay seated, stay on the wheel.','Bridge. Push over the top, that’s where gaps open.'),{every:200});
     if(d.finale)return this.tell('finale','They’re winding it up. '+(fresh>.5 ? 'You’ve got plenty left. Move up a wheel or two.' : 'Stay hidden and just get home with them.'),{every:1e9});

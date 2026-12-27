@@ -800,8 +800,10 @@ class SpeedGroupRide {
         const holdSpeed=climbing ? group.speed : Math.min(group.cruise,Number.isFinite(group.bend) ? Math.max(group.speed,group.bend) : group.cruise);
         const power=groupTargetPower(holdSpeed,this.targetGrade(point),mass,plan.draft);
         this.filtered=this.filtered===null ? watts : this.filtered+(watts-this.filtered)*(1-Math.exp(-dt/2.4));
-        const band=Math.max(9,power*.08);
-        this.optimal={low:Math.max(0,power-band),high:power+band};
+        // Green is wide enough to actually ride in: about 25 W either side. Downhill it still reaches up
+        // to what this pace takes on the flat, so easy pedaling over a dip never counts as too hard.
+        const band=Math.max(25,power*.12);
+        this.optimal={need:power,low:Math.max(0,power-band),high:Math.max(power,groupTargetPower(holdSpeed,0,mass,plan.draft))+band};
         this.efficiency=this.filtered<this.optimal.low ? 'low' : this.filtered>this.optimal.high ? 'high' : 'optimal';
         const role=plan.pulling ? 'pull' : 'draft';
         this.stats[role+'Time']+=dt;
@@ -811,9 +813,10 @@ class SpeedGroupRide {
         this.lowFor=this.efficiency==='low' ? (this.lowFor ?? 0)+dt : 0;
         if(this.efficiency!=='low')this.onWheel=true;
         else if(this.lowFor>3)this.onWheel=false;
+        this.settled=this.onWheel && !plan.pulling && plan.lock!==null && Math.abs(speed-group.speed)<.5;
         // Like a real group ride: if you can't hold the pace on the front, pull through and swing off
         // after a few seconds instead of dragging the whole group down to your speed.
-        const weak=plan.pulling && this.filtered<this.optimal.low*.85;
+        const weak=plan.pulling && this.filtered<this.optimal.need*.78;
         this.weakPull=weak ? (this.weakPull ?? 0)+dt : Math.max(0,(this.weakPull ?? 0)-dt);
         if(this.weakPull>groupWeakPullLimit && group.rotationAt>1.5){
           group.rotationAt=0;

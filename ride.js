@@ -1385,7 +1385,7 @@
     mountainPacer=0;
   }
   for (const mode of ['ride','courier','heist','outbreak']) el('mode-' + mode).addEventListener('click',() => selectMode(mode));
-  const effortBar=new EffortBar(el('effort-bar'));
+  const effortBar=new EffortBar(el('effort-bar'),el('clean-stats'));
   const groupUI=setupSpeedGroups({
     read:()=>({config:groupConfig(),mode:groupMode,session:speedGroup,club:clubRide()}),
     write:(key,value)=>{groupSettings[clubRide() ? {count:'clubCount',formation:'clubFormation'}[key] ?? key : key]=value;save(groupSettingsKey,groupSettings);},
@@ -2270,7 +2270,7 @@
     }
     if(kind==='car'){if(sound)ridgeSaturdayHud.whoosh();}
     else if(kind==='live')showLapToast('Neutral’s over','Ride on! Regroup after every sprint');
-    else if(kind==='surge')showLapToast(data.name.split(' ')[0]+' surges!','Hold the wheel. Follow the power bar');
+    else if(kind==='surge')showLapToast(data.name.split(' ')[0]+' surges!','Hold the wheel. Stay in the green');
     else if(kind==='gap'){if(speedGroup.slot>=speedGroup.columns)showLapToast('Gap!',data.name.split(' ')[0]+' let the wheel go. Close it up');}
     else if(kind==='dropped')showLapToast('You’re off the back',data.wait ? 'Keep pushing: the group will sit up for you' : 'Nobody’s waiting. Chase!');
     else if(kind==='back')showLapToast('Back in the group','Get on a wheel and recover');
@@ -4033,7 +4033,7 @@
     if(speedGroup){
       const s=speedGroup;
       if(!s.member || !s.optimal || s.activeSprint || s.openEffort || s.member.regroup)return null;
-      if(s.rolling)return {mode:'easy',low:0,high:s.optimal.low};
+      if(s.rolling)return {mode:'easy',low:0,high:Math.max(50,s.optimal.need)};
       return {mode:s.pulling ? 'pull' : 'follow',low:s.optimal.low,high:s.optimal.high};
     }
     if(!pacelineCount())return null;
@@ -4074,7 +4074,7 @@
     }else displayPower(null,now);
     if(!benchmarkPage)groupUI.paint(point,ride.speed,watts,now);
     ridgeSaturdayHud.paint(saturday && speedGroup?.director===saturday && !ride.finished ? saturday : null,{imperial:settings.units==='imperial'});
-    effortBar.update(now,watts,settings.effortBarShow ? effortTarget(point) : null,ride.active);
+    effortBar.update(now,watts,settings.effortBarShow ? effortTarget(point) : null);
     if(!el('lap-toast').hidden && now>lapToastUntil)el('lap-toast').hidden=true;
     const warmup=ride.finished ? null : currentWarmup();
     el('pacer-warmup-hud').hidden=!warmup;
@@ -4352,8 +4352,9 @@
     if(fixed!=null)return fixed;
     // On a pull: the middle of the pull target. On the wheel: a touch over the top of the range,
     // which the wheel lock soaks up, so the sim closes any gap and rolls up to speed with the group.
+    // Once it's settled on the wheel it sits in the green, like you would.
     const want=speedGroup?.member && speedGroup.optimal && !speedGroup.activeSprint ?
-      speedGroup.pulling ? speedGroup.optimal.high : Math.max(speedGroup.optimal.high*1.15+15,
+      speedGroup.pulling ? speedGroup.optimal.need*1.08 : speedGroup.settled ? speedGroup.optimal.need+8 : Math.max(speedGroup.optimal.need*1.24+25,
         groupPower(speedGroup.member.speed+.4,earth?.pose().grade ?? 0,settings.mass+8,.3)) : null;
     if(want==null){simGroupWatts=null;return settings.power;}
     simGroupWatts=simGroupWatts==null ? want : simGroupWatts+(want-simGroupWatts)*.15;

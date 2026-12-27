@@ -124,40 +124,26 @@
   }
 }
 
-/* Paceline effort bar: green when your power holds your place, red when you're short,
-   orange when the extra watts are wasted (they can't move you up the line). */
+/* Hold-your-place bar for the ride panel and compact layouts: one slim line. The clean layout shows
+   the same thing inside the power box (.zw-hold in ride-clean.css). */
 .effort-bar {
-  position: absolute; z-index: 12; top: .6rem; left: 50%; translate: -50% 0;
-  width: min(22rem, 60%); padding: .4rem .55rem .45rem;
-  border: 1px solid #4a675d; border-radius: .55rem; background: #101d19eb;
-  box-shadow: 0 .2rem .65rem #0005; color: #f3f9f6; font-size: .78rem; pointer-events: none;
+  position: absolute; z-index: 12; top: .6rem; left: 50%; translate: -50% 0; box-sizing: border-box;
+  width: min(20rem, 46%); padding: .4rem .7rem; display: grid; grid-template-columns: 4.8rem 1fr; gap: .6rem; align-items: center;
+  border: 1px solid #ffffff2b; border-radius: .6rem; background: #101d19eb; color: #f3f9f6; font-size: .85rem; pointer-events: none;
 }
-.effort-bar[hidden] { display: none; }
+.effort-bar[hidden], .view[data-look="clean"] .effort-bar { display: none; }
 .view:has(#pacer-warmup-hud:not([hidden])) .effort-bar { top: 3.2rem; }
-.effort-track { position: relative; height: .7rem; border-radius: .35rem; overflow: hidden; background: #1c2c27; }
-.effort-zones {
-  position: absolute; inset: 0; opacity: .55;
-  background: linear-gradient(90deg, #f0646b 0 var(--low,40%), #8fe34f var(--low,40%) var(--high,60%), #ffa94d var(--high,60%) 100%);
-}
-.effort-bar[data-state=easy] .effort-zones { background: linear-gradient(90deg, #6fb4d8 0 var(--high,60%), #ffa94d var(--high,60%) 100%); }
+.effort-track { position: relative; height: .6rem; }
+.effort-zones, .zw-hold { background: linear-gradient(90deg, #d6525a 0 30%, #7ed957 30% 70%, #f59a3c 70%); }
+.effort-zones { position: absolute; inset: 0; border-radius: .3rem; }
 .effort-marker {
-  position: absolute; top: -.1rem; bottom: -.1rem; width: .3rem; margin-left: -.15rem;
+  position: absolute; top: -.15rem; bottom: -.15rem; width: .3rem; margin-left: -.15rem;
   border-radius: .15rem; background: #fff; box-shadow: 0 0 .25rem #000a; transition: left .25s linear;
 }
-.effort-text { display: flex; justify-content: space-between; gap: .5rem; margin-top: .3rem; font-variant-numeric: tabular-nums; }
-.effort-label { font-weight: 750; }
-.effort-detail { color: #b9cdc4; white-space: nowrap; }
-.effort-bar[data-state=optimal] { border-color: #8fe34f; }
-.effort-bar[data-state=optimal] .effort-label { color: #baf16b; }
-.effort-bar[data-state=low] { border-color: #f0646b; }
-.effort-bar[data-state=low] .effort-label { color: #fa8387; }
-.effort-bar[data-state=high] { border-color: #ffa94d; }
+.effort-label { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.effort-bar[data-state=optimal] .effort-label { color: #a6f07c; }
+.effort-bar[data-state=low] .effort-label { color: #ff8d92; }
 .effort-bar[data-state=high] .effort-label { color: #ffb261; }
-.effort-bar[data-state=push] .effort-label { color: #9fd8ff; }
-.effort-bar[data-state=easy] .effort-label { color: #9fd8ff; }
-@media (orientation: landscape) and (max-height: 540px) {
-  .effort-bar { width: min(19rem, 46%); font-size: .7rem; padding: .3rem .45rem .35rem; }
-}
 
 /* Large pull warning: amber countdown before your turn, green "ramp up" as it starts,
    red if you're well short of the pull target. */

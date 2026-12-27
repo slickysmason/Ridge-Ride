@@ -93,7 +93,6 @@
   position:absolute; z-index:12; top:var(--clean-gap); left:50%; translate:-50% 0;
   width:clamp(300px,38cqw,520px); display:flex; flex-direction:column; gap:8px; pointer-events:none;
 }
-.view[data-look="clean"] .zw-centre .effort-bar { position:static; translate:none; width:auto; }
 /* Ride panel and compact layouts have no speed strip, but the draft power bar (and a workout's
    target box) still sit top centre. */
 .view:not([data-look="clean"]) .zw-centre:has(> :is(.effort-bar,.wo-target):not([hidden])) {
@@ -125,6 +124,17 @@
 .zw-zones i:nth-child(4){background:#facc15}.zw-zones i:nth-child(5){background:#f97316}.zw-zones i:nth-child(6){background:#ef4444}
 .zw-zone-mark { position:absolute; top:-3px; bottom:-3px; width:4px; margin-left:-2px; background:#fff; border-radius:2px; box-shadow:0 0 4px #000; transition:left .3s; }
 .zw-zone-mark[hidden] { display:none; }
+/* In a group the power box shows how hard to ride to hold your place (effort-bar.js). */
+.zw-hold,.zw-hold-word { display:none; }
+.zw-tile[data-hold] .zw-zones { height:9px; } .zw-tile[data-hold] .zw-zones > :not(.zw-hold) { visibility:hidden; }
+.zw-tile[data-hold] .zw-hold { display:block; position:absolute; inset:0; }
+.zw-hold b { position:absolute; top:-3px; bottom:-3px; width:5px; margin-left:-2.5px; border-radius:3px; background:#fff; box-shadow:0 0 4px #000; transition:left .25s linear; }
+.zw-tile[data-hold] .zw-hold-word { display:block; margin-left:auto; font-weight:800; font-size:1.05rem; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.zw-tile[data-hold] .zw-power { gap:4px; padding-right:9px; }
+#ride-screen .view[data-hud="mobile"] .zw-tile[data-hold] .zw-hold-word { font-size:.9rem; letter-spacing:-.01em; }
+.zw-tile[data-hold="optimal"] .zw-power :is(strong,.zw-hold-word) { color:#a6f07c; }
+.zw-tile[data-hold="low"] .zw-power :is(strong,.zw-hold-word) { color:#ff8d92; }
+.zw-tile[data-hold="high"] .zw-power :is(strong,.zw-hold-word) { color:#ffb261; }
 .zw-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; padding:8px 14px 9px; }
 .zw-grid strong { display:block; font-size:1.45rem; font-weight:800; line-height:1.1; }
 .zw-grid small { color:#b8c4cf; font-size:.64rem; font-weight:700; letter-spacing:.04em; }
@@ -173,3 +183,10 @@
 #ride-screen .view[data-hud="mobile"][data-look="clean"] .zw-group { display:none !important; }
 /* No picture-in-picture launch camera any more. */
 .launch-cam { display:none !important; }
+
+/* Phone held upright: the speed strip sits under the map instead of on top of the power box. */
+@media (orientation:portrait) and (max-width:520px) {
+  #ride-screen .view[data-look="clean"] .zw-centre { top:206px; left:auto; right:6px; translate:none; width:calc(100% - 184px); min-width:0; }
+  #ride-screen .view[data-look="clean"] .zw-strip { padding:6px 10px 7px; }
+  .zw-tile[data-hold] .zw-power small { display:none; }
+}
