@@ -31,7 +31,7 @@ const ridgeReplay=(()=>{
     }
     const d=scene.saturday;
     buffer.push({t:scene.t,p:poseOf(scene.point),lane:scene.lane,phase:scene.phase,speed:scene.speed,watts:scene.watts ?? 0,bots,
-      car:d?.car ? {...d.car} : null,sleigh:d?.sleigh ? {...d.sleigh} : null,rocket:d?.rocket ? {...d.rocket} : null});
+      car:d?.car ? {...d.car} : null,sleigh:d?.sleigh ? {...d.sleigh} : null,rocket:d?.rocket ? {...d.rocket} : null,tale:scene.tale ?? null});
     while(buffer.length && buffer[0].t<scene.t-KEEP)buffer.shift();
     for(const clip of [...waiting])if(scene.t>=clip.to){waiting.splice(waiting.indexOf(clip),1);keep(clip,scene);}
     big(scene);
@@ -102,7 +102,7 @@ const ridgeReplay=(()=>{
     cape:{fov:50,place(c,o,u,s){const [x,z]=s.launch;o.set(c.x-x*8.5,c.y+1.2,c.z-z*8.5);},aim(c,o,s){const [x,z]=s.launch;o.set(c.x+x*20,c.y+6.6,c.z+z*20);}},
     sky:{fov:62,place(c,o,u,s){o.set(c.x-s.fx*7+s.rx*2.2,c.y+1.5,c.z-s.fz*7+s.rz*2.2);},aim(c,o,s){o.set(c.x+s.fx*20,c.y+5.5,c.z+s.fz*20);}}
   };
-  const plans={sprint:['heli','moto'],finish:['road','crane'],santa:['low','sky'],effort:['side','moto'],nemesis:['heli','side'],speed:['road','moto'],climb:['heli','low'],hard:['moto','heli'],again:['side','road'],heart:['low','moto'],
+  const plans={sprint:['heli','moto'],finish:['road','crane'],santa:['low','sky'],effort:['side','moto'],nemesis:['heli','side'],jump:['crane','moto'],story:['heli','low'],moon:['cape','low'],chase:['low','moto'],choice:['side','road'],speed:['road','moto'],climb:['heli','low'],hard:['moto','heli'],again:['side','road'],heart:['low','moto'],
     start:['crane','side'],rocket:['cape','sky'],bridge:['low','heli'],back:['heli','side'],storm:['sky','low'],win:['road','moto']};
 
   // ---------- Playback ----------
@@ -195,7 +195,8 @@ const ridgeReplay=(()=>{
       copy.talk=now.talk ?? '';copy.talkUntil=now.talk ? performance.now()+250 : 0;
       bots.push(copy);
     }
-    return {point:pose(a.p,b.p),lane:mix(a.lane,b.lane,u),phase:mix(a.phase,b.phase,u),speed:mix(a.speed,b.speed,u),watts:mix(a.watts,b.watts,u),bots,car:a.car,sleigh:a.sleigh,rocket:a.rocket};
+    return {point:pose(a.p,b.p),lane:mix(a.lane,b.lane,u),phase:mix(a.phase,b.phase,u),speed:mix(a.speed,b.speed,u),watts:mix(a.watts,b.watts,u),bots,car:a.car,sleigh:a.sleigh,rocket:a.rocket,
+      tale:a.tale && b.tale ? {...a.tale,gap:mix(a.tale.gap,b.tale.gap,u),saturn:mix(a.tale.saturn,b.tale.saturn,u)} : a.tale ?? null};
   }
   // The road of an Earth clip, as the drawing code expects a route.
   function roadOf(clip){

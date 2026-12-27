@@ -38,7 +38,7 @@ const ridgeFilms=(()=>{
       road:clip.road?.map(packPose) ?? null,
       samples:clip.samples.filter((_,i)=>i%2===0 || i===clip.samples.length-1).map(s=>({t:r2(s.t),p:packPose(s.p),v:[r2(s.lane),r2(s.phase),r2(s.speed),Math.round(s.watts)],
         b:s.bots.map(b=>[number(b.bot),r2(b.d),r2(b.lane),r2(b.phase),r2(b.speed),b.peel ? 1 : 0,b.pose ? packPose(b.pose) : 0,...(b.talk ? [b.talk] : [])]),
-        ...(s.car ? {car:plain(s.car)} : {}),...(s.sleigh ? {sleigh:plain(s.sleigh)} : {}),...(s.rocket ? {rocket:plain(s.rocket)} : {})}))})),riders};
+        ...(s.car ? {car:plain(s.car)} : {}),...(s.sleigh ? {sleigh:plain(s.sleigh)} : {}),...(s.rocket ? {rocket:plain(s.rocket)} : {}),...(s.tale ? {tale:plain(s.tale)} : {})}))})),riders};
   }
 
   // ---------- The roads ----------
@@ -92,7 +92,7 @@ const ridgeFilms=(()=>{
       clip.prepare=async()=>{
         const samples=item.samples.map(s=>({t:s.t,p:openPose(s.p),lane:s.v[0],phase:s.v[1],speed:s.v[2],watts:s.v[3],
           bots:s.b.map(b=>({bot:riders[b[0]],d:b[1],lane:b[2],phase:b[3],speed:b[4],peel:Boolean(b[5]),pose:b[6] ? openPose(b[6]) : null,talk:b[7] ?? null})),
-          car:s.car ?? null,sleigh:s.sleigh ?? null,rocket:s.rocket ?? null}));
+          car:s.car ?? null,sleigh:s.sleigh ?? null,rocket:s.rocket ?? null,tale:s.tale ?? null}));
         if(!item.road){
           clip.route=film.map==='seminole' ? SeminoleRoute : film.map==='seminole-reverse' ? ReverseSeminoleRoute : Route;
           clip.samples=samples;return true;

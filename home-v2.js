@@ -60,11 +60,12 @@
   const gameActive = () => ['mode-courier', 'mode-heist', 'mode-outbreak'].some(pressed);
   const trainingActive = () => pressed('workout-open') || pressed('mode-buckets') || pressed('mode-race');
   const types = [
-    ['club', 'ride', 'The Saturday Ride', 'New! The regulars, their habits, and today’s real weather. Calls, cars, surges and sprints.', () => {
+    ['club', 'ride', 'The Saturday Ride', 'The regulars, their habits, and today’s real weather. Calls, cars, surges and sprints.', () => {
       // Nothing picked yet: it belongs on the Seminole Saturday loop.
       if (!inEarth() && !inGraniteWorld() && !inUploaded()) chooseMap('seminole');
       company('club')();
     }, () => !gameActive() && !trainingActive() && $('pace-mode').value === 'club'],
+    ['story', 'story', 'Story Ride', 'New! Six episodes through old Florida. Your legs make the choices.', () => window.ridgeStory?.open(), () => false],
     ['solo', 'ride', 'Solo ride', 'Just you and the road.', company('solo'), () => !gameActive() && !trainingActive() && $('pace-mode').value === 'solo'],
     ['pacers', 'ride', 'Ride with pacers', 'Bots at a target power to chase or draft behind.', company('pacers'), () => !gameActive() && !trainingActive() && ['pacers', ''].includes($('pace-mode').value)],
     ['traditional', 'ride', 'Traditional Paceline', 'Ridden to power: set the pull W/kg, the draft follows. Speed comes from the effort.', company('traditional'), () => !gameActive() && !trainingActive() && $('pace-mode').value === 'traditional'],

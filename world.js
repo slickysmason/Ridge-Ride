@@ -1344,6 +1344,13 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
       roadWildlife??=createRoadWildlife(T,(x,z)=>map.scenery.ground(x,z) ?? 0);
       roadWildlife.update(map.scene,earth,route,point,performance.now()/1000);
     }
+    // The story ride: another year along the same road (story-world.js).
+    const tale=storyNow(settings);
+    if(earth && typeof createStoryScene==='function' && (storyScene || tale)){
+      storyScene??=createStoryScene(T);
+      map.scenery.era?.(tale?.era ?? null);
+      storyScene.update(map.scene,camera,route,point,tale,{ground:(x,z)=>map.scenery.ground(x,z),lane,time:tale?.time ?? time,dt:delta});
+    }
     map.renderedRiders=drawRideBots(map.riders,map.makeRider,bots,helpers,route,route,point,true,sprinters,map.makeDistant);
     const root=map.player.group.position;
     const sin=Math.sin(point.yaw),cos=Math.cos(point.yaw);
@@ -1472,6 +1479,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
   }
 
   function draw(point, phase, settings, delta, ghost, speed, speedUnit, bots, playerLane, rideTime, route = Route, courier = null, botRoute = Route, encounter = null, crashProgress = null, helpers = [], stationView = false, sprinters = [], outbreak = null, lookBehind = false) {
+    storySky(route.earth ? storyNow(settings) : null);
     if(!route.earth && earthVisible){earthWorld.scenery.suspend();earthVisible=false;}
     if(route.earth || route===SeminoleRoute || route===ReverseSeminoleRoute) {
       if(route.earth && !earthVisible){mappedWorld?.scenery.suspend();earthVisible=true;}
@@ -1629,6 +1637,25 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
   let themeParticles = null, themeKey = 'none', themeFall = 0;
   let themeStars = null, headlight = null, taillight = null, lightTarget = null;
   const themeForward = new T.Vector3();
+  // Which year to show: live from the story, or the one a replay clip was filmed in.
+  let storyScene = null, storyEra = null, storyTheme = null, storyDark = 0;
+  const storyNow = settings => settings.shot ? (settings.era ? {era:settings.era.name, time:performance.now()/1000, film:settings.era.cast ?? {}} : null) : window.ridgeStory?.scene ?? null;
+  function storySky(tale) {
+    const era = tale?.era && typeof storyLooks !== 'undefined' && storyLooks[tale.era] ? tale.era : null;
+    const dark = Math.round((tale?.storm ?? 0) * 10) / 10;
+    if (era === storyEra && dark === storyDark) return;
+    // A Christmas, night or autumn theme belongs to today: it waits while you're away.
+    if (era && storyTheme === null && themeKey !== 'none') { storyTheme = themeKey; setTheme('none'); }
+    const back = !era && storyTheme !== null ? storyTheme : null;
+    storyEra = era; storyDark = dark;
+    if (era) {
+      const look = storyLooks[era];
+      setLiveSky(dark ? {...look, gloom:dark*.8, strength:look.strength*(1-.45*dark), ambient:look.ambient*(1-.25*dark), density:look.density*(1+.7*dark)} : look);
+    } else {
+      setLiveSky(null);
+      if (back !== null) { storyTheme = null; setTheme(back); }
+    }
+  }
   let orlandoSkyline = null, spaceCenter = null, saturdayScene = null, roadWildlife = null;
   function buildThemeProp(kind) {
     const group = new T.Group();
@@ -1958,9 +1985,11 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     return themeKey;
   }
 
-  if (debugFrames) Object.assign(window.__ridgeWorld, { forest, grass, mapped: () => (earthVisible ? earthWorld : mappedWorld), theme: { set: setTheme, update: updateThemeProps } });
+  if (debugFrames) Object.assign(window.__ridgeWorld, { story: () => storyScene, forest, grass, mapped: () => (earthVisible ? earthWorld : mappedWorld), theme: { set: setTheme, update: updateThemeProps } });
   const api = {
-    draw, setLighting, setLiveSky, flashSky, setQuality, setTheme, setJerseyColor, setJerseySuit,
+    draw, setLighting, setLiveSky, flashSky, setQuality,
+    // The picker re-asserts its theme every couple of seconds: while you're in another year it's kept for later.
+    setTheme(key) { if (storyEra) { storyTheme = key; return key; } return setTheme(key); }, setJerseyColor, setJerseySuit,
     sceneryReady(route,point) {
       if(route.earth)return earthWorld?.graph===route.earth.graph && earthWorld.scenery.ready(point);
       if(route===SeminoleRoute || route===ReverseSeminoleRoute)return mappedWorld?.scenery.ready(point) ?? false;

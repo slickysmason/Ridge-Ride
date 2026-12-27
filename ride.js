@@ -122,7 +122,7 @@
     cadenceTime:0, cadenceSum:0, maxCadence:0, heartTime:0, heartSum:0, maxHeart:0, maxSpeed:0 });
   let rideMetrics = newRideMetrics();
   let historyCapture=null;
-  let selectedWorkout=null, structuredRide=null, structuredCueAt=0, structuredCue='',earth=null,earthRiders=null;
+  let storyRide=null, storyTale=null, selectedWorkout=null, structuredRide=null, structuredCueAt=0, structuredCue='',earth=null,earthRiders=null;
   let earthClimbAnchor=null,earthElevationVersion=-1,earthPreviousHeight=null;
   let summitTimer=null,mountainPacer=0;
   window.addEventListener('ridge-earth-data',()=>{dirty=true;});
@@ -773,7 +773,7 @@
     distance.value=Number((groupSettings.warmupMetres/unit.majorMetres).toFixed(3));
   }
   const inGranite = () => Boolean(earth?.graph.granite);
-  const earthDensity = () => benchmarkPage ? 'busy' : raceEntry ? 'off' : inGranite() ? graniteUI.traffic() : earthUI.population();
+  const earthDensity = () => benchmarkPage ? 'busy' : storyRide || selectedWorkout?.story ? 'off' : raceEntry ? 'off' : inGranite() ? graniteUI.traffic() : earthUI.population();
   const pacerOffsets = [0,-.3,.3,-.6,.6,-.9,.9,1.2];
   const defaultPacerTarget = i => range(Math.round((pacerEffort()+pacerOffsets[i])*10)/10,1,9);
   const targetEfforts = () => pacerTargets.map((value,i) => i===0 && inGranite() && mountainPacer ? mountainPacer : value ?? defaultPacerTarget(i));
@@ -1860,10 +1860,14 @@
     announcedSprint=null;
     pauseWorkout();
     // A ramp test is built in watts for the FTP it was started with, so its steps stay 100 W, 120 W…
+    // A story starts from the top every time: last ride's choices don't stick to its workout.
+    if(selectedWorkout?.story)selectedWorkout=storyPlan(selectedWorkout.story.episode,selectedWorkout.story.effort);
     structuredRide=selectedWorkout ? new StructuredRide(selectedWorkout,selectedWorkout.test?.kind==='ramp' ? selectedWorkout.test.ftp : riderFtp) : null;
     if(selectedWorkout || courier || heist || outbreak)bucketTraining.clear();
     else bucketTraining.reset();
     structuredCue='';
+    if(storyRide && !selectedWorkout?.story){storyRide=null;ridgeStory.end();}
+    if(selectedWorkout?.story)storyTale=null,storyRide=ridgeStory.begin(structuredRide,selectedWorkout,storySetup());
     syncStructuredView();
     mapped = nextMap;
     graniteUI.resetRide();
@@ -2233,7 +2237,7 @@
   }
   // The sun moves as you ride: from 7:00 this morning, or from right now.
   function saturdaySky(now){
-    if(now<skyAt)return;
+    if(storyRide || now<skyAt)return;               // a story brings its own sky (storySky in world.js)
     skyAt=now+(saturday ? 4000 : 1500);
     if(!world?.setLiveSky)return;
     if(!saturday || groupSettings.clubSky==='off' || speedGroup?.director!==saturday){world.setLiveSky(null);return;}
@@ -2306,7 +2310,7 @@
     if(!ride.time && bucketTraining.enabled())bucketTraining.reset();
     if (!benchmarkPage && !historyCapture && trainerInfo) {
       const startedAt=Date.now();
-      const mode=structuredRide ? 'Structured workout' : outbreak ? 'Zombie Outbreak' : heist ? 'Teddy Heist' : courier ? 'Courier Run' :
+      const mode=storyRide ? 'Story ride' : structuredRide ? 'Structured workout' : outbreak ? 'Zombie Outbreak' : heist ? 'Teddy Heist' : courier ? 'Courier Run' :
         bucketTraining.enabled() ? 'Power Buckets' : speedGroup ? 'Group Ride' : groupMode==='traditional' ? 'Traditional Paceline' :
         inGranite() ? 'Granite Pass World' : earth ? 'Central Florida' : 'Free Ride';
       const title=selectedWorkout?.title ?? (inGranite() ? earth.itinerary?.name ?? 'Granite Pass World · '+earth.pose().name :
@@ -2483,6 +2487,7 @@
       draw(frame){
         window.ridgeSaturday={director:{car:frame.car,sleigh:frame.sleigh,rocket:frame.rocket},rain:0};
         Object.defineProperty(rides,'fov',{value:frame.shot.fov,configurable:true});
+        Object.defineProperty(rides,'era',{value:frame.tale ? {name:frame.tale.era,cast:frame.tale} : null,configurable:true});
         Object.defineProperty(rides,'shot',{value:frame.shot,configurable:true});
         world.draw(frame.point,frame.phase,rides,Math.max(.001,frame.dt),null,frame.speed*unit.speedFactor,unit.speed,frame.bots,frame.lane,frame.time,frame.route,null,frame.route,null,null,[],false,[],null,false);
       },
@@ -2509,7 +2514,8 @@
   function saveAndEndRide(withSummary=true) {
     replayNote=formatDistance(ride.travelled)+' in '+formatTime(ride.time)+(rideMetrics.powerTime ? ' · '+Math.round(rideMetrics.work/rideMetrics.powerTime)+' watts average' : '');
     ridgeReplay.closing('Rolling home',replayNote);
-    const coffee=coffeeStop();
+    const coffee=coffeeStop(),tale=storyRide ? ridgeStory.finish() : storyTale;
+    storyRide=storyTale=null;
     const summaryRows=withSummary && ride.time>0 ? rideSummaryStats() : null, rideSeconds=ride.time;
     pauseWorkout();
     saveHistory(performance.now());
@@ -2518,14 +2524,17 @@
     const stored=save('ridge-ride-last-session-v1',summary);
     paintSavedRide(summary,stored);
     returnToSetup();
+    if(tale)selectedWorkout=null;
     reset();
     if (summaryRows) showRideSummary(summaryRows,stored,fit,rideSeconds,summary.source==='Simulator');
     if (coffee) ridgeSeason.open(coffee,{festive:december(),replay:ridgeReplay.ready ? dialog=>watchReplay([dialog,el('ride-summary')]) : null});
+    if (tale) ridgeStory.curtain(tale,{replay:ridgeReplay.ready ? dialog=>watchReplay([dialog,el('ride-summary')]) : null});
     syncSuit();
   }
   el('finish-done').addEventListener('click',()=>saveAndEndRide(false));
   function discardRide() {
     ridgeReplay.reset();
+    if(storyRide || storyTale){storyRide=storyTale=null;ridgeStory.end();selectedWorkout=null;}
     if(historyCapture)void rideCalendarStore.deleteCheckpoint(historyCapture.info.id).catch(()=>{});
     // Throw the ride away: no history entry, and drop its FIT from the download slot.
     if (workout && recentFit?.startedAt===workout.startedAt) {
@@ -3282,6 +3291,8 @@
     ridgeReplay.closing(race ? 'The finish' : 'Across the line',replayNote);
     ride.active = false;
     finishSpeed = ride.speed;
+    // The episode counts from here, whatever you do next.
+    if(storyRide){storyTale=ridgeStory.finish();storyRide=null;}
     if(freeRide() && !ride.preview && !ride.turned)workout?.markLap(now,trainerSample(now));
     if (freeRide()) ride.speed = 0;
     pauseWorkout(now);
@@ -4413,6 +4424,7 @@
     if(Number.isFinite(watts) && (!trace.length || structuredRide.elapsed-trace.at(-1)[0]>=1 || structuredRide.elapsed<trace.at(-1)[0]))
       trace.push([structuredRide.elapsed,Math.round(watts)]);
     const cue=structuredRide.advance(seconds,cadence,watts);
+    if(storyRide){try{storyRide.step(seconds,watts);}catch(error){raceFault('story',error);}}
     if(testRunning())watchTest(seconds,cadence,watts);
     if(cue){
       structuredCue=cue;structuredCueAt=performance.now();
@@ -4645,6 +4657,34 @@
     button.click();
     return true;
   }
+  // ---------- The story ride (story.js) ----------
+  function storySetup(){
+    return {name:(sprintLineup.name || '').trim().split(/\s+/)[0].replace(/^you$/i,''),
+      sound:()=>settings.rideAudio,
+      mark:(kind,title,detail,options)=>ridgeReplay.mark(kind,title,detail,options),
+      ask:trainerInfo ? prompt=>window.ridgeCoach?.quick?.(prompt) : null};
+  }
+  // Loads the episode's road and sets off. Returns what to tell the rider if it can't.
+  async function startStory(plan,episode){
+    if(benchmarkPage || document.body.dataset.screen!=='setup')return 'Finish the ride you’re on first.';
+    if(!ensureWorld())return 'The 3D view could not start on this device.';
+    const route=featuredRoutes.find(item=>item.id===episode.route) ?? featuredRoutes[0];
+    if(courier || heist || outbreak)selectMode('ride');
+    bucketTraining.clear();
+    if(groupMode && groupMode!=='solo')chooseCompany('solo');
+    raceEntry=null;warmupRace=null;
+    window.dispatchEvent(new CustomEvent('ridge-choose-map',{detail:'earth'}));
+    const graph=await earthUI.florida();
+    await graph.loadTiles(route.tiles,{roadsOnly:true});
+    const planned=earthPlanner.restore(graph,route);
+    if(document.body.dataset.screen!=='setup')return '';
+    selectedWorkout=plan;
+    prepareEarthRide(graph,planned.start,planned.itinerary);
+    window.dispatchEvent(new Event('ridge-uploaded-route-selected'));
+    openRide();
+    return '';
+  }
+  ridgeStory.bind({start:startStory,name:()=>(sprintLineup.name || '').split(' ')[0]});
   raceUI.bind({ftp:()=>riderFtp,kg:()=>settings.mass,start:startRace,name:()=>(sprintLineup.name || '').split(' ')[0]});
   ridgeCareer.bind({ftp:()=>riderFtp,kg:()=>settings.mass,name:()=>sprintLineup.name || 'You',
     real:()=>Boolean(trainerInfo) && hasFreshPower()});
@@ -5253,7 +5293,8 @@
       }
       if(ride.active && !benchmarkPage && !outbreak && !heist && !courier){
         if(race)raceFilm();
-        ridgeReplay.record({t:ride.time,point,lane:playerLane,phase:ride.phase,speed:ride.speed,watts,bots:drawnBots,route,saturday:window.ridgeSaturday?.director});
+        ridgeReplay.record({t:ride.time,point,lane:playerLane,phase:ride.phase,speed:ride.speed,watts,bots:drawnBots,route,saturday:window.ridgeSaturday?.director,tale:storyRide?.scene && storyRide.era!=='now' ? storyRide.cast : null});
+        if(storyRide)ridgeStory.frame();
       }
       world?.draw(point, ride.phase, settings, Math.min(.25,renderInterval/1000), crashed ? null : ghostAt(lapTime()), (outbreak?.virtualSpeed ?? ride.speed) * unit.speedFactor, unit.speed,
         drawnBots, playerLane, ride.time, route, courier, pack.route, outbreak || settings.bearChallenge || crashed ? chaser : null,

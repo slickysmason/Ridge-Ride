@@ -162,6 +162,7 @@ const coachVoice=(()=>{
       if(!device)pickDevice();
       const utterance=new SpeechSynthesisUtterance(spoken(message));
       if(device)utterance.voice=device;
+      if(message.pitch){utterance.rate=message.rate ?? 1.05;utterance.pitch=message.pitch;utterance.onend=utterance.onerror=()=>message.done?.();speechSynthesis.speak(utterance);return;}
       // A touch faster and lower than the default sounds less like a robot reading.
       utterance.rate=message.priority>=3 ? 1.18 : 1.06;
       utterance.pitch=message.priority>=3 ? 1.05 : .92;
@@ -215,7 +216,41 @@ const coachVoice=(()=>{
   }
   // Just connected or signed in: forget that he was unavailable a moment ago.
   for(const name of ['ridge-coach-connected','ridge-account-changed'])window.addEventListener(name,()=>{offUntil=0;});
-  return {status:()=>status,say,prefetch,stop:clear,voices,ready,lastError:()=>lastError,personas,on(fn){listeners.push(fn);},
+  /* ---------- Characters (story.js) ----------
+     The same voices, cache and mixer as the coach, but each line has its own actor: {text, style,
+     voice, pitch, rate}. Pitch and rate are for the phone's own voice, when Gemini isn't there. */
+  const partKey=item=>'story|'+item.voice+'|'+item.text;
+  const parts=new Map();
+  function rehearse(item){
+    const key=partKey(item);
+    if(!parts.has(key))parts.set(key,(async()=>{
+      const hit=await cached(key);
+      if(hit)return hit;
+      if(!(await ready()))return null;
+      try{
+        const blob=await window.ridgeCoach.speak(item.text,item.style,item.voice);
+        if(blob && blob.size>200){void store(key,blob);return blob;}
+      }catch(error){
+        lastError=error.message;
+        if([401,403,429,503].includes(error.status))offUntil=Date.now()+(error.status===429 ? 20 : 15)*60000;
+      }
+      parts.delete(key);
+      return null;
+    })());
+    if(parts.size>60)parts.delete(parts.keys().next().value);
+    return parts.get(key);
+  }
+  // Resolves when the line has been said.
+  async function perform(item,real=true){
+    const blob=real ? await Promise.race([rehearse(item),new Promise(resolve=>setTimeout(()=>resolve(null),1200))]) : null;
+    if(blob){await play(blob,{...item,priority:1});return 'voice';}
+    await new Promise(done=>{
+      setTimeout(done,2500+item.text.length*85);
+      if('speechSynthesis' in window)deviceSay({...item,priority:1,done});else done();
+    });
+    return 'device';
+  }
+  return {rehearse,perform,status:()=>status,say,prefetch,stop:clear,voices,ready,lastError:()=>lastError,personas,on(fn){listeners.push(fn);},
     setPersona(value){persona=personas[value] ? value : 'hoops';},
     // A sample, for the settings: proves the token, the key and the voice all work.
     async preview(voice,name=''){

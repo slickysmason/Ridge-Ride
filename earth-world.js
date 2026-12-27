@@ -214,6 +214,8 @@ function createEarthScenery(T,scene,graph,asphalt,invalidate=()=>{}){
   const trimMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
   const paintMat=new T.MeshBasicMaterial({vertexColors:true});
   const buildingMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  // Houses and shops get their own material so the story ride can take you back to before them.
+  const houseMat=buildingMat.clone();
   const waterMat=new T.MeshPhongMaterial({map:rippleMap,color:0x6f97aa,shininess:46,specular:0x9fc6d8,side:T.DoubleSide});
   // Fresnel lift: water brightens and cools toward grazing angles, which is what makes a flat
   // polygon read as a surface rather than paint. The ripple map already scrolls, so no new uniform.
@@ -282,6 +284,35 @@ function createEarthScenery(T,scene,graph,asphalt,invalidate=()=>{}){
   pole.position.y=1.39;sign.add(pole);
   const plaque=new T.Mesh(new T.PlaneGeometry(2.9,.48),new T.MeshBasicMaterial({map:plaqueTexture,side:T.DoubleSide}));
   plaque.position.y=2.58;sign.add(plaque);scene.add(sign);
+
+  /* The story ride's past (story-world.js): sand and brick roads, no houses, lamps, lane paint or street
+     signs. Pass null for today. */
+  const oldRoads={};
+  const surfaces={
+    sand:()=>texture(256,(ctx,s)=>{const img=ctx.createImageData(s,s);for(let z=0;z<s;z++)for(let x=0;x<s;x++){const v=random(x+3,z+8)*20+noise(x/21,z/33)*34+(Math.abs((x%128)-64)<13 ? -16 : 0);img.data.set([188+v,166+v,126+v*.9,255],(z*s+x)*4);}ctx.putImageData(img,0,0);}),
+    brick:()=>texture(256,(ctx,s)=>{ctx.fillStyle='#6d5a50';ctx.fillRect(0,0,s,s);for(let row=0;row<16;row++)for(let i=-1;i<6;i++){const v=random(row+4,i+9),x=i*48+(row%2)*24;ctx.fillStyle='rgb('+Math.round(150+v*44)+','+Math.round(76+v*34)+','+Math.round(60+v*24)+')';ctx.fillRect(x+2,row*16+2,44,12);}}),
+    trail:()=>texture(256,(ctx,s)=>{const img=ctx.createImageData(s,s);for(let z=0;z<s;z++)for(let x=0;x<s;x++){const v=random(x+31,z+5)*26+noise(x/17,z/25)*44;img.data.set([134+v,118+v,80+v*.8,255],(z*s+x)*4);}ctx.putImageData(img,0,0);})};
+  const oldEras={river:['sand',0xffffff,0xe8e2b8],freeze:['sand',0x9aa6bd,0xa9b9d6],boom:['brick',0xffffff,0xf3edc4],ice:['trail',0xffffff,0xf4dc92],apollo:[null,0xd8d4cc,0xffffff],between:['brick',0xb49ad8,0xb79ae0]};
+  let eraNow=null;
+  const plainColors={road:roadMat.color.getHex(),ground:groundMat.color.getHex(),back:terrainBacking.material.color.getHex()};
+  function era(name){
+    name=oldEras[name] ? name : null;
+    if(name===eraNow)return;
+    eraNow=name;
+    const [surface,road,ground]=oldEras[name] ?? [null,plainColors.road,plainColors.ground];
+    const map=surface ? oldRoads[surface]??=surfaces[surface]() : roadMap;
+    if(surface==='brick')map.repeat.set(3,3);
+    roadMat.map=map;roadMat.color.setHex(road);
+    // Those textures are already the color of the road, so the dark asphalt tint baked into it is ignored.
+    if(roadMat.vertexColors===Boolean(surface)){roadMat.vertexColors=!surface;roadMat.needsUpdate=true;}
+    groundMat.color.setHex(ground);
+    terrainBacking.material.color.setHex(plainColors.back);if(name)terrainBacking.material.color.multiply(tmpColor.setHex(ground));
+    const old=Boolean(name),town=!old;
+    houseMat.visible=town;
+    for(const material of [paintMat,poleMat,lampMat,plaque.material])material.visible=town || name==='apollo' && material!==lampMat;
+    trimMat.visible=town || name==='apollo';
+    invalidate();
+  }
 
   const cache=new Map(),waterCache=new Map();
   let active=new Set(),waterActive=new Set(),queue=[],key='',signKey='',lastRipple=-Infinity,builds=0,evictions=0;
@@ -607,7 +638,7 @@ function createEarthScenery(T,scene,graph,asphalt,invalidate=()=>{}){
       }
       for(let k=from+1;k<pos.length;k+=3)pos[k]+=base;
     }
-    mesh(group,'Mapped building footprints and facades',pos,buildingMat,colors);
+    mesh(group,'Mapped building footprints and facades',pos,houseMat,colors);
   }
 
   /* ---------------- Neighbourhoods ----------------
@@ -765,7 +796,7 @@ function createEarthScenery(T,scene,graph,asphalt,invalidate=()=>{}){
         }
       }
     }
-    mesh(group,'Neighbourhood houses and plazas',pos,buildingMat,colors);
+    mesh(group,'Neighbourhood houses and plazas',pos,houseMat,colors);
     return (x,z)=>lots.some(l=>Math.abs(l.x-x)<l.r+2 && Math.abs(l.z-z)<l.r+2 && Math.hypot(l.x-x,l.z-z)<l.r+1.5);
   }
 
@@ -1157,10 +1188,12 @@ function createEarthScenery(T,scene,graph,asphalt,invalidate=()=>{}){
       if(vista){vista.geometry.dispose();scene.remove(vista);}
       mountainKit?.dispose();
       christmasKit?.dispose();
-      for(const material of [roadMat,groundMat,trimMat,paintMat,buildingMat,waterMat,plantMat,shadeMat,poleMat,lampMat,terrainBacking.material,plaque.material])material.dispose();
+      for(const texture of Object.values(oldRoads))texture.dispose();
+      for(const material of [roadMat,groundMat,trimMat,paintMat,buildingMat,houseMat,waterMat,plantMat,shadeMat,poleMat,lampMat,terrainBacking.material,plaque.material])material.dispose();
       for(const geometry of [...shared,terrainBacking.geometry,plaque.geometry,pole.geometry])geometry.dispose();
       for(const map of [roadMap,grassMap,rippleMap,shadowMap,plaqueTexture])map.dispose();
     },
+    era,
     diagnostics:()=>({cachedTiles:cache.size,activeTiles:active.size,pendingTiles:queue.length,builds,evictions})
   };
 }
