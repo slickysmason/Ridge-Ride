@@ -11,7 +11,7 @@
   if(!screen || !$('open-ride'))return;
   const make=(tag,name,text)=>{const el=document.createElement(tag);if(name)el.className=name;if(text!==undefined)el.textContent=text;if(tag==='button')el.type='button';return el;};
   const store={get(key){try{return JSON.parse(localStorage.getItem(key));}catch{return null;}},set(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch{}}};
-  const routeKey='ridge-home-route-v1',groupKey='ridge-home-group-v1';
+  const routeKey='ridge-home-route-v1',groupKey='ridge-home-group-v2';
   const pressed=id=>$(id)?.getAttribute('aria-pressed')==='true',company=()=>$('pace-mode').value;
   const imperial=()=>store.get('ridge-ride-settings-v2')?.units==='imperial';
   const far=metres=>(metres/(imperial() ? 1609.344 : 1000)).toFixed(1)+(imperial() ? ' mi' : ' km');
@@ -23,7 +23,7 @@
     '<section class="sh-card" aria-label="Your ride"><img id="sh-image" alt=""><div class="sh-body">'+
     '<button type="button" class="sh-row" id="sh-type" aria-haspopup="dialog"><small>Ride</small><strong></strong><i>Change</i></button>'+
     '<button type="button" class="sh-row" id="sh-where" aria-haspopup="dialog"><small>Where</small><strong></strong><span></span><i>Change</i></button>'+
-    '<button type="button" class="sh-row" id="sh-setup" aria-haspopup="dialog"><small>Setup</small><strong></strong><i>Change</i></button>'+
+    '<button type="button" class="sh-row" id="sh-setup" aria-haspopup="dialog"><small>Setup</small><strong></strong><span></span><i>Change</i></button>'+
     '<div id="sh-extra"></div><div id="sh-go"></div></div></section>'+
     '<button type="button" class="sh-plan" id="sh-plan" hidden><span></span><i>Open</i></button>'+
     '<div class="sh-trainer" id="sh-trainer"></div><div id="sh-notes"></div><div id="sh-park" hidden></div>';
@@ -57,17 +57,22 @@
   }
 
   // ---------- What kind of ride ----------
-  const groups=[['club','The Saturday Ride','The regulars: surges, sprints and banter'],['group','Steady group','One set speed, smooth paceline'],
+  const groups=[['club','The regulars','Surges, sprints and banter'],['group','Steady group','One set speed, smooth paceline'],
     ['traditional','Paceline by power','You set the watts per kilo'],['pacers','Pacers','A few riders to chase or draft']];
   const groupNames=Object.fromEntries(groups.map(([id,name])=>[id,name]));
+  // The Saturday Ride is a place: the loop with the regulars on it. Other roads get a steady group.
+  // Each remembers the kind of group last chosen there.
+  const saturday='The Saturday Ride',spot=()=>onSeminole() ? 'saturday' : 'road';
+  const groupHere=()=>{const kind=store.get(groupKey)?.[spot()];return groupNames[kind] ? kind : onSeminole() ? 'club' : 'group';};
+  function matchGroup(){const now=current();if(now.kind==='group' && now.type!==groupHere())ridingWith(groupHere(),true);}
   function current(){
     for(const [id,name] of [['mode-courier','Courier run'],['mode-heist','Teddy Heist'],['mode-outbreak','Zombie Outbreak']])if(pressed(id))return {kind:'game',name};
     if(pressed('mode-race'))return {kind:'race',name:'Race',setup:'Race settings',open:()=>$('mode-race').click()};
     if(pressed('mode-buckets'))return {kind:'workout',name:'Power Buckets',setup:'Targets',open:()=>$('mode-buckets').click()};
     if(!$('workout-loaded').hidden)return {kind:'workout',name:'Workout'};
-    if(company()==='solo')return {kind:'solo',name:'Ride alone'};
+    if(company()==='solo')return {kind:'solo',name:'Solo ride'};
     const type=groupNames[company()] ? company() : 'pacers';
-    return {kind:'group',type,name:groupNames[type],setup:groupSetup(type),open:()=>$('group-paceline-options').click()};
+    return {kind:'group',type,name:'Group ride',setup:groupNames[type],detail:groupSetup(type),open:()=>$('group-paceline-options').click()};
   }
   function groupSetup(type){
     if(type==='pacers')return 'Riders and power';
@@ -78,7 +83,7 @@
     if(['mode-courier','mode-heist','mode-outbreak','mode-buckets','mode-race'].some(pressed))$('mode-ride').click();
     if(!$('workout-loaded').hidden)$('workout-unload').click();
   }
-  function ridingWith(value){
+  function ridingWith(value,quiet=false){
     const played=['mode-courier','mode-heist','mode-outbreak'].some(pressed);
     plain();
     if(played){                                           // games have their own place, so go back to the road from before
@@ -86,8 +91,7 @@
       if(last==='seminole' || find(last))void pick(last,false);
     }
     $('pace-mode').value=value;
-    $('pace-mode').dispatchEvent(new Event('change',{bubbles:true}));
-    if(groupNames[value])store.set(groupKey,value);
+    $('pace-mode').dispatchEvent(new CustomEvent('change',{bubbles:true,detail:quiet ? 'quiet' : null}));
     setTimeout(paint,80);
   }
   const types=sheet('sh-types','What kind of ride?');
@@ -96,8 +100,8 @@
       types.name.textContent=title;types.back.hidden=false;types.list.replaceChildren(...items.map(item=>row({...item,act:go(item.act)})));types.list.firstChild.focus();};
     types.name.textContent='What kind of ride?';types.back.hidden=true;
     types.list.replaceChildren(
-      row({title:'Ride alone',text:'Just you and the road',icon:'account',on:now.kind==='solo',act:go(()=>ridingWith('solo'))}),
-      row({title:'Group ride',text:'The Saturday regulars, a steady paceline or pacers',icon:'riders',on:now.kind==='group',act:go(()=>ridingWith(now.kind==='group' ? now.type : groupNames[store.get(groupKey)] ? store.get(groupKey) : 'club'))}),
+      row({title:'Solo ride',text:'Just you and the road',icon:'account',on:now.kind==='solo',act:go(()=>ridingWith('solo'))}),
+      row({title:'Group ride',text:'The regulars, a steady paceline or pacers',icon:'riders',on:now.kind==='group',act:go(()=>ridingWith(now.kind==='group' ? now.type : groupHere()))}),
       row({title:'Story Ride',text:'Time travel through old Florida',icon:'story',act:go(()=>window.ridgeStory?.open())}),
       row({title:'Race',text:'One race, or a whole career',icon:'race',on:now.kind==='race',act:more('Race',[
         {title:'Single race',text:'Pick a field, a level and a length',icon:'race',act:()=>$('mode-race').click()},
@@ -118,7 +122,7 @@
   const setup=$('company-setup'),kinds=make('div','sh-kinds');kinds.setAttribute('role','radiogroup');kinds.setAttribute('aria-label','Kind of group');
   for(const [id,name,text] of groups){
     const button=make('button','');button.dataset.kind=id;button.setAttribute('role','radio');button.append(make('strong','',name),make('small','',text));
-    button.addEventListener('click',()=>{if(company()!==id)ridingWith(id);});
+    button.addEventListener('click',()=>{store.set(groupKey,{...store.get(groupKey),[spot()]:id});if(company()!==id)ridingWith(id);});
     kinds.append(button);
   }
   $('company-setup-help').before(kinds);
@@ -153,7 +157,7 @@
     if(id==='seminole'){
       pending=null;window.dispatchEvent(new CustomEvent('ridge-choose-map',{detail:'seminole'}));
       if(remember)store.set(routeKey,'seminole');
-      paint();return Promise.resolve('');
+      matchGroup();paint();return Promise.resolve('');
     }
     const route=find(id);
     if(!route || !window.ridgeSetup)return Promise.resolve('That route isn’t on this device.');
@@ -164,6 +168,7 @@
         window.dispatchEvent(new CustomEvent('ridge-choose-map',{detail:'earth'}));
         const problem=await window.ridgeSetup.pick(route);
         if(!problem && remember)store.set(routeKey,id);
+        if(!problem)matchGroup();
         return problem;
       }catch(error){console.warn('Route',error);return 'Couldn’t load that route. Check your connection and try again.';}
       finally{if(loading===job){loading=null;pending=null;}setTimeout(paint,80);}
@@ -182,7 +187,7 @@
       else if(places.box.open)places.box.close();
     };
     const line=route=>[far(route.distance),route.place ?? (Array.isArray(route.coordinates) ? 'Your GPX' : '')].filter(Boolean).join(' · ');
-    const list=[row({title:'Seminole Saturday',text:far(SeminoleRoute.length)+' · The group ride loop',image:'home-img/seminole.webp',on:onSeminole(),act:choose('seminole')})];
+    const list=[row({title:saturday,text:far(SeminoleRoute.length)+' · The Seminole group ride loop',image:'home-img/seminole.webp',on:onSeminole(),act:choose('seminole')})];
     if(onSeminole())list.push(seminoleSetup);
     if(saved.length)list.push(make('h3','','Your routes'),...saved.slice(0,8).map(route=>row({title:route.name,text:line(route),icon:'link',on:network() && now===route.name,act:choose(route.id)})));
     list.push(make('h3','','Central Florida'),...[...featuredRoutes].sort((a,b)=>a.name.localeCompare(b.name)).map(route=>row({title:route.name,text:line(route),image:picture(route.id),on:network() && now===route.name,act:choose(route.id)})));
@@ -239,10 +244,10 @@
     const now=current(),game=now.kind==='game';
     set('sh-type','strong',now.name);
     const name=pending?.name ?? $('home-route-name').textContent,unset=!pending && !$('home-route-pending').hidden;
-    set('sh-where','strong',unset ? 'Choose a route' : name);
+    set('sh-where','strong',unset ? 'Choose a route' : onSeminole() && !pending ? saturday : name);
     set('sh-where','span',pending ? 'Loading…' : unset ? '' : $('setup-route-stats').textContent);
     $('sh-where').hidden=game;
-    $('sh-setup').hidden=!now.setup;if(now.setup)set('sh-setup','strong',now.setup);
+    $('sh-setup').hidden=!now.setup;if(now.setup){set('sh-setup','strong',now.setup);set('sh-setup','span',now.detail ?? '');}
     const route=network() || pending ? featuredRoutes.find(item=>item.name===name) : null;
     const src=game || region()==='Granite Pass World' && !pending ? 'home-img/granite.webp' : route ? picture(route.id) : onSeminole() && !pending ? 'home-img/seminole.webp' : network() || pending ? 'home-img/clermont-hills.webp' : 'home-img/granite.webp';
     if($('sh-image').getAttribute('src')!==src)$('sh-image').src=src;

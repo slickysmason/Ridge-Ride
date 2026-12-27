@@ -1429,7 +1429,7 @@
     if(!freeRide() || bucketTraining.enabled())selectMode('ride');
     chooseCompany(type,true);
   });
-  el('pace-mode').addEventListener('change',event=>chooseCompany(event.target.value,true));
+  el('pace-mode').addEventListener('change',event=>chooseCompany(event.target.value,event.detail!=='quiet'));
   el('groups-layout').addEventListener('change',event=>{
     if(!useSpeedGroups())return;
     groupSettings.layout=event.target.value==='multiple' ? 'multiple' : 'single';
