@@ -210,13 +210,7 @@
         make('em',info ? 'done' : '',info ? '✓ Ridden'+(info.count>1 ? ' '+info.count+' times' : ' '+new Date(info.first).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})) : 'Not ridden yet'));
       button.append(ridgeBadges.medal(item),words);
       if(item.id===here){button.setAttribute('aria-current','true');button.append(make('b','sh-tick','✓'));}
-      button.addEventListener('click',async()=>{
-        status.textContent='';button.classList.add('busy');
-        const problem=await pick(item.id);
-        button.classList.remove('busy');
-        if(problem)status.textContent=problem;
-        else if(places.box.open)places.box.close();
-      });
+      button.addEventListener('click',()=>routePage(item,id));
       return button;
     };
     const list=[];
@@ -232,7 +226,7 @@
       list.push(tabs);
     }
     const shown=map.routes.filter(item=>showing==='all' || count.of<=3 || done(item)===(showing==='done'));
-    for(const item of shown){list.push(card(item));if(item.id==='seminole' && onSeminole())list.push(seminoleSetup);}
+    for(const item of shown)list.push(card(item));
     if(!shown.length)list.push(make('p','sh-note sh-wide',id==='gpx' ? 'Add a GPX, TCX, FIT or KML file and it becomes a road you can ride, with its own badge.' : showing==='done' ? 'Nothing here yet. Finish a route on your trainer to earn its badge.' : 'You’ve ridden every route on this map!'));
     const extra=(title,text,icon,act)=>row({title,text,icon,act:later(act)});
     const more={florida:[extra('Draw your own','Start anywhere and plan a route','globe',()=>$('mode-earth').click()),extra('Search and manage routes','Filter by distance, or delete ones you’ve drawn','chart',()=>earthRoutes.browse('earth'))],
@@ -241,9 +235,66 @@
     if(more.length){const box=make('div','sh-wide sh-map-more');box.append(...more);list.push(box);}
     places.list.replaceChildren(...list);
   }
-  places.back.addEventListener('click',placeMenu);
-  window.addEventListener('ridge-badges',()=>{if(places.box.open)openMap ? routeMenu(openMap) : placeMenu();});
-  $('sh-where').addEventListener('click',()=>{placeMenu();places.open();});
+  // One route: its map, its hills and what you've done on it. Ride sets off; Cancel goes back to the list.
+  let leavePage=null;
+  function routePage(item,mapId){
+    const at=places.box.scrollTop,before=rideHere();
+    let gone=false;
+    const info=ridgeBadges.info(item.id),look=ridgeBadges.course(item),up=imperial() ? 3.28084 : 1,unit=imperial() ? ' ft' : ' m';
+    status.textContent='';openMap=null;places.name.textContent=item.name;places.back.hidden=false;places.list.className='sh-list sh-page';
+    const back=()=>{
+      if(gone)return;
+      gone=true;leavePage=null;
+      if(before && rideHere()!==before)void pick(before);           // Cancel leaves everything as it was
+      routeMenu(mapId);places.box.scrollTop=at;
+    };
+    leavePage=back;
+    // The Saturday loop's direction and start only exist while it's the road that's set up.
+    if(item.id==='seminole' && !onSeminole())void pick('seminole',false);
+    const picture=make('div','sh-page-map'),hills=make('div','sh-page-hills'),facts=make('dl','sh-page-facts'),side=make('div','sh-page-side');
+    picture.innerHTML=ridgeBadges.mapPicture(item,look);
+    const fact=(name,value)=>{const box=make('div');box.append(make('dt','',name),make('dd','',value));facts.append(box);return box;};
+    const minutes=Math.max(1,Math.round(item.distance/480+(item.ascent ?? 0)*.045)),clock=seconds=>{const s=Math.round(seconds),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h ? h+':'+String(m).padStart(2,'0') : m)+':'+String(s%60).padStart(2,'0');};
+    fact('Distance',far(item.distance));
+    if(item.ascent)fact('Climbing',Math.round(item.ascent*up).toLocaleString()+unit);
+    fact('About',minutes>=60 ? Math.floor(minutes/60)+' h '+(minutes%60 ? minutes%60+' min' : '') : minutes+' min');
+    fact('Type',item.kind==='loop' ? 'Loop' : 'One way');
+    if(info){fact('Ridden',info.count+(info.count===1 ? ' time' : ' times'));if(Number.isFinite(info.best))fact('Your best',clock(info.best));}
+    const badge=make('div','sh-page-badge');
+    badge.append(ridgeBadges.medal(item),make('span','',info ? 'Badge earned '+new Date(info.first).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}) : 'Finish this route to earn its badge'));
+    side.append(badge,...(item.blurb ? [make('p','sh-note',item.blurb)] : item.place ? [make('p','sh-note',item.place)] : []),facts,...(item.id==='seminole' ? [seminoleSetup] : []));
+    const ride=make('button','sh-page-ride','Ride'),cancel=make('button','sh-page-cancel','Cancel'),bottom=make('div','sh-page-bar');
+    // Who you'll ride with there: the regulars on the Saturday loop, a steady group elsewhere, or as you last chose.
+    const now=current(),kept=store.get(groupKey)?.[item.id==='seminole' ? 'saturday' : 'road'],type=groupNames[kept] ? kept : item.id==='seminole' ? 'club' : 'group';
+    bottom.append(make('p','',[now.name,now.kind==='group' ? groupNames[type] : '',$('sh-look').querySelector('strong').textContent].filter(Boolean).join(' · ')),cancel,ride);
+    cancel.addEventListener('click',back);
+    ride.addEventListener('click',async()=>{
+      ride.disabled=true;ride.textContent='Loading…';status.textContent='';
+      const problem=rideHere()===item.id && !loading ? '' : await pick(item.id);
+      if(gone)return;
+      if(problem){ride.disabled=false;ride.textContent='Ride';status.textContent=problem;return;}
+      if(item.id==='seminole')store.set(routeKey,'seminole');
+      gone=true;leavePage=null;places.box.close();
+      $('open-ride').click();
+    });
+    const board=make('div','sh-page-pictures');board.append(picture,hills);
+    places.list.replaceChildren(board,side,bottom);places.box.scrollTop=0;
+    hills.hidden=true;
+    if(item.id==='seminole')$('seminole-direction').onchange=()=>setTimeout(()=>{        // turned round: redraw the arrows and the hills
+      if(!picture.isConnected)return;
+      const turned=ridgeBadges.course(item);picture.innerHTML=ridgeBadges.mapPicture(item,turned);
+      hills.querySelector('svg')?.replaceWith(document.createRange().createContextualFragment(ridgeBadges.hillPicture(turned.heights)));
+    });
+    void ridgeBadges.heightsFor(item,look).then(rows=>{
+      if(!rows || !hills.isConnected)return;
+      const all=rows.map(row=>row[1]);
+      hills.innerHTML=ridgeBadges.hillPicture(rows);hills.append(make('span','','Highest point '+Math.round(Math.max(...all)*up).toLocaleString()+unit));hills.hidden=false;
+    });
+  }
+  places.back.addEventListener('click',()=>leavePage ? leavePage() : placeMenu());
+  places.box.addEventListener('close',()=>leavePage?.());            // × or a tap outside is a Cancel too
+  window.addEventListener('ridge-badges',()=>{if(places.box.open && !leavePage)openMap ? routeMenu(openMap) : placeMenu();});
+  $('sh-where').addEventListener('click',()=>{leavePage=null;placeMenu();places.open();});
 
   // Pressed Ride while the road is still loading? Finish loading, then go.
   $('sh-go').addEventListener('click',event=>{              // the parent, so this runs before the button's own handlers

@@ -31,13 +31,13 @@ const ridgeBadges=(()=>{
   let fixed=null;
   function fixedMaps(){
     if(fixed)return fixed;
-    const item=(route,extra)=>({id:route.id,name:route.name,distance:route.distance,ascent:Number.isFinite(route.ascent) ? route.ascent : null,kind:route.kind==='loop' ? 'loop' : '',place:route.place ?? '',route,...extra});
-    const florida=[{id:'seminole',name:'The Saturday Ride',title:'Seminole Cyclists Signature Saturday',distance:SeminoleRoute.length,ascent:null,kind:'loop',place:'Lake Mary · Sanford',route:null},
+    const item=(route,extra)=>({id:route.id,name:route.name,distance:route.distance,ascent:Number.isFinite(route.ascent) ? route.ascent : null,kind:route.kind==='loop' ? 'loop' : '',place:route.place ?? '',blurb:route.blurb ?? '',route,...extra});
+    const florida=[{id:'seminole',name:'The Saturday Ride',title:'Seminole Cyclists Signature Saturday',distance:SeminoleRoute.length,ascent:null,kind:'loop',place:'Lake Mary · Sanford',blurb:'The Seminole Cyclists’ Saturday group ride, with sprints along the way and the regulars for company.',route:null},
       ...featuredRoutes.map(route=>item(route)),...(typeof builtinGpxRoutes==='undefined' ? [] : builtinGpxRoutes).map(route=>item(route))];
     let granite=[];
     try{granite=graniteWorld.get().routes.map(route=>({id:'granite-'+route.id,name:route.name,distance:route.distance,ascent:route.ascent,
       kind:route.edges[0].from===route.edges.at(-1).to ? 'loop' : '',place:route.difficulty,route:{id:'granite-'+route.id,name:route.name,granite:route}}));}catch(error){console.warn('Granite Pass routes',error);}
-    const climbs=(typeof raceStages==='undefined' ? [] : raceStages).map(stage=>item(stage.route,{place:stage.place.split(' · ')[0],facts:stage.facts,title:stage.name}));
+    const climbs=(typeof raceStages==='undefined' ? [] : raceStages).map(stage=>item(stage.route,{place:stage.place.split(' · ')[0],blurb:stage.blurb,title:stage.name}));
     const short=(a,b)=>a.distance-b.distance;
     return fixed=[
       {id:'florida',name:'Central Florida',text:'Real roads around home',routes:[florida[0],...florida.slice(1).sort(short)]},
@@ -139,6 +139,77 @@ const ridgeBadges=(()=>{
     return box;
   }
 
+  // ---------- A look at the route before you ride it ----------
+  // Its line on the map, and its heights where they're known: {line:[[x,y]], heights:[[metres,height]], place(x,y)}.
+  function course(item){
+    const route=item.route,cos=Math.cos(28.8722*Math.PI/180)*111195.08;
+    if(!route){
+      const line=[],heights=[],way=document.getElementById('seminole-direction')?.value==='gpx' ? SeminoleRoute : ReverseSeminoleRoute;
+      for(let i=0;i<=320;i++){const d=Math.min(SeminoleRoute.length-.1,SeminoleRoute.length*i/320),at=way.at(d);line.push([at.x,at.z]);heights.push([d,at.y]);}
+      return {line,heights};
+    }
+    if(route.granite){
+      const course=route.granite,line=[];
+      course.edges.forEach((edge,i)=>{
+        const from=i ? 0 : course.offset ?? 0,to=i===course.edges.length-1 ? course.end ?? edge.length : edge.length,steps=Math.max(1,Math.ceil((to-from)/60));
+        for(let k=0;k<=steps;k++)line.push(edge.at(from+(to-from)*k/steps));
+      });
+      return {line,heights:course.samples.map(row=>[row.distance,row.height])};
+    }
+    if(Array.isArray(route.coordinates)){
+      const rows=route.coordinates,scale=Math.cos(rows[0][0]*Math.PI/180),line=rows.map(([lat,lon])=>[lon*scale*111195,-lat*111195]);
+      let d=0;
+      const heights=rows.map((row,i)=>{if(i)d+=Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]);return [d,row[2]];});
+      return {line,heights:heights.every(row=>Number.isFinite(row[1])) ? heights : null};
+    }
+    return {line:route.points ?? [],heights:null,place:(x,y)=>({latitude:28.8722-y/111195.08,longitude:-81.324+x/cos})};
+  }
+  // Central Florida routes: heights come from the terrain map, some of it on this device and the rest online.
+  const measured=new Map();
+  async function climbs({line,place}){
+    if(!place || line.length<2 || typeof earthElevation==='undefined')return null;
+    const terrain=earthElevation.create(place),along=[0];
+    for(let i=1;i<line.length;i++)along.push(along[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]));
+    const total=along.at(-1),rows=[];
+    let k=0;
+    for(let i=0;i<=140;i++){
+      const d=total*i/140;
+      while(k<line.length-2 && along[k+1]<d)k++;
+      const t=Math.min(1,(d-along[k])/Math.max(.01,along[k+1]-along[k])),x=line[k][0]+(line[k+1][0]-line[k][0])*t,y=line[k][1]+(line[k+1][1]-line[k][1])*t;
+      await terrain.preparePoint(x,y);
+      const h=terrain.sample(x,y);
+      if(!Number.isFinite(h))return null;
+      rows.push([d,Math.max(0,h)]);
+    }
+    return rows;
+  }
+  function heightsFor(item,look){
+    if(look.heights)return Promise.resolve(look.heights);
+    if(!measured.has(item.id))measured.set(item.id,climbs(look).catch(()=>null).then(rows=>{if(!rows)measured.delete(item.id);return rows;}));
+    return measured.get(item.id);
+  }
+  function mapPicture(item,look){
+    const {line}=look,W=360,H=240,pad=26,step=Math.max(1,Math.floor(line.length/500)),some=line.filter((_,i)=>i%step===0 || i===line.length-1);
+    if(some.length<2)return '';
+    const xs=some.map(p=>p[0]),ys=some.map(p=>p[1]),l=Math.min(...xs),t=Math.min(...ys),w=Math.max(...xs)-l,h=Math.max(...ys)-t,scale=Math.min((W-pad*2)/Math.max(w,1),(H-pad*2)/Math.max(h,1));
+    const at=([x,y])=>[(W/2+(x-l-w/2)*scale).toFixed(1),(H/2+(y-t-h/2)*scale).toFixed(1)],path='M'+some.map(p=>at(p).join(' ')).join('L');
+    const from=at(some[0]),to=at(some.at(-1)),loop=Math.hypot(some[0][0]-some.at(-1)[0],some[0][1]-some.at(-1)[1])*scale<9;
+    // Which way round: a few arrowheads along the line.
+    const arrows=[.12,.38,.62,.86].map(share=>{
+      const i=Math.max(1,Math.min(some.length-2,Math.round(some.length*share))),a=at(some[i-1]),b=at(some[i+1]);
+      if(Math.hypot(b[0]-a[0],b[1]-a[1])<.5)return '';
+      const p=at(some[i]);
+      return `<path transform="translate(${p[0]} ${p[1]}) rotate(${(Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI).toFixed(0)})" d="M-3.500-4.500 4.500 0-3.500 4.500" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>`;}).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of ${item.name.replace(/[<&"]/g,'')}"><path d="M0 60h360M0 120h360M0 180h360M60 0v240M120 0v240M180 0v240M240 0v240M300 0v240" stroke="#ffffff0d"/>`+
+      `<path d="${path}" fill="none" stroke="#0007" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="${path}" fill="none" stroke="#ff7a1a" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>${arrows}`+
+      (loop ? '' : `<circle cx="${to[0]}" cy="${to[1]}" r="8" fill="#fff"/><path d="M${to[0]-5} ${to[1]-5}h5v5h-5zM${to[0]} ${to[1]}h5v5h-5z" fill="#111"/>`)+`<circle cx="${from[0]}" cy="${from[1]}" r="7.500" fill="#2ecc71" stroke="#fff" stroke-width="2.500"/></svg>`;
+  }
+  function hillPicture(rows){
+    const W=360,H=84,total=rows.at(-1)[0] || 1,all=rows.map(row=>row[1]),low=Math.min(...all),high=Math.max(...all),span=Math.max(high-low,30),step=Math.max(1,Math.floor(rows.length/300));
+    const line=rows.filter((_,i)=>i%step===0 || i===rows.length-1).map(([d,h])=>(d/total*W).toFixed(1)+' '+(H-6-(h-low)/span*(H-18)).toFixed(1)).join('L');
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="M0 ${H}L${line}L${W} ${H}Z" fill="#7ed95733"/><path d="M${line}" fill="none" stroke="#7ed957" stroke-width="2.500" vector-effect="non-scaling-stroke"/></svg>`;
+  }
+
   // ---------- Crossing the line ----------
   let banner=null,timer=0;
   function hide(){clearTimeout(timer);banner?.remove();banner=null;}
@@ -197,6 +268,6 @@ const ridgeBadges=(()=>{
     return item;
   }
   setTimeout(refresh,1500);
-  return {maps,find,named,info,has,progress,medal,finish,hide,refresh};
+  return {maps,find,named,info,has,progress,medal,course,heightsFor,mapPicture,hillPicture,finish,hide,refresh};
 })();
 window.ridgeBadges=ridgeBadges;
