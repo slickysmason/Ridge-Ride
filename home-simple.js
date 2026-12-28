@@ -24,6 +24,7 @@
     '<button type="button" class="sh-row" id="sh-type" aria-haspopup="dialog"><small>Ride</small><strong></strong><i>Change</i></button>'+
     '<button type="button" class="sh-row" id="sh-where" aria-haspopup="dialog"><small>Where</small><strong></strong><span></span><i>Change</i></button>'+
     '<button type="button" class="sh-row" id="sh-setup" aria-haspopup="dialog"><small>Setup</small><strong></strong><span></span><i>Change</i></button>'+
+    '<button type="button" class="sh-row" id="sh-look" aria-haspopup="dialog"><small>Theme</small><strong></strong><span></span><i>Change</i></button>'+
     '<div id="sh-extra"></div><div id="sh-go"></div></div></section>'+
     '<button type="button" class="sh-plan" id="sh-plan" hidden><span></span><i>Open</i></button>'+
     '<div class="sh-trainer" id="sh-trainer"></div><div id="sh-notes"></div><div id="sh-park" hidden></div>';
@@ -229,6 +230,34 @@
     more.open();
   });
 
+  // ---------- Theme, light and weather ----------
+  // The same three controls live in Settings (Scene tuning), so they can be changed mid-ride too.
+  const look=sheet('sh-looks','Theme and weather');
+  const lights=[['day','Daylight'],['seven','Sunrise'],['gold','Golden hour'],['cloud','Overcast'],['night','Night'],['now','Live']];
+  const skies=[['clear','Dry'],['rain','Rain'],['storm','Storm'],['random','Surprise me'],['today','Today’s real weather']];
+  const skyNotes={clear:'No rain, no wind.',rain:'Rain from start to finish.',storm:'Starts fine. A thunderstorm builds, breaks over you, then clears.',
+    random:'You won’t know until it happens: a shower, a thunderstorm, or nothing at all.',today:'Whatever it’s doing on that road right now.'};
+  const theme=()=>window.ridgeThemes?.current ?? 'none',snowy=()=>['christmas','snowday'].includes(theme());
+  const skyName=id=>snowy() ? {rain:'Heavy snow',storm:'Snowstorm'}[id] ?? skies.find(sky=>sky[0]===id)?.[1] : skies.find(sky=>sky[0]===id)?.[1];
+  function choose(id,value){const input=$(id);input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}
+  function lookMenu(){
+    const chips=(title,list,value,act,note='',off=false)=>{
+      const box=make('div','sh-chips');box.setAttribute('role','radiogroup');box.setAttribute('aria-label',title);
+      for(const [id,name] of list){
+        const chip=make('button','',name);chip.setAttribute('role','radio');chip.setAttribute('aria-checked',String(id===value));chip.disabled=off;
+        chip.addEventListener('click',()=>{act(id);lookMenu();paint();});box.append(chip);
+      }
+      return [make('h3','',title),box,...(note ? [make('p','sh-note',note)] : [])];
+    };
+    const scary=theme()==='halloween',light=$('lighting').value,sky=$('weather').value,done=make('button','sh-done','Done');
+    done.addEventListener('click',()=>look.box.close());
+    look.list.replaceChildren(
+      ...chips('Theme',(window.ridgeThemes?.list ?? [['none','No theme']]),theme(),id=>window.ridgeThemes?.set(id)),
+      ...chips('Light',lights,scary ? 'night' : light,id=>choose('lighting',id),scary ? 'Halloween is always after dark.' : light==='now' ? 'Matches the real time of day where you’re riding.' : '',scary),
+      ...chips('Weather',skies.map(([id])=>[id,skyName(id)]),sky,id=>choose('weather',id),snowy() && sky==='rain' ? 'Snowing hard from start to finish.' : snowy() && sky==='storm' ? 'Starts gentle. A snowstorm with lightning rolls in, then clears.' : skyNotes[sky]),done);
+  }
+  $('sh-look').addEventListener('click',()=>{lookMenu();look.open();});
+
   // ---------- Keeping it current ----------
   let noted='';
   function note(){                                        // a route started from the full library counts as the last one too
@@ -248,6 +277,8 @@
     set('sh-where','span',pending ? 'Loading…' : unset ? '' : $('setup-route-stats').textContent);
     $('sh-where').hidden=game;
     $('sh-setup').hidden=!now.setup;if(now.setup){set('sh-setup','strong',now.setup);set('sh-setup','span',now.detail ?? '');}
+    set('sh-look','strong',window.ridgeThemes?.list.find(([id])=>id===theme())?.[1] ?? 'No theme');
+    set('sh-look','span',[theme()==='halloween' ? 'Night' : lights.find(([id])=>id===$('lighting').value)?.[1],skyName($('weather').value)].filter(Boolean).join(' · '));
     const route=network() || pending ? featuredRoutes.find(item=>item.name===name) : null;
     const src=game || region()==='Granite Pass World' && !pending ? 'home-img/granite.webp' : route ? picture(route.id) : onSeminole() && !pending ? 'home-img/seminole.webp' : network() || pending ? 'home-img/clermont-hills.webp' : 'home-img/granite.webp';
     if($('sh-image').getAttribute('src')!==src)$('sh-image').src=src;

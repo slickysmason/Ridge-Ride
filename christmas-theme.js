@@ -303,7 +303,9 @@ function createRideThemeDecor(T) {
         const t = .5 + .5 * Math.sin(now * (1.6 + k * .37) + k * 1.9);
         bulbs[k].color.copy(bulbDim[k]).lerp(bulbBase[k], .35 + .65 * t);
       }
-      // Snowfall around the camera.
+      // Snowfall around the camera; `heavy` (0 to 1) when the weather would have been rain.
+      const thick = 1 + .9 * (this.heavy ?? 0);
+      snowNear.material.size = .2 * thick; snowFar.material.size = .42 * thick;
       const fall = now * 1.1;
       snowNear.position.set(camera.position.x + Math.sin(now * .5) * .8, camera.position.y - 12 - (fall * 1.4 % FALL_H), camera.position.z);
       snowFar.position.set(camera.position.x + Math.sin(now * .3) * 2, camera.position.y - 14 - (fall % FALL_H), camera.position.z);

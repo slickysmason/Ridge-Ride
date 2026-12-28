@@ -199,7 +199,6 @@
 
 /* ---------- The Saturday Ride ---------- */
 #groups-club-credit { grid-column: 1 / -1; }
-.group-fields label:has(#groups-clubSky) { grid-column: span 2; }
 .saturday-call {
   position: absolute; z-index: 13; left: 50%; bottom: 25%; translate: -50% 0;
   display: flex; align-items: center; gap: .6rem; width: max-content; max-width: min(30rem, 33%);

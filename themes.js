@@ -12,15 +12,14 @@
   const THEMES = [
     ['none', 'No theme'],
     ['christmas', 'Christmas'],
-    ['xmasnight', 'Christmas night'],
     ['halloween', 'Halloween'],
     ['autumn', 'Autumn'],
-    ['neon', 'Night ride'],
     ['snowday', 'Snow day']
   ];
   const selects = [];
   let current = 'none';
   try { current = localStorage.getItem(KEY) || 'none'; } catch {}
+  if (current === 'xmasnight') current = 'christmas';   // night is a light now, not a theme
   if (!THEMES.some(([value]) => value === current)) current = 'none';
 
   function apply() {
@@ -63,15 +62,7 @@
     const label = document.createElement('label');
     label.textContent = 'Theme';
     label.append(makeSelect('theme-select'));
-    const fields = lighting.closest('.fields');
-    if (fields && fields.parentNode) {
-      const row = document.createElement('div');
-      row.className = 'fields';
-      row.append(label);
-      fields.after(row);
-    } else if (lighting.parentNode) {
-      lighting.parentNode.insertBefore(label, lighting.nextSibling);
-    }
+    document.getElementById('weather-row').prepend(label);
   }
 
   /* ---- The world is built when a ride opens; keep trying until it exists ---- */

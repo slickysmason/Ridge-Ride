@@ -739,20 +739,29 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
   let flash = 0;
   function setLiveSky(look) {
     if (!look && !liveSky) return false;
-    if (!look || themePalette[themeKey]) {
+    if (!look || themeLook) {
       const was = liveSky; liveSky = null;
-      if (was) setLighting(lightingKey);
+      if (was) applyLight(lightingKey);
       return false;
     }
     liveSky = look;
     lightingPresets.live = [look.high,look.low,look.cloud,look.light,look.strength,look.ambient,look.direction,look.fog];
     gradePresets.live = look.gloom > .02 ? {...gradePresets.cloud, exposure:1.08-.2*look.gloom, vignette:.26+.14*look.gloom} : look.gold ? gradePresets.gold : look.cloud > .7 ? gradePresets.cloud : gradePresets.day;
-    setLighting('live');
+    applyLight('live');
     return true;
   }
-  let lightingKey = 'day';
+  let lightingKey = 'day', nightLight = false, themesReady = false;
+  // 'night' is a light like any other, but it dresses the world too: moon, stars and street lamps,
+  // on their own or over a theme (see resolveTheme).
   function setLighting(key) {
-    if (key !== 'live') { lightingKey = key; if (liveSky) key = 'live'; }
+    if (key !== 'live') {
+      nightLight = key === 'night';
+      lightingKey = lightingPresets[key] ? key : 'day';
+      key = liveSky ? 'live' : lightingKey;
+    }
+    applyLight(key);
+  }
+  function applyLight(key) {
     const [high,low,cloud,light,strength,ambient,direction,fog] = lightingPresets[key];
     sky.material.uniforms.high.value.setHex(high);
     sky.material.uniforms.low.value.setHex(low);
@@ -770,6 +779,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     renderer.shadowMap.needsUpdate = true;
     RidgeGraphics.setSun(sunDirection, sun.color, key === 'live' ? liveSky.glow : key === 'cloud' ? .3 : key === 'gold' ? 1.25 : 1);
     fx.grade(gradePresets[key]);
+    if (themesReady) refreshTheme();
   }
   const gradePresets = {
     day: {exposure:1.02, saturation:1.12, vignette:.30, bloomStrength:.5,
@@ -1336,9 +1346,10 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
       map.ghost.group.visible=Boolean(ghost);
       if (ghost) map.ghost.pose(route.at(ghost.d),ghost.phase,0,ghost.d,lane);
     }
-    if(typeof createSaturdayScene==='function' && (saturdayScene || window.ridgeSaturday?.director)){
+    if(typeof createSaturdayScene==='function' && (saturdayScene || window.ridgeSaturday?.director || window.ridgeWeather)){
       saturdayScene??=createSaturdayScene(T);
-      saturdayScene.update(map.scene,camera,route,point,window.ridgeSaturday,time,Boolean(themePalette[themeKey]));
+      saturdayScene.update(map.scene,camera,route,point,window.ridgeSaturday,time,{snow:themeLook?.snow,night:themeLook?.night,
+        inside:Boolean(earth?.graph.granite?.cave(camera.position.x,camera.position.z))});
     }
     if(earth && typeof createRoadWildlife==='function' && !settings.shot){
       roadWildlife??=createRoadWildlife(T,(x,z)=>map.scenery.ground(x,z) ?? 0);
@@ -1412,11 +1423,11 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
       // The Seminole map's local grid: x east and z south of about 28.753 N, 81.347 W.
       const latlon=earth ? (earth.graph.granite ? null : (x,z)=>earth.graph.coordinates(x,z))
         : seminole ? (x,z)=>({latitude:28.753-z/111195.08,longitude:-81.347+x/(111195.08*Math.cos(28.753*Math.PI/180))}) : null;
-      orlandoSkyline.update(map.scene,camera,root,latlon,Boolean(themePalette[themeKey]?.night),map.scene.fog?.color);
+      orlandoSkyline.update(map.scene,camera,root,latlon,Boolean(themeLook?.night),map.scene.fog?.color);
       // Kennedy Space Center and the Cape on the Space Coast horizon, with launches from Pad 39A.
       if(typeof createSpaceCenter==='function'){
         spaceCenter??=createSpaceCenter(T);
-        spaceCenter.update(map.scene,camera,root,latlon,Boolean(themePalette[themeKey]?.night),map.scene.fog?.color,
+        spaceCenter.update(map.scene,camera,root,latlon,Boolean(themeLook?.night),map.scene.fog?.color,
           map.scenery.ground ? (x,z)=>map.scenery.ground(x,z) : null,performance.now()/1000);
       }
     }
@@ -1579,6 +1590,10 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     RidgeGraphics.setTime(rideTime);
     grass.update(camera.position,rideTime,!cameraCave);
     applyThemeToClassic(delta);
+    if (typeof createSaturdayScene === 'function' && (saturdayScene || window.ridgeWeather)) {
+      saturdayScene ??= createSaturdayScene(T);
+      saturdayScene.update(scene,camera,route,point,null,rideTime,{snow:themeLook?.snow,night:themeLook?.night,inside:Boolean(cameraCave)});
+    }
     if (pro) {
       const fill = pro.prepareScene(scene, renderer, { level: quality, environment: skyLight.update(sky.material),
         cascades: classicCascades, center: root, sunDirection, shelter: enclosure });
@@ -1620,7 +1635,11 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     // Christmas night: the Christmas dressing (snow cover, twinkling lights, trees, Santa) under the
     // night ride's moon, stars and street lamps, with snow falling through the lamplight.
     xmasnight: { fog:0x0c1526, density:.0019, high:0x03060f, low:0x1b2c4d, cloud:.22, exposure:1.24,
-                 particle:'snow', prop:'christmas', night:true, stars:true, snow:true, decor:'xmasnight' },
+                 particle:'snow', prop:'christmas', night:true, stars:true, snow:true, decor:'christmas', lamps:true },
+    autumnnight: { fog:0x0d0f17, density:.0018, high:0x03050d, low:0x23233a, cloud:.2, exposure:1.22,
+                 particle:'leaf', prop:'bale', night:true, stars:true, decor:'autumn', lamps:true },
+    snownight: { fog:0x101a2c, density:.0021, high:0x040812, low:0x22345a, cloud:.3, exposure:1.24,
+                 particle:'snow', prop:'snowpine', night:true, stars:true, snow:true, decor:'snowday', lamps:true },
     snowday:   { fog:0xe2ebf4, density:.0024, high:0xc9dbee, low:0xf5f8fb, cloud:.82, exposure:1.08,
                  particle:'snow', prop:'snowpine', night:false, snow:true, decor:'snowday', sun:.8, ambient:1.05 }
   };
@@ -1635,25 +1654,24 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
   scene.add(themeProps);
   const themePropGroups = [];
   let themeParticles = null, themeKey = 'none', themeFall = 0;
+  let themeWanted = 'none', themeLook = null, themeWeather = null;
   let themeStars = null, headlight = null, taillight = null, lightTarget = null;
   const themeForward = new T.Vector3();
   // Which year to show: live from the story, or the one a replay clip was filmed in.
-  let storyScene = null, storyEra = null, storyTheme = null, storyDark = 0;
+  let storyScene = null, storyEra = null, storyDark = 0;
   const storyNow = settings => settings.shot ? (settings.era ? {era:settings.era.name, time:performance.now()/1000, film:settings.era.cast ?? {}} : null) : window.ridgeStory?.scene ?? null;
   function storySky(tale) {
     const era = tale?.era && typeof storyLooks !== 'undefined' && storyLooks[tale.era] ? tale.era : null;
     const dark = Math.round((tale?.storm ?? 0) * 10) / 10;
     if (era === storyEra && dark === storyDark) return;
     // A Christmas, night or autumn theme belongs to today: it waits while you're away.
-    if (era && storyTheme === null && themeKey !== 'none') { storyTheme = themeKey; setTheme('none'); }
-    const back = !era && storyTheme !== null ? storyTheme : null;
     storyEra = era; storyDark = dark;
+    refreshTheme();
     if (era) {
       const look = storyLooks[era];
       setLiveSky(dark ? {...look, gloom:dark*.8, strength:look.strength*(1-.45*dark), ambient:look.ambient*(1-.25*dark), density:look.density*(1+.7*dark)} : look);
     } else {
       setLiveSky(null);
-      if (back !== null) { storyTheme = null; setTheme(back); }
     }
   }
   let orlandoSkyline = null, spaceCenter = null, saturdayScene = null, roadWildlife = null;
@@ -1769,7 +1787,10 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
 
   /* Keeps the falling snow/leaves around the rider instead of parked at the world origin. */
   function followThemeParticles(delta) {
-    if (themeStars) themeStars.position.copy(camera.position);
+    if (themeStars) {
+      themeStars.position.copy(camera.position);
+      themeStars.material.opacity = .9 * (1 - .92 * (themeLook?.clouds ?? 0));
+    }
     if (!themeParticles || themeKey === 'none') return;
     themeFall = (themeFall + delta * 2.4) % 34;
     themeParticles.position.set(camera.position.x, camera.position.y - 13 - themeFall, camera.position.z);
@@ -1817,7 +1838,8 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
       return;
     }
     if (headlight) return;
-    headlight = new T.SpotLight(0xfff2d2, 420, 95, .42, .55, 1.25);
+    // Soft enough that the wheel you're sitting on keeps its colors; the street lamps do the rest.
+    headlight = new T.SpotLight(0xfff2d2, 32, 95, .42, .7, .72);
     headlight.name = 'Theme headlight';
     taillight = new T.PointLight(0xff2a18, 6, 18, 1.5);
     taillight.name = 'Theme taillight';
@@ -1829,11 +1851,11 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
   /* Runs after the frame sets sun/hemi, so the night dimming cannot compound frame to frame. */
   function applyThemeToClassic(delta) {
     followThemeParticles(delta);
-    const look = themePalette[themeKey];
+    const look = themeLook;
     if (!look) return;
     if (look.night) {
       sun.intensity *= .07;
-      hemi.intensity *= .13;
+      hemi.intensity = hemi.intensity * .13 + flash * .9;
       renderer.toneMappingExposure = look.exposure;
       scene.fog.color.setHex(look.fog);
       scene.fog.density = look.density;
@@ -1842,7 +1864,8 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     }
   }
 
-  function placeBikeLights(targetScene) {
+  // The lamps sit on your bike: just ahead of the camera in first person, or on the rider you're following.
+  function placeBikeLights(targetScene, rider = null) {
     if (!headlight) return;
     if (headlight.parent !== targetScene) targetScene.add(headlight, taillight, lightTarget);
     camera.getWorldDirection(themeForward);
@@ -1852,14 +1875,22 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
       headlight.position.y + themeForward.y * 26, headlight.position.z + themeForward.z * 26);
     taillight.position.set(camera.position.x - themeForward.x * 1.7,
       camera.position.y - .55, camera.position.z - themeForward.z * 1.7);
+    if (rider) {
+      const flat = Math.hypot(themeForward.x, themeForward.z) || 1, fx = themeForward.x / flat, fz = themeForward.z / flat;
+      headlight.position.set(rider.x + fx * .8, rider.y + 1.05, rider.z + fz * .8);
+      lightTarget.position.set(rider.x + fx * 18, rider.y + .2, rider.z + fz * 18);
+      taillight.position.set(rider.x - fx * .8, rider.y + .75, rider.z - fz * .8);
+    }
   }
 
   /* Seminole and Earth ride on a mapped scene with its own fog and real map coordinates,
      so the classic prop placement does not apply. Dress that scene instead. */
   function applyThemeToMapped(map, activeRoute, point, delta) {
-    const look = themePalette[themeKey];
-    if (look?.decor !== 'christmas' && look?.decor !== 'snowday' && look?.decor !== 'xmasnight') themeDecor?.hide();
-    if (look?.decor !== 'night' && look?.decor !== 'xmasnight') nightDecor?.hide();
+    const look = themeLook;
+    if (look?.decor !== 'christmas' && look?.decor !== 'snowday') themeDecor?.hide();
+    if (look?.decor !== 'night' && !look?.lamps) nightDecor?.hide();
+    if (themeDecor) themeDecor.heavy = look?.snow ? look.wet ?? 0 : 0;
+    if (nightDecor) nightDecor.clouds = look?.clouds ?? 0;
     if (look?.decor !== 'autumn' && look?.decor !== 'halloween') seasonDecor?.hide();
     if (!look) {
       if (liveSky) {
@@ -1883,20 +1914,13 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     map.scene.fog.density = look.density;
     if (look.night) {
       map.direct.intensity *= .07;
-      map.ambient.intensity *= .13;
+      map.ambient.intensity = map.ambient.intensity * .13 + outdoorAmbient * flash * .7;   // lightning lights the night
       renderer.toneMappingExposure = look.exposure;
-      placeBikeLights(map.scene);
+      placeBikeLights(map.scene, map.player.group.visible ? map.player.group.position : null);
     }
-    if (look.decor === 'xmasnight' && nightDecor && themeDecor) {
-      const now = performance.now() / 1000, ground = map.scenery.ground?.bind(map.scenery);
-      nightDecor.winter = true;   // street lamps, moon and stars; no fireflies in December
-      nightDecor.update(map.scene, activeRoute, point, ground, camera, now, map);
-      themeDecor.setKind('christmas');
-      themeDecor.update(map.scene, activeRoute, point, ground, camera, now);
-      for (const group of themePropGroups) group.visible = false;
-      if (themeParticles) themeParticles.visible = false;
-      followThemeParticles(delta);
-      return;
+    if (look.lamps && nightDecor) {   // a theme after dark: street lamps, moon and stars under its own dressing
+      nightDecor.winter = Boolean(look.snow);   // no fireflies in the snow
+      nightDecor.update(map.scene, activeRoute, point, map.scenery.ground?.bind(map.scenery), camera, performance.now() / 1000, map);
     }
     if (look.decor === 'night' && nightDecor) {
       nightDecor.winter = false;
@@ -1920,13 +1944,13 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     }
     if (look.decor && themeDecor) {
       // Full themed dressing: snow cover, snowfall, roadside decorations, Santa overhead.
-      map.direct.intensity *= look.sun ?? 1;
-      map.ambient.intensity *= look.ambient ?? 1;
+      if (!look.night) { map.direct.intensity *= look.sun ?? 1; map.ambient.intensity *= look.ambient ?? 1; }
       renderer.toneMappingExposure = look.exposure;
       themeDecor.setKind(look.decor);
       themeDecor.update(map.scene, activeRoute, point, map.scenery.ground?.bind(map.scenery), camera, performance.now() / 1000);
       for (const group of themePropGroups) group.visible = false;
       if (themeParticles) themeParticles.visible = false;
+      followThemeParticles(delta);
       return;
     }
     if (themeParticles) themeParticles.visible = true;
@@ -1951,14 +1975,51 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
   }
 
   let themeApplied = null;
-  function setTheme(key) {
-    const next = key in themePalette ? key : 'none';
+  // The rider picks a theme and a light separately; together they name the dressing.
+  function resolveTheme() {
+    if (storyEra) return 'none';                   // another year brings its own sky and scenery
+    if (!nightLight || themeWanted === 'halloween') return themeWanted;   // Halloween is always after dark
+    return {none:'neon', christmas:'xmasnight', autumn:'autumnnight', snowday:'snownight'}[themeWanted] ?? themeWanted;
+  }
+  const blend = (() => { const a = new T.Color(), b = new T.Color(); return (from, to, t) => a.setHex(from).lerp(b.setHex(to), t).getHex(); })();
+  // A theme's sky, shifted for golden hour or overcast, and by rain and storm clouds.
+  function dressTheme(key) {
+    const base = themePalette[key];
+    if (!base) return null;
+    const look = {...base, wet:0, clouds:0};
+    if (!look.night && lightingKey !== 'day') {
+      const [high,low,cloud,,,,,fog] = lightingPresets[lightingKey], share = lightingKey === 'gold' ? .6 : .4;
+      look.high = blend(look.high, high, share); look.low = blend(look.low, low, share); look.fog = blend(look.fog, fog, share);
+      look.cloud = lightingKey === 'gold' ? Math.min(look.cloud, .4) : Math.max(look.cloud, cloud);
+      if (lightingKey === 'gold') look.sun = (look.sun ?? 1) * 1.25;
+    }
+    const {rain = 0, gloom = 0, cloud = 0} = themeWeather ?? {};
+    const grey = Math.min(1, Math.max(0, (cloud - .35) / .65)), dark = Math.min(1, gloom + rain * .3);
+    if (grey > 0 || dark > 0) {
+      look.wet = rain; look.clouds = Math.max(grey, dark);
+      look.cloud = Math.max(look.cloud, look.night ? .75 * grey : cloud);
+      look.density *= 1 + rain * (look.snow ? 1.3 : .9);
+      if (look.night) { look.low = blend(look.low, 0x10151f, .5 * grey); look.fog = blend(look.fog, 0x10151d, .4 * grey); }
+      else {
+        look.high = blend(look.high, 0x5b6873, .55 * look.clouds); look.low = blend(look.low, look.snow ? 0xb4bec8 : 0x8b959b, .5 * look.clouds);
+        look.fog = blend(look.fog, look.snow ? 0xb6c0cb : 0x838d93, .5 * look.clouds);
+        look.sun = (look.sun ?? 1) * (1 - .6 * look.clouds); look.ambient = (look.ambient ?? 1) * (1 - .22 * dark);
+      }
+    }
+    return look;
+  }
+  // Rain and clouds for the themed skies; ride.js paints the plain ones and hands them to setLiveSky.
+  function setWeather(weather) { themeWeather = weather; if (themeLook) refreshTheme(); }
+  function setTheme(key) { themeWanted = themePalette[key] ? key : 'none'; return refreshTheme(); }
+  function refreshTheme() {
+    const next = resolveTheme();
+    const look = themeLook = dressTheme(next);
+    if (look && liveSky) { setLiveSky(null); return themeKey; }   // a theme has its own sky; this comes back here
     const changed = next !== themeApplied;
     themeApplied = next;
     themeKey = next;
-    const look = themePalette[themeKey] ?? null;
     if (changed) {
-      themeHats = look?.decor === 'christmas' || look?.decor === 'xmasnight';
+      themeHats = look?.decor === 'christmas';
       for (const rider of kittedRiders) rider.setHat?.(themeHats || jerseySuit === 'santa');
       rebuildThemeProps(look ? look.prop : null);
       rebuildThemeParticles(look ? look.particle : null);
@@ -1969,9 +2030,9 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     globalThis.ridgeSetCityNight?.(look && look.night ? 1 : 0);
     if (!look) {
       if (sky.material?.uniforms?.night) sky.material.uniforms.night.value = 0;
-      scene.fog.density = .00082;
-      scene.fog.color.setHex(0xa9c3d0);
       renderer.toneMappingExposure = 1;
+      if (changed) applyLight(liveSky ? 'live' : lightingKey);   // put the plain sky back
+      if (!liveSky) { scene.fog.density = .00082; scene.fog.color.setHex(0xa9c3d0); }
       return themeKey;
     }
     scene.fog.color.setHex(look.fog);
@@ -1985,11 +2046,16 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
     return themeKey;
   }
 
-  if (debugFrames) Object.assign(window.__ridgeWorld, { story: () => storyScene, forest, grass, mapped: () => (earthVisible ? earthWorld : mappedWorld), theme: { set: setTheme, update: updateThemeProps } });
+  themesReady = true;
+  // Daylight, Golden hour or Overcast in the terms the weather paints over.
+  function lightBase(key) {
+    const [high,low,cloud,light,strength,ambient,direction,fog] = lightingPresets[key] ?? lightingPresets.day;
+    return {high, low, light, strength, ambient, fog, direction, cloud, height:key === 'gold' ? 8 : 40};
+  }
+  if (debugFrames) Object.assign(window.__ridgeWorld, { look: () => ({theme:themeKey, light:lightingKey, live:Boolean(liveSky), night:nightLight, weather:themeWeather}), story: () => storyScene, forest, grass, mapped: () => (earthVisible ? earthWorld : mappedWorld), theme: { set: setTheme, update: updateThemeProps } });
   const api = {
     draw, setLighting, setLiveSky, flashSky, setQuality,
-    // The picker re-asserts its theme every couple of seconds: while you're in another year it's kept for later.
-    setTheme(key) { if (storyEra) { storyTheme = key; return key; } return setTheme(key); }, setJerseyColor, setJerseySuit,
+    setTheme, setWeather, lightBase, setJerseyColor, setJerseySuit,
     sceneryReady(route,point) {
       if(route.earth)return earthWorld?.graph===route.earth.graph && earthWorld.scenery.ready(point);
       if(route===SeminoleRoute || route===ReverseSeminoleRoute)return mappedWorld?.scenery.ready(point) ?? false;

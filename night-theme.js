@@ -134,6 +134,7 @@ function createNightDecor(T) {
     return points;
   })();
   decor.add(milkyWay);
+  const milkyShine = milkyWay.material.opacity;
 
   /* ---------------- Fireflies ---------------- */
   const FLIES = 90;
@@ -247,6 +248,8 @@ function createNightDecor(T) {
       // The moon hangs ahead and to the left of wherever you're riding, so it's always in view.
       const heading = point.yaw + .55;
       moonDirection.set(-Math.sin(heading) * .9, .3, -Math.cos(heading) * .9).normalize();
+      moon.material.opacity = 1 - .88 * (this.clouds ?? 0);   // behind the rain clouds
+      milkyWay.material.opacity = milkyShine * (1 - .97 * (this.clouds ?? 0));
       moon.position.copy(camera.position).addScaledVector(moonDirection, 1300);
       milkyWay.position.copy(camera.position);
       if (map?.direct) {

@@ -68,7 +68,15 @@ const ridgeSaturdayWeather=(()=>{
     let i=0;
     while(i<looks.length-2 && height>looks[i+1][0])i++;
     const t=Math.max(0,Math.min(1,(height-looks[i][0])/(looks[i+1][0]-looks[i][0]))),a=looks[i],b=looks[i+1];
-    let [high,low,light,strength,ambient,fog]=[1,2,3,4,5,6].map(k=>k===4 || k===5 ? a[k]+(b[k]-a[k])*t : mix(a[k],b[k],t));
+    const [high,low,light,strength,ambient,fog]=[1,2,3,4,5,6].map(k=>k===4 || k===5 ? a[k]+(b[k]-a[k])*t : mix(a[k],b[k],t));
+    const up=Math.max(5,height)*Math.PI/180,to=bearing*Math.PI/180;
+    return {...paint({high,low,light,strength,ambient,fog,height,
+      direction:[Math.sin(to)*Math.cos(up)*120,Math.sin(up)*120,-Math.cos(to)*Math.cos(up)*120]},weather),height,bearing};
+  }
+  // Clouds, rain and storm gloom over any light: the real sun above, or Daylight, Golden hour and so on.
+  function paint(base,weather){
+    let {high,low,light,strength,ambient,fog}=base;
+    const {height,direction}=base;
     const cloud=weather?.cloud ?? .3,rain=weather?.rain ?? 0,grey=Math.min(1,Math.max(0,(cloud-.35)/.65)**1.2+rain*.3);
     const day=Math.max(.16,Math.min(1,(height+9)/18));      // overcast is dark before sunrise too
     const dim=hex=>mix(0x070b16,hex,day);
@@ -78,24 +86,52 @@ const ridgeSaturdayWeather=(()=>{
     const gloom=(weather?.gloom ?? 0)*day;
     high=mix(high,0x2b3742,gloom*.9);low=mix(low,0x66747c,gloom*.9);light=mix(light,0xb4c4d6,gloom);fog=mix(fog,0x57646b,gloom*.9);
     strength*=1-.55*gloom;ambient*=1-.34*gloom;
-    const up=Math.max(5,height)*Math.PI/180,to=bearing*Math.PI/180;
-    return {height,bearing,high,low,light,strength,ambient,fog,cloud:.12+cloud*.76,gold:height<9 && grey<.6,rain,glow:(height<9 ? 1.25 : 1)*(1-.88*grey)*(1-.6*gloom),gloom,
+    return {height,high,low,light,strength,ambient,fog,cloud:.12+cloud*.76,gold:height<9 && grey<.6,rain,glow:(height<9 ? 1.25 : 1)*(1-.88*grey)*(1-.6*gloom),gloom,
       density:1+(weather?.fog ? 2.6 : 0)+rain*1.1+(height<6 ? .25 : 0),
-      direction:[Math.sin(to)*Math.cos(up)*120,Math.sin(up)*120,-Math.cos(to)*Math.cos(up)*120]};
+      direction};
   }
-  // A mid-July afternoon at 3:20, Florida time: the one that always ends in a storm.
-  function julyAfternoon(now=new Date()){return new Date(Date.UTC(now.getFullYear(),6,18,19,20));}
   /* The storm's life over a ride (seconds in, length of ride if known): it builds in the west, comes
      over with rain and thunder, then clears to the east. */
-  function storm(seconds,length=3600){
+  function storm(seconds,length=3600,at=null){
     const smooth=(a,b)=>{const t=Math.max(0,Math.min(1,(seconds-a)/(b-a)));return t*t*(3-2*t);};
-    const hit=Math.max(900,Math.min(1800,length*.5)),end=hit+420;
-    const level=smooth(60,hit-120),over=smooth(hit-60,hit+50)*(1-smooth(end-90,end+90)),gone=smooth(end,end+900);
+    const hit=at ?? Math.max(900,Math.min(1800,length*.5)),end=hit+420;
+    const level=smooth(Math.max(at===null ? 60 : 0,at===null ? 60 : hit-600),hit-120),over=smooth(hit-60,hit+50)*(1-smooth(end-90,end+90)),gone=smooth(end,end+900);
     return {level:level*(1-gone*.75),over,bearing:gone>.02 || seconds>hit+200 ? 95 : 255,hit,passed:seconds>end+60,
       weather:{temp:33-8*smooth(hit-60,hit+120)+2*gone,wind:2.4+5.5*Math.max(over,smooth(hit-200,hit-40)*(1-smooth(hit+60,end))),from:255,
         cloud:.28+.3*level*(1-gone)+.42*over,rain:over,gloom:over,fog:false,live:false,made:true}};
   }
-  return {load,sun,sky,sevenAm,julyAfternoon,storm,home,get latest(){return latest;}};
+  // A passing shower: it clouds over, rains, and brightens up again.
+  function shower(seconds,start,length){
+    const smooth=(a,b)=>{const t=Math.max(0,Math.min(1,(seconds-a)/(b-a)));return t*t*(3-2*t);};
+    const end=start+length,clouds=smooth(start-240,start)*(1-smooth(end,end+300)),on=smooth(start-15,start+60)*(1-smooth(end-60,end+40));
+    return {temp:24-4*on,wind:2.2+2*on,from:225,cloud:.28+.67*clouds,rain:.62*on,gloom:.3*on,fog:false,live:false,made:true};
+  }
+  /* What the sky does over a ride, for a choice of 'rain', 'storm' or 'random'. Random is decided at the
+     start and you aren't told: maybe a shower, maybe a thunderstorm, maybe nothing at all. */
+  function plan(kind,length=3600,random=Math.random){
+    const events=[];
+    if(kind==='random' && random()>.15){
+      for(let at=150+random()*Math.min(900,length*.35);at<Math.max(length,3600)*1.5;){
+        const storm=random()<.42;
+        events.push({storm,at:storm ? Math.max(300,at) : at,length:storm ? 420 : 240+random()*420});
+        at+=events.at(-1).length+800+random()*1500;
+      }
+    }
+    return {kind,events,at(seconds){
+      if(kind==='rain')return {weather:{temp:19,wind:3.4,from:225,cloud:.95,rain:.58+.14*Math.sin(seconds/47)+.06*Math.sin(seconds/13),gloom:.32,fog:false,live:false,made:true},storm:null};
+      if(kind==='storm'){const life=storm(seconds,length);return {weather:life.weather,storm:life};}
+      let weather={temp:25,wind:2.2,from:225,cloud:.28,rain:0,gloom:0,fog:false,live:false,made:true},life=null;
+      for(const event of events){
+        const one=event.storm ? storm(seconds,length,event.at) : null,w=one?.weather ?? shower(seconds,event.at,event.length);
+        if(one && one.level>.01 && (!life || !one.passed))life=one;
+        const more=w.rain>weather.rain || w.cloud>weather.cloud;
+        weather={...weather,cloud:Math.max(weather.cloud,w.cloud),rain:Math.max(weather.rain,w.rain),gloom:Math.max(weather.gloom,w.gloom),
+          ...(more ? {temp:w.temp,wind:w.wind,from:w.from} : {})};
+      }
+      return {weather,storm:life};
+    }};
+  }
+  return {load,sun,sky,paint,sevenAm,storm,plan,home,get latest(){return latest;}};
 })();
 
 /* ---------------- On screen and out loud ---------------- */
@@ -192,7 +228,25 @@ const ridgeSaturdayHud=(()=>{
       source.connect(filter).connect(gain).connect(c.destination);source.start();
     }catch{}
   }
-  return {say,paint,whoosh,bells,thunder};
+  // Rain on the road: a soft hiss that follows how hard it's coming down. 0 stops it.
+  let hiss=null;
+  function rain(level){
+    if(!hiss && level<.03)return;
+    try{
+      if(!hiss){
+        const c=audio();if(!c)return;
+        const buffer=c.createBuffer(1,c.sampleRate*3,c.sampleRate),data=buffer.getChannelData(0);
+        for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+        const source=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();
+        source.buffer=buffer;source.loop=true;filter.type='bandpass';filter.frequency.value=2600;filter.Q.value=.35;gain.gain.value=0;
+        source.connect(filter).connect(gain).connect(c.destination);source.start();
+        hiss={c,source,gain};
+      }
+      hiss.gain.gain.setTargetAtTime(Math.min(1,level)*.05,hiss.c.currentTime,.6);
+      if(level<.03){const old=hiss;hiss=null;old.source.stop(old.c.currentTime+3);}
+    }catch{hiss=null;}
+  }
+  return {say,paint,whoosh,bells,thunder,rain};
 })();
 
 /* ---------------- In the world ---------------- */
@@ -372,18 +426,18 @@ function createSaturdayScene(T){
     object.rotation.set(Math.atan(pose.grade ?? 0),pose.yaw,0,'YXZ');
   }
   function update(scene,camera,route,point,state,time,themed){
-    const director=state?.director;
-    root.visible=Boolean(director);
-    if(!director)return;
+    const director=state?.director,weather=window.ridgeWeather;
+    root.visible=Boolean(director || weather);
+    if(!root.visible)return;
     if(root.parent!==scene)scene.add(root);
     const road=route.earth ? .03 : .143;
     for(const car of cars.values())car.visible=false;
-    if(director.car){
+    if(director?.car){
       const car=carFor(director.car.kind,director.car.color),pose=spot(route,point,director.car.ahead);
       place(car,pose,-Math.min(2.15,Math.max(1.6,(pose.width ?? 7)/2-1.05)),road);
       car.visible=true;
     }
-    const sleigh=director.sleigh;
+    const sleigh=director?.sleigh;
     if(sleigh && sleighFor()){
       const pose=spot(route,point,Math.max(9,sleigh.ahead)),bob=2.5+Math.sin(time*2.1)*.22;   // flying low, so you see the whole team over the pack
       // The kit builds the team running along +z; turn it to run up the road.
@@ -393,18 +447,19 @@ function createSaturdayScene(T){
       santa.rotation.set(sleigh.lift ? -Math.min(.42,sleigh.lift*.05) : -Math.atan(pose.grade ?? 0),pose.yaw+Math.PI-.42,Math.sin(time*2.4)*.025,'YXZ');
       santa.visible=true;
     }else if(santa)santa.visible=false;
-    drawStorm(camera,themed ? null : state.storm,state.sky);
-    drawRocket(camera,director.rocket);
-    const wet=themed ? 0 : state.rain ?? 0;
+    drawStorm(camera,themed.night || themed.snow ? null : weather?.storm,weather?.sky);
+    drawRocket(camera,director?.rocket);
+    // In a snowy theme it comes down as snow instead (christmas-theme.js), and never inside a cave.
+    const wet=themed.snow || themed.inside ? 0 : weather?.rain ?? 0;
     rain.visible=rain2.visible=wet>.02;
     if(wet>.02){
-      rain.material.opacity=.16+.26*Math.min(1,wet*1.5);
+      rain.material.opacity=(.16+.26*Math.min(1,wet*1.5))*(themed.night ? .62 : 1);
       const fall=time*13%14;
       rain.position.set(camera.position.x,camera.position.y-5-fall,camera.position.z);
       rain2.position.set(camera.position.x,camera.position.y+9-fall,camera.position.z);
     }
     // Real-road sprints get the same start and finish gates as the Seminole loop.
-    if(route.earth && state.gates && typeof createSprintGate==='function'){
+    if(route.earth && state?.gates && typeof createSprintGate==='function'){
       for(const [key,distance,segment,finish] of state.gates){
         const gap=distance-point.distance;let gate=gates.get(key);
         if(gap>-40 && gap<330){

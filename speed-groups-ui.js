@@ -40,8 +40,7 @@ function setupSpeedGroups({read,write,formatDistance,formatTime,units,profile,di
     // Chasing and pickups only happen when there are several groups on the road.
     el('recovery').closest('label').hidden=el('catchTime').closest('label').hidden=mode!=='saturday';
     const powerType=read().config.pace==='power',club=Boolean(read().club);
-    for(const key of ['clubSky','clubCars','clubCalls','clubCoach'])el(key).closest('label').hidden=!club;
-    el('clubSky').value=config.clubSky ?? 'seven';
+    for(const key of ['clubCars','clubCalls','clubCoach'])el(key).closest('label').hidden=!club;
     el('clubCars').checked=config.clubCars!==false;el('clubCalls').checked=config.clubCalls!==false;el('clubCoach').checked=config.clubCoach!==false;
     el('club-credit').hidden=!club;
     el('count').min=club ? 4 : 2;el('count').max=club ? 13 : 8;

@@ -22,7 +22,7 @@
       return false;
     }
   }
-  const defaults = { powerDisplay: '3', effortBarShow: true, power: 220, cadence: 85, mass: 75, units: 'metric', camera: 'first', lighting: 'day', fov: 64, quality: 'high', jerseyColor: '#769346', sharpness: 'auto', adaptive: true, frameTarget:'30', rate: '1', ghost: true, rideAudio: true, botCount: '0', helperCount: '0', botMode: 'ratio', botRatio: 3, botWatts: 225, pacelineCount: '0', pacelineMode: 'time', pacelineEffort: 3, trainerDifficulty: 100, autoPause:true,autoPauseDelay:4, courierDifficulty: 'standard', bearChallenge: true, groupRide:'solo' };
+  const defaults = { powerDisplay: '3', effortBarShow: true, power: 220, cadence: 85, mass: 75, units: 'metric', camera: 'first', lighting: 'seven', weather: 'today', fov: 64, quality: 'high', jerseyColor: '#769346', sharpness: 'auto', adaptive: true, frameTarget:'30', rate: '1', ghost: true, rideAudio: true, botCount: '0', helperCount: '0', botMode: 'ratio', botRatio: 3, botWatts: 225, pacelineCount: '0', pacelineMode: 'time', pacelineEffort: 3, trainerDifficulty: 100, autoPause:true,autoPauseDelay:4, courierDifficulty: 'standard', bearChallenge: true, groupRide:'solo' };
   const settings = { ...defaults };
   window.rideCalendar?.setUnits(()=>settings.units);
   window.ridePerformance?.setUnits(()=>settings.units);
@@ -33,6 +33,16 @@
     imperial: { speed: 'mph', speedFactor: 3600 / 1609.344, distance: 'mi', majorMetres: 1609.344, height: 'ft', heightFactor: 1 / .3048, weight: 'lb', weightFactor: 1 / .45359237 }
   };
   const savedSettings = load('ridge-ride-settings-v2') ?? load('ridge-ride-settings-v1');
+  // Light and weather used to be tangled up with the themes and the Saturday Ride's own sky menu.
+  // Now every ride has one light and one weather: carry the old choices over once.
+  if(savedSettings && savedSettings.weather===undefined){
+    const theme=(()=>{try{return localStorage.getItem('ridge-ride-theme-v1');}catch{return null;}})(),sky=load('ridge-speed-groups-v1')?.clubSky ?? 'seven';
+    const night=theme==='neon' || theme==='xmasnight';
+    savedSettings.weather=sky==='storm' ? 'storm' : sky==='off' ? 'clear' : 'today';
+    savedSettings.lighting=night ? 'night' : ['seven','now'].includes(sky) ? sky : savedSettings.lighting ?? 'day';
+    if(night)try{localStorage.setItem('ridge-ride-theme-v1',theme==='neon' ? 'none' : 'christmas');}catch{}
+    save('ridge-ride-settings-v2',savedSettings);
+  }
   const groupSettingsKey='ridge-speed-groups-v1';
   const groupBestKey='ridge-speed-group-bests-v1';
   const groupBests=load(groupBestKey) ?? {};
@@ -58,7 +68,6 @@
   groupSettings.club=savedGroups?.club===true;
   groupSettings.clubCount=Number.isFinite(savedGroups?.clubCount) ? Math.round(range(savedGroups.clubCount,4,13)) : 11;
   groupSettings.clubFormation=savedGroups?.clubFormation==='single' ? 'single' : 'double';
-  groupSettings.clubSky=['seven','now','storm','off'].includes(savedGroups?.clubSky) ? savedGroups.clubSky : 'seven';
   groupSettings.clubCars=savedGroups?.clubCars!==false;
   groupSettings.clubCalls=savedGroups?.clubCalls!==false;
   groupSettings.clubCoach=savedGroups?.clubCoach!==false;
@@ -96,7 +105,7 @@
   const useSpeedGroups=()=>groupMode==='speed' || groupMode==='saturday';
   const clubRide=()=>groupMode==='speed' && groupSettings.club && groupSettings.pace!=='power' && !benchmarkPage;
   const groupConfig=()=>clubRide() ? {...groupSettings,count:groupSettings.clubCount,formation:groupSettings.clubFormation} : groupSettings;
-  let saturday=null, skyAt=0, saturdayCoach=null, seasonToday=null, lastWon=null, revengeTaken=false, storm=null, stormFlash=0, boltAt=0;
+  let saturday=null, skyAt=0, saturdayCoach=null, seasonToday=null, lastWon=null, revengeTaken=false, storm=null, stormFlash=0, boltAt=0, skyWeather=null, skyPlan=null, skyShown='', rainTold=false, rideDark=false;
   const legacyMass = savedSettings?.units === undefined;
   const units = () => unitSystems[settings.units];
   for (const key of Object.keys(defaults)) {
@@ -215,7 +224,7 @@
     const scene=el('scene'),previousChildren=new Set(scene.children);
     try {
       world=createWorld(scene,()=>{dirty=true;},compatibilityGraphics);
-      world.setLighting(settings.lighting);
+      world.setLighting(worldLight());
       world.setJerseyColor?.(settings.jerseyColor);
       syncSuit();
       applyDetail();
@@ -928,7 +937,7 @@
     el('heist-ftp-value').textContent = riderFtp + ' W';
     syncArcadeDifficulty();
     document.querySelector('.view').dataset.camera = settings.camera;
-    world?.setLighting(settings.lighting);
+    world?.setLighting(worldLight());
     world?.setJerseyColor?.(settings.jerseyColor);
     syncDetail();
     syncPacers();
@@ -960,7 +969,7 @@
   }
   presets.forEach(button => button.addEventListener('click', () => setSetting('power', Number(button.dataset.power))));
   el('defaults').addEventListener('click', () => {
-    for (const key of ['camera', 'lighting', 'fov', 'quality', 'sharpness', 'adaptive', 'frameTarget', 'rate', 'ghost', 'rideAudio']) settings[key] = defaults[key];
+    for (const key of ['camera', 'lighting', 'weather', 'fov', 'quality', 'sharpness', 'adaptive', 'frameTarget', 'rate', 'ghost', 'rideAudio']) settings[key] = defaults[key];
     syncSettings();
     save('ridge-ride-settings-v2', settings);
   });
@@ -2179,7 +2188,7 @@
     if(fresh){
       const planned=earth ? earth.itinerary?.distance ?? Infinity : currentRoute().length;
       const names=SaturdayRide.names(groupSettings.clubCount);
-      seasonToday=ridgeSeason.setup(names);lastWon=null;revengeTaken=false;storm=null;stormFlash=0;
+      seasonToday=ridgeSeason.setup(names);lastWon=null;revengeTaken=false;
       saturday=new SaturdayRide({riders:groupSettings.clubCount,routeLength:planned,
         leader:seasonToday.leader,revenge:seasonToday.revenge,greeting:seasonToday.greeting,pad:padFromHere(),imperial:settings.units==='imperial',cars:groupSettings.clubCars,
         festive:december(),
@@ -2191,7 +2200,7 @@
       coachVoice.setPersona(raceUI.coachPersona());
     }
     saturday.attach(speedGroup);
-    saturday.setWeather(['off','storm'].includes(groupSettings.clubSky) ? null : ridgeSaturdayWeather.latest);
+    saturday.setWeather(skyWeather);
     syncSuit();
   }
   function saturdayPlace(){
@@ -2205,51 +2214,76 @@
     const here=saturdayPlace(),k=Math.PI/180,east=(-80.6041-here.longitude)*Math.cos(here.latitude*k),north=28.6083-here.latitude,km=Math.hypot(east,north)*111.2;
     return km>22 && km<130 ? {bearing:(Math.atan2(east,north)/k+360)%360} : null;
   }
-  // Every frame of a summer afternoon: the cloud grows, comes over, and lets go.
+  // ---------- Light and weather, on every ride ----------
+  // Light: Sunrise (7:00 this morning), Live (the real sun), or a fixed one. Live after dark is Night.
+  function worldLight(){return settings.lighting==='seven' ? 'day' : settings.lighting==='now' ? rideDark ? 'night' : 'day' : settings.lighting;}
+  const skyLength=()=>{const metres=earth ? earth.itinerary?.distance : currentRoute().length;return (Number.isFinite(metres) ? metres : 34000)/9;};
+  // Every frame: what's coming down, and the lightning.
   function stormStep(now){
-    if(!saturday || groupSettings.clubSky!=='storm' || speedGroup?.director!==saturday){
-      if(storm){storm=null;world?.flashSky?.(0);}
+    if(storyRide){                                  // a story brings its own sky (storySky in world.js)
+      if(skyWeather || window.ridgeWeather){skyWeather=storm=skyPlan=window.ridgeWeather=null;world?.setWeather?.(null);world?.flashSky?.(0);}
+      ridgeSaturdayHud.rain(0);
       return;
     }
-    const life=ridgeSaturdayWeather.storm(ride.time,(Number.isFinite(saturday.o.routeLength) ? saturday.o.routeLength : 34000)/9);
-    storm=life;saturday.storm=life;saturday.setWeather(life.weather);
-    if(ride.active && life.level>.45 && !life.passed && now>boltAt){
+    const kind=settings.weather;
+    if(kind==='today'){skyPlan=null;storm=null;skyWeather=ridgeSaturdayWeather.latest;}
+    else if(kind==='clear'){skyPlan=null;storm=null;skyWeather=null;}
+    else{
+      if(skyPlan?.kind!==kind || ride.time<skyPlan.last-1){skyPlan=ridgeSaturdayWeather.plan(kind,skyLength());rainTold=false;}
+      skyPlan.last=ride.time;
+      ({weather:skyWeather,storm}=skyPlan.at(ride.time));
+    }
+    const wet=skyWeather?.rain ?? 0,themed=window.ridgeThemes?.current,snowing=themed==='christmas' || themed==='snowday';
+    if(ride.active && storm && storm.level>.45 && !storm.passed && now>boltAt){
       if(boltAt){
         stormFlash=1;
-        const near=life.over>.4 ? .35+Math.random()*.65 : .05+life.level*.12;
+        const near=storm.over>.4 ? .35+Math.random()*.65 : .05+storm.level*.12;
         if(settings.rideAudio)setTimeout(()=>{if(ride.active)ridgeSaturdayHud.thunder(near);},near>.35 ? 300+Math.random()*1500 : 3500+Math.random()*3000);
       }
-      boltAt=now+(life.over>.4 ? 7000+Math.random()*11000 : 14000+Math.random()*16000);
+      boltAt=now+(storm.over>.4 ? 7000+Math.random()*11000 : 14000+Math.random()*16000);
     }
     // Two quick blinks and a fade, the way lightning does it.
-    const age=stormFlash>0 ? (stormFlash-=.035) : 0;
-    life.flash=reducedMotion.matches ? 0 : age>.9 || age>.62 && age<.74 ? 1 : Math.max(0,age)*.35;
-    world?.flashSky?.(life.over*life.flash);
-    if(window.ridgeSaturday)Object.assign(window.ridgeSaturday,{storm:life,rain:life.weather.rain});
+    const age=stormFlash>0 ? (stormFlash-=.035) : 0,flash=reducedMotion.matches || !storm ? 0 : age>.9 || age>.62 && age<.74 ? 1 : Math.max(0,age)*.35;
+    if(storm)storm.flash=flash;
+    world?.flashSky?.((storm?.over ?? 0)*flash);
+    window.ridgeWeather=skyWeather ? {rain:wet,storm,sky:window.ridgeWeather?.sky ?? null} : null;
+    ridgeSaturdayHud.rain(ride.active && settings.rideAudio && !snowing ? wet : 0);
+    if(saturday && speedGroup?.director===saturday){saturday.storm=storm;saturday.setWeather(skyWeather);}
+    // Weather that turns up mid-ride gets a word, once each time.
+    if(kind==='random' && ride.active){
+      if(wet>.12 && !rainTold){rainTold=true;showLapToast(snowing ? '🌨️ Here comes the snow' : storm?.over>.05 ? '⛈️ Here comes the storm' : '🌧️ Here comes the rain','Lights on, hold your line');}
+      else if(wet<.02)rainTold=false;
+    }
   }
-  // The scene reads this: who's on the road, the rain, and where the sprint gates stand.
+  // The scene reads this: who's on the road, and where the sprint gates stand.
   function syncSaturday(){
     const on=Boolean(saturday && speedGroup?.director===saturday);
-    window.ridgeSaturday=on ? {director:saturday,rain:['off','storm'].includes(groupSettings.clubSky) ? 0 : ridgeSaturdayWeather.latest?.rain ?? 0,
+    window.ridgeSaturday=on ? {director:saturday,
       gates:earth && !inGranite() ? speedGroup.segments.flatMap(s=>[[s.id+'-start',s.start,s,false],[s.id+'-finish',s.finish,s,true]]) : null} : null;
     if(!on){groupWind=0;ridgeSaturdayHud.paint(null);}
     skyAt=0;
-    if(on && !['off','storm'].includes(groupSettings.clubSky))void ridgeSaturdayWeather.load(saturdayPlace()).then(weather=>{
-      if(!saturday || !weather || ['off','storm'].includes(groupSettings.clubSky))return;
-      saturday.setWeather(weather);skyAt=0;
-      if(window.ridgeSaturday)window.ridgeSaturday.rain=weather.rain;
-    });
   }
-  // The sun moves as you ride: from 7:00 this morning, or from right now.
+  // The sky: the sun moves as you ride, and the clouds follow the weather.
   function saturdaySky(now){
-    if(storyRide || now<skyAt)return;               // a story brings its own sky (storySky in world.js)
-    skyAt=now+(saturday ? 4000 : 1500);
-    if(!world?.setLiveSky)return;
-    if(!saturday || groupSettings.clubSky==='off' || speedGroup?.director!==saturday){world.setLiveSky(null);return;}
-    const from=groupSettings.clubSky==='storm' ? new Date(ridgeSaturdayWeather.julyAfternoon().getTime()+ride.time*1000) : groupSettings.clubSky==='seven' ? new Date(ridgeSaturdayWeather.sevenAm().getTime()+ride.time*1000) : new Date();
-    const look=ridgeSaturdayWeather.sky(from,saturdayPlace(),groupSettings.clubSky==='storm' ? storm?.weather : ridgeSaturdayWeather.latest);
-    if(window.ridgeSaturday)window.ridgeSaturday.sky=look;
-    world.setLiveSky(look);
+    if(storyRide || now<skyAt || !world?.setLiveSky)return;
+    const preset=!['seven','now'].includes(settings.lighting);
+    skyAt=now+(settings.weather==='today' && preset ? 4000 : skyPlan ? 1000 : 4000);
+    if(settings.weather==='today')void ridgeSaturdayWeather.load(saturdayPlace());
+    const when=settings.lighting==='seven' ? new Date(ridgeSaturdayWeather.sevenAm().getTime()+ride.time*1000) : new Date();
+    const dark=settings.lighting==='now' && ridgeSaturdayWeather.sun(when,saturdayPlace()).height<-7;
+    if(dark!==rideDark){rideDark=dark;world.setLighting(worldLight());}
+    // Only touch the sky when it has really changed: relighting the scene isn't free.
+    const w=skyWeather,step=(value,by)=>Math.round((value ?? 0)/by);
+    const key=[settings.lighting,settings.weather,dark,w && [step(w.rain,.04),step(w.cloud,.03),step(w.gloom,.04)]].join();
+    const night=worldLight()==='night';
+    if(!preset || key!==skyShown){
+      skyShown=key;
+      world.setWeather(w);
+      const look=night || preset && !w ? null : preset ? ridgeSaturdayWeather.paint(world.lightBase(settings.lighting),w) : ridgeSaturdayWeather.sky(when,saturdayPlace(),w);
+      if(window.ridgeWeather)window.ridgeWeather.sky=look;
+      world.setLiveSky(look);
+      dirty=true;
+    }
   }
   function saturdayEvent(kind,data){
     const sound=settings.rideAudio && ride.active;
@@ -2294,12 +2328,12 @@
     world?.setJerseySuit?.(suit.won && suit.wear ? 'santa' : clubRide() && ridgeSeason.leader()==='You' ? 'leader' : null);
   }
   el('santaSuit').addEventListener('change',event=>{save(santaKey,{...santaSuit(),wear:event.target.checked});syncSuit();dirty=true;});
-  for(const key of ['clubSky','clubCars','clubCalls','clubCoach']){
+  for(const key of ['clubCars','clubCalls','clubCoach']){
     const input=el('groups-'+key);
     input.addEventListener('change',()=>{
       groupSettings[key]=input.type==='checkbox' ? input.checked : input.value;
       save(groupSettingsKey,groupSettings);
-      if(saturday){saturday.o.cars=groupSettings.clubCars;if(['off','storm'].includes(groupSettings.clubSky))saturday.setWeather(null);syncSaturday();}
+      if(saturday){saturday.o.cars=groupSettings.clubCars;syncSaturday();}
       dirty=true;
     });
   }
@@ -2486,25 +2520,25 @@
     const setup=document.body.dataset.screen!=='ride',unit=units();
     for(const dialog of windows)dialog.close();
     el('ride-screen').hidden=false;document.body.dataset.screen='ride';
-    const scene=window.ridgeSaturday,rides=Object.create(settings,{camera:{value:'chase'}});
+    const scene=window.ridgeSaturday,weather=window.ridgeWeather,rides=Object.create(settings,{camera:{value:'chase'}});
     const opened=ridgeReplay.open({sound:settings.rideAudio,unit:{factor:unit.speedFactor,name:unit.speed.toUpperCase()},title,text,list,
       built:(route,point)=>world.sceneryReady(route,point),
       draw(frame){
-        window.ridgeSaturday={director:{car:frame.car,sleigh:frame.sleigh,rocket:frame.rocket},rain:0};
+        window.ridgeSaturday={director:{car:frame.car,sleigh:frame.sleigh,rocket:frame.rocket}};
         Object.defineProperty(rides,'fov',{value:frame.shot.fov,configurable:true});
         Object.defineProperty(rides,'era',{value:frame.tale ? {name:frame.tale.era,cast:frame.tale} : null,configurable:true});
         Object.defineProperty(rides,'shot',{value:frame.shot,configurable:true});
         world.draw(frame.point,frame.phase,rides,Math.max(.001,frame.dt),null,frame.speed*unit.speedFactor,unit.speed,frame.bots,frame.lane,frame.time,frame.route,null,frame.route,null,null,[],false,[],null,false);
       },
       close(){
-        window.ridgeSaturday=scene;
+        window.ridgeSaturday=scene;window.ridgeWeather=weather;skyShown='';
         if(setup){el('ride-screen').hidden=true;document.body.dataset.screen='setup';}
         if(sky)world.setLiveSky?.(null);
-        skyAt=0;world.snap();dirty=true;last=performance.now();
+        skyAt=0;ridgeSaturdayHud.rain(0);world.snap();dirty=true;last=performance.now();
         for(const dialog of windows.reverse())dialog.showModal();
         after?.();
       }});
-    if(opened && sky)world.setLiveSky?.(sky);
+    if(opened && sky){window.ridgeWeather=null;world.setWeather?.(null);world.setLiveSky?.(sky);}
     if(!opened){if(setup){el('ride-screen').hidden=true;document.body.dataset.screen='setup';}for(const dialog of windows.reverse())dialog.showModal();}
   }
   let replayNote='';
