@@ -33,6 +33,12 @@ function setupSpeedGroups({read,write,formatDistance,formatTime,units,profile,di
     el('radar-button').setAttribute('aria-expanded','false');
   };
 
+  // A list of times, always including the one that's set.
+  function seconds(select,choices,now){
+    const list=[...new Set([...choices,now])].sort((a,b)=>a-b);
+    if(select.options.length!==list.length || ![...select.options].some(option=>Number(option.value)===now))
+      select.replaceChildren(...list.map(s=>new Option(s%60 ? s+' seconds' : s===60 ? '1 minute' : s/60+' minutes',s)));
+  }
   function setup(mode){
     const config=read().config;
     el('setup').hidden=!['speed','saturday'].includes(mode);
@@ -46,6 +52,9 @@ function setupSpeedGroups({read,write,formatDistance,formatTime,units,profile,di
     // The number is the riders around you, not counting you. Several groups on the road at once stay at 8 each.
     const least=club ? 4 : 2,most=mode==='saturday' ? 8 : 24;
     if(el('count').options.length!==most-least+1)el('count').replaceChildren(...Array.from({length:most-least+1},(_,i)=>new Option(least+i,least+i)));
+    seconds(el('pull'),[10,15,20,30,45,60,90,120,180],config.pull);
+    seconds(el('regroup'),[5,10,20,30,45,60,90,120],config.regroup);
+    el('several').hidden=mode!=='saturday';
     const all=config.count+1,right=Math.floor(all/2);
     el('count-help').textContent=all+' riders in all, counting you'+(config.formation==='double' ? ': two lines side by side, '+(all-right)+' and '+right : ', single file')+'.';
     el('setup-name').textContent=powerType ? 'Power paceline settings' : club ? 'Saturday Ride settings' : 'Group ride settings';
@@ -93,7 +102,7 @@ function setupSpeedGroups({read,write,formatDistance,formatTime,units,profile,di
 
   for(const key of fields)el(key).addEventListener('change',()=>{
     const control=el(key), previous=read().config[key];
-    let value=key==='coach' || key==='sitIn' ? control.checked : key==='policy' || key==='formation' ? control.value : key==='count' ? Number(control.value) : control.valueAsNumber;
+    let value=key==='coach' || key==='sitIn' ? control.checked : key==='policy' || key==='formation' ? control.value : ['count','pull','regroup'].includes(key) ? Number(control.value) : control.valueAsNumber;
     if(key==='band'){
       // Picking a speed sets the group to exactly that speed; "Other" opens the box for any speed.
       if(control.value==='other'){el('custom').closest('label').hidden=false;el('custom').focus();return;}

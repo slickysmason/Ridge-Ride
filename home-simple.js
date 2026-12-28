@@ -21,9 +21,8 @@
   const home=make('div','sh');home.id='simple-home';
   home.innerHTML='<div class="sh-hello"><h1 id="sh-hello"></h1><p id="sh-week"></p></div>'+
     '<section class="sh-card" aria-label="Your ride"><img id="sh-image" alt=""><div class="sh-body">'+
-    '<button type="button" class="sh-row" id="sh-type" aria-haspopup="dialog"><small>Ride</small><strong></strong><i>Change</i></button>'+
+    '<button type="button" class="sh-row" id="sh-type" aria-haspopup="dialog"><small>Ride</small><strong></strong><span></span><i>Change</i></button>'+
     '<button type="button" class="sh-row" id="sh-where" aria-haspopup="dialog"><small>Where</small><strong></strong><span></span><i>Change</i></button>'+
-    '<button type="button" class="sh-row" id="sh-setup" aria-haspopup="dialog"><small>Setup</small><strong></strong><span></span><i>Change</i></button>'+
     '<button type="button" class="sh-row" id="sh-look" aria-haspopup="dialog"><small>Theme</small><strong></strong><span></span><i>Change</i></button>'+
     '<div id="sh-extra"></div><div id="sh-go"></div></div></section>'+
     '<button type="button" class="sh-plan" id="sh-plan" hidden><span></span><i>Open</i></button>'+
@@ -120,8 +119,9 @@
         {title:'Zombie Outbreak',text:'Outrun the horde',icon:'zombie',act:()=>$('mode-outbreak').click()}])}));
   }
   types.back.addEventListener('click',typeMenu);
-  $('sh-type').addEventListener('click',()=>{typeMenu();types.open();});
-  $('sh-setup').addEventListener('click',()=>current().open?.());
+  // One row for the ride: a group ride opens its own settings, with the way back to every other kind of ride.
+  const allRides=()=>{typeMenu();types.open();};
+  $('sh-type').addEventListener('click',()=>{const now=current();if(now.kind==='group')now.open();else allRides();});
 
   // ---------- Group ride: one window for all four kinds ----------
   const setup=$('company-setup'),kinds=make('div','sh-kinds');kinds.setAttribute('role','radiogroup');kinds.setAttribute('aria-label','Kind of group');
@@ -131,10 +131,9 @@
     kinds.append(button);
   }
   $('company-setup-help').before(kinds);
-  const expect=make('p','sh-expect');$('company-setup-host').after(expect);
-  // The questions that matter stay in view; the rest go under More options.
-  const extra=$('groups-interval').closest('.group-fields');
-  extra.prepend(...['pull','policy','clubCalls','clubCoach','clubCars'].map(id=>$('groups-'+id).closest('label')),$('groups-club-credit'));
+  const expect=make('p','sh-expect');kinds.after(expect);
+  const back=make('button','sh-all-rides','‹ All rides');back.addEventListener('click',()=>{setup.close();allRides();});
+  setup.querySelector('.setup-dialog-head').prepend(back);
   $('groups-estimate').hidden=true;
   function paintGroup(){
     if(!setup.open)return;
@@ -274,12 +273,11 @@
     note();
     if(document.body.dataset.screen!=='setup')return;
     const now=current(),game=now.kind==='game';
-    set('sh-type','strong',now.name);
+    set('sh-type','strong',now.name);set('sh-type','span',now.kind==='group' ? [now.setup,now.detail].filter(Boolean).join(' · ') : '');
     const name=pending?.name ?? $('home-route-name').textContent,unset=!pending && !$('home-route-pending').hidden;
     set('sh-where','strong',unset ? 'Choose a route' : onSeminole() && !pending ? saturday : name);
     set('sh-where','span',pending ? 'Loading…' : unset ? '' : $('setup-route-stats').textContent);
     $('sh-where').hidden=game;
-    $('sh-setup').hidden=!now.setup;if(now.setup){set('sh-setup','strong',now.setup);set('sh-setup','span',now.detail ?? '');}
     set('sh-look','strong',window.ridgeThemes?.list.find(([id])=>id===theme())?.[1] ?? 'No theme');
     set('sh-look','span',[theme()==='halloween' ? 'Night' : lights.find(([id])=>id===$('lighting').value)?.[1],skyName($('weather').value)].filter(Boolean).join(' · '));
     const route=network() || pending ? featuredRoutes.find(item=>item.name===name) : null;
