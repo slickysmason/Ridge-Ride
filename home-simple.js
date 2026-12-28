@@ -151,9 +151,8 @@
   seminoleSetup.append($('seminole-direction-control'),$('seminole-start-control'));
   $('sh-park').append(seminoleSetup);                    // ride.js looks these up at any time, so they never leave the page
   const status=make('p','sh-status');status.setAttribute('role','status');places.list.before(status);
-  const picture=id=>{const name=id.replace('featured-','');return ['clermont-hills','cocoa-beach','cross-seminole','enterprise','lake-mary','space-coast','st-johns','lake-monroe'].includes(name) ? 'home-img/'+(name==='lake-monroe' ? 'st-johns' : name)+'.webp' : 'home-img/clermont-hills.webp';};
-  const savedRoutes=()=>{const value=store.get('ridge-earth-routes-v1');return Array.isArray(value?.routes) ? [...value.routes].sort((a,b)=>(value.favorites?.includes(b.id) ? 1 : 0)-(value.favorites?.includes(a.id) ? 1 : 0) || (b.savedAt ?? 0)-(a.savedAt ?? 0)) : [];};
-  const find=id=>featuredRoutes.find(item=>item.id===id) ?? savedRoutes().find(item=>item.id===id);
+  const picture=id=>{if(/^(granite|race-stage)-/.test(id))return 'home-img/granite.webp';const name=id.replace('featured-','');return ['clermont-hills','cocoa-beach','cross-seminole','enterprise','lake-mary','space-coast','st-johns','lake-monroe'].includes(name) ? 'home-img/'+(name==='lake-monroe' ? 'st-johns' : name)+'.webp' : 'home-img/clermont-hills.webp';};
+  const find=id=>ridgeBadges.find(id)?.route ?? null;
   let loading=null,pending=null;
   const region=()=>$('setup-route-region').textContent,network=()=>region()==='Granite Pass World' || /Earth|Uploaded/.test(region());
   const onSeminole=()=>!network() && $('route-map').value==='seminole';
@@ -165,11 +164,11 @@
     }
     const route=find(id);
     if(!route || !window.ridgeSetup)return Promise.resolve('That route isn’t on this device.');
-    if(!Array.isArray(route.coordinates) && !route.tiles?.length){void earthUI.show(route);return Promise.resolve('');}
+    if(!route.granite && !Array.isArray(route.coordinates) && !route.tiles?.length){void earthUI.show(route);return Promise.resolve('');}
     pending=route;paint();
     const job=loading=(async()=>{
       try{
-        window.dispatchEvent(new CustomEvent('ridge-choose-map',{detail:'earth'}));
+        window.dispatchEvent(new CustomEvent('ridge-choose-map',{detail:route.granite ? 'granite' : 'earth'}));
         const problem=await window.ridgeSetup.pick(route);
         if(!problem && remember)store.set(routeKey,id);
         if(!problem)matchGroup();
@@ -179,30 +178,73 @@
     })();
     return job;
   }
+  // First the maps, then the routes on the one you tap. Each route shows its badge, in color once you've ridden it.
+  const mapArt={florida:'home-img/st-johns.webp',granite:'home-img/granite.webp',climbs:'home-img/climbs.webp',gpx:'home-img/gpx.webp'};
+  let openMap=null,showing='all';
+  const later=act=>()=>{places.box.close();act();};
+  const rideHere=()=>onSeminole() ? 'seminole' : ridgeBadges.named(network() ? $('setup-route-region').dataset.routeName : null)?.id ?? null;
+  const bar=({done,of})=>{const track=make('span','sh-bar'),fill=make('b');fill.style.width=(of ? done/of*100 : 0)+'%';track.append(fill);return track;};
   function placeMenu(){
-    $('sh-park').append(seminoleSetup);
-    const now=$('home-route-name').textContent,saved=savedRoutes(),later=act=>()=>{places.box.close();act();};
-    const choose=id=>async button=>{
-      status.textContent='';button.classList.add('busy');
-      const problem=await pick(id);
-      button.classList.remove('busy');
-      if(problem)status.textContent=problem;
-      else if(id==='seminole')placeMenu();                  // its start and direction are right there
-      else if(places.box.open)places.box.close();
+    $('sh-park').append(seminoleSetup);openMap=null;status.textContent='';
+    places.name.textContent='Where to?';places.back.hidden=true;places.list.className='sh-list sh-maps';
+    const here=rideHere();
+    places.list.replaceChildren(...ridgeBadges.maps().map(map=>{
+      const card=make('button','sh-map'),image=make('img'),words=make('span','sh-map-words'),count=ridgeBadges.progress(map);
+      image.src=mapArt[map.id];image.alt='';
+      words.append(make('strong','',map.name),make('small','',map.id==='gpx' && !count.of ? 'Add your first route' : map.text),make('em','',count.of ? count.done+' of '+count.of+(count.of===1 ? ' route' : ' routes')+' ridden' : 'No routes yet'),bar(count));
+      card.append(image,words);
+      if(map.routes.some(item=>item.id===here))card.setAttribute('aria-current','true');
+      card.addEventListener('click',()=>{showing='all';routeMenu(map.id);places.box.scrollTop=0;});
+      return card;
+    }));
+  }
+  function routeMenu(id){
+    const map=ridgeBadges.maps().find(entry=>entry.id===id);
+    if(!map)return placeMenu();
+    $('sh-park').append(seminoleSetup);openMap=id;
+    places.name.textContent=map.name;places.back.hidden=false;places.list.className='sh-list sh-routes';
+    const here=rideHere(),count=ridgeBadges.progress(map),done=item=>ridgeBadges.has(item.id);
+    const card=item=>{
+      const button=make('button','sh-route'),words=make('span','sh-words'),info=ridgeBadges.info(item.id);
+      words.append(make('strong','',item.name),make('small','',[far(item.distance),item.ascent ? Math.round(item.ascent*(imperial() ? 3.28084 : 1)).toLocaleString()+(imperial() ? ' ft up' : ' m up') : '',item.kind,item.place].filter(Boolean).join(' · ')),
+        make('em',info ? 'done' : '',info ? '✓ Ridden'+(info.count>1 ? ' '+info.count+' times' : ' '+new Date(info.first).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})) : 'Not ridden yet'));
+      button.append(ridgeBadges.medal(item),words);
+      if(item.id===here){button.setAttribute('aria-current','true');button.append(make('b','sh-tick','✓'));}
+      button.addEventListener('click',async()=>{
+        status.textContent='';button.classList.add('busy');
+        const problem=await pick(item.id);
+        button.classList.remove('busy');
+        if(problem)status.textContent=problem;
+        else if(places.box.open)places.box.close();
+      });
+      return button;
     };
-    const line=route=>[far(route.distance),route.place ?? (Array.isArray(route.coordinates) ? 'Your GPX' : '')].filter(Boolean).join(' · ');
-    const list=[row({title:saturday,text:far(SeminoleRoute.length)+' · The Seminole group ride loop',image:'home-img/seminole.webp',on:onSeminole(),act:choose('seminole')})];
-    if(onSeminole())list.push(seminoleSetup);
-    if(saved.length)list.push(make('h3','','Your routes'),...saved.slice(0,8).map(route=>row({title:route.name,text:line(route),icon:'link',on:network() && now===route.name,act:choose(route.id)})));
-    list.push(make('h3','','Central Florida'),...[...featuredRoutes].sort((a,b)=>a.name.localeCompare(b.name)).map(route=>row({title:route.name,text:line(route),image:picture(route.id),on:network() && now===route.name,act:choose(route.id)})));
-    list.push(make('h3','','Somewhere else'),
-      row({title:'Granite Pass World',text:'Mountains, lakes and Granite City',image:'home-img/granite.webp',on:region()==='Granite Pass World',act:later(()=>earthRoutes.browse('granite-world'))}),
-      row({title:'Draw your own',text:'Start anywhere in Central Florida',icon:'globe',act:later(()=>$('mode-earth').click())}),
-      row({title:'Add a GPX file',text:'From Strava, Garmin and others',icon:'link',act:later(()=>earthRoutes.browse('uploaded'))}),
-      row({title:'Search all routes',text:'Including pro race stages',icon:'chart',act:later(()=>earthRoutes.browse('earth'))}));
+    const list=[];
+    if(count.of){
+      const top=make('div','sh-progress');top.append(make('span','',count.done+' of '+count.of+' badges'),bar(count));list.push(top);
+    }
+    if(count.of>3){
+      const tabs=make('div','sh-chips sh-filter');tabs.setAttribute('role','radiogroup');tabs.setAttribute('aria-label','Show');
+      for(const [value,name] of [['all','All'],['todo','Not ridden'],['done','Ridden']]){
+        const tab=make('button','',name);tab.setAttribute('role','radio');tab.setAttribute('aria-checked',String(showing===value));
+        tab.addEventListener('click',()=>{showing=value;routeMenu(id);});tabs.append(tab);
+      }
+      list.push(tabs);
+    }
+    const shown=map.routes.filter(item=>showing==='all' || count.of<=3 || done(item)===(showing==='done'));
+    for(const item of shown){list.push(card(item));if(item.id==='seminole' && onSeminole())list.push(seminoleSetup);}
+    if(!shown.length)list.push(make('p','sh-note sh-wide',id==='gpx' ? 'Add a GPX, TCX, FIT or KML file and it becomes a road you can ride, with its own badge.' : showing==='done' ? 'Nothing here yet. Finish a route on your trainer to earn its badge.' : 'You’ve ridden every route on this map!'));
+    const extra=(title,text,icon,act)=>row({title,text,icon,act:later(act)});
+    const more={florida:[extra('Draw your own','Start anywhere and plan a route','globe',()=>$('mode-earth').click()),extra('Search and manage routes','Filter by distance, or delete ones you’ve drawn','chart',()=>earthRoutes.browse('earth'))],
+      granite:[extra('Just explore','No route: pick a starting point and turn where you like','globe',()=>graniteUI.show(''))],
+      gpx:[extra('Add a route file','From Strava, Garmin and others','link',()=>earthRoutes.browse('uploaded')),...(count.of ? [extra('Preview or delete','Manage the files you’ve added','chart',()=>earthRoutes.browse('uploaded'))] : [])]}[id] ?? [];
+    if(more.length){const box=make('div','sh-wide sh-map-more');box.append(...more);list.push(box);}
     places.list.replaceChildren(...list);
   }
-  $('sh-where').addEventListener('click',()=>{status.textContent='';placeMenu();places.open();});
+  places.back.addEventListener('click',placeMenu);
+  window.addEventListener('ridge-badges',()=>{if(places.box.open)openMap ? routeMenu(openMap) : placeMenu();});
+  $('sh-where').addEventListener('click',()=>{placeMenu();places.open();});
+
   // Pressed Ride while the road is still loading? Finish loading, then go.
   $('sh-go').addEventListener('click',event=>{              // the parent, so this runs before the button's own handlers
     if(!loading)return;
@@ -224,6 +266,7 @@
       row({title:'Rider profile',text:'Name, weight, FTP and jersey',icon:'account',act:go('profile-open')}),
       row({title:signed==='Sign in' ? 'Sign in' : 'Account',text:signed==='Sign in' ? 'Keep your rides on every device' : signed,icon:'account',act:go('account-open')}),
       row({title:'Performance',text:'Fitness, records and goals',icon:'chart',act:go('performance-open')}),
+      row({title:'Badges',text:(count=>count.done+' of '+count.of+' routes ridden')(ridgeBadges.maps().map(ridgeBadges.progress).reduce((a,b)=>({done:a.done+b.done,of:a.of+b.of}))),icon:'trophy',act:()=>{more.box.close();badgeMenu();cases.open();}}),
       row({title:'Riders',text:'The riders you’ve met',icon:'riders',act:go('riders-open')}),
       row({title:'Connected apps',text:'Strava, Intervals.icu and others',icon:'link',act:go('intervals-open')}),
       ...['install-app','install-android'].filter(id=>$(id) && !$(id).hidden).slice(0,1).map(id=>row({title:'Install the app',text:'Put Ridge Ride on this device',icon:'devices',act:go(id)})),
@@ -231,6 +274,16 @@
       $('build-label'));
     more.open();
   });
+
+  // ---------- Every badge in one place ----------
+  const cases=sheet('sh-badges','Badges');
+  function badgeMenu(){
+    cases.list.replaceChildren(...ridgeBadges.maps().filter(map=>map.routes.length).flatMap(map=>{
+      const count=ridgeBadges.progress(map),grid=make('div','sh-case');
+      grid.append(...map.routes.map(item=>{const cell=make('div',ridgeBadges.has(item.id) ? 'on' : '');cell.append(ridgeBadges.medal(item),make('span','',item.name));return cell;}));
+      return [make('h3','',map.name+' · '+count.done+' of '+count.of),grid];
+    }));
+  }
 
   // ---------- Theme, light and weather ----------
   // The same three controls live in Settings (Scene tuning), so they can be changed mid-ride too.
@@ -266,7 +319,7 @@
     const name=$('setup-route-region').dataset.routeName;
     if(pending || !name || name===noted)return;
     noted=name;
-    const chosen=featuredRoutes.find(item=>item.name===name) ?? savedRoutes().find(item=>item.name===name);
+    const chosen=ridgeBadges.named(name);
     if(chosen && store.get(routeKey)!==chosen.id)store.set(routeKey,chosen.id);
   }
   function paint(){

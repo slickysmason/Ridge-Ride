@@ -1934,6 +1934,7 @@
     }
     Object.assign(ride, { raceDone:false, distance, startDistance: distance, travelled:0, turned:false, ascent: 0, descent: 0, speed: keepRolling ? ride.speed : 0, time: 0, phase: 0, active: keepRolling, finished: false, crashAge: null, preview,
       recorded: [{ t: 0, d: 0, phase: 0 }] });
+    loopFrom={travelled:0,time:0,ascent:0,work:0,powerTime:0};window.ridgeBadges?.hide();
     prepareSpeedGroups(distance);
     prepareRace();
     groupUI.reset();
@@ -2357,7 +2358,7 @@
         earth ? earth.itinerary?.name ?? (earth.graph.index ? 'Central Florida · ' : 'DeBary · ')+earth.pose().name : mapped ? 'Seminole Cyclists Signature Saturday' :
         freeRide() ? 'Granite Pass' : mode);
       historyCapture=new RideHistoryCapture({
-        id:crypto.randomUUID?.() ?? 'ride-'+startedAt+'-'+Math.random(),kind:'ride',
+        id:crypto.randomUUID?.() ?? 'ride-'+startedAt+'-'+Math.random(),kind:'ride',routesDone:[],
         startedAt,day:calendarDay(new Date(startedAt)),title,mode,source:'Trainer',trainingSource:'measured',ftp:riderFtp,weightKg:settings.mass
       });
       captureHistory(now,true);
@@ -3182,6 +3183,27 @@
     el('lap-toast').hidden=false;
     lapToastUntil=now+7000;
   }
+  // A whole route ridden: the badge, the confetti and a line in the history (route-badges.js).
+  let loopFrom={travelled:0,time:0,ascent:0,work:0,powerTime:0};
+  const loopMark=()=>({travelled:ride.travelled,time:ride.time,ascent:ride.ascent,work:rideMetrics.work,powerTime:rideMetrics.powerTime});
+  function routeFinished(route,{stopped=false,quiet=false}={}){
+    if(storyRide || benchmarkPage || typeof ridgeBadges==='undefined')return null;
+    try{
+      const from=loopFrom,metres=ride.travelled-from.travelled,seconds=ride.time-from.time,power=rideMetrics.powerTime-from.powerTime;
+      loopFrom=loopMark();
+      if(route.distance && metres<route.distance*.95)return null;      // joined it part-way
+      const trainer=Boolean(historyCapture && trainerInfo),unit=units();
+      const done=ridgeBadges.finish({id:route.badge,name:route.name,seconds,trainer,stopped,quiet,stats:[['Time',formatTime(seconds)],['Distance',formatDistance(metres)],
+        ['Climbing',Math.round((ride.ascent-from.ascent)*unit.heightFactor)+' '+unit.height],...(power>0 ? [['Average',Math.round((rideMetrics.work-from.work)/power)+' W']] : [])]});
+      if(!done)return null;
+      if(trainer)historyCapture.info.routesDone=[...(historyCapture.info.routesDone ?? []),done.id];
+      if(settings.rideAudio && (!quiet || trainer)){
+        enableRideAudio();
+        for(const [pitch,at,long] of [[523,0,.16],[659,.15,.16],[784,.3,.16],[1047,.45,.7],[784,.45,.7],[659,.45,.7]])playTone('triangle',pitch,pitch,.09,long,at);
+      }
+      return done;
+    }catch(error){console.error('Route badge',error);return null;}
+  }
   function rollLap(now){
     const fullLap=!ride.turned && !(ride.startDistance>0);
     const seconds=lapTime();
@@ -3311,6 +3333,7 @@
   }
   function startCoolDown(now){
     coolDown={from:ride.time};
+    if(earth?.itinerary)routeFinished(earth.itinerary,{quiet:true});
     try{raceWrapUp();}catch(error){raceFault('race',error);}
     const s=race.standing();
     showLapToast((s.position===1 ? 'You won! ' : ordinal(s.position)+' of '+s.field+' · ')+race.name,
@@ -3355,6 +3378,7 @@
       if(race.careerNews)el('race-results').querySelector('p').textContent=[race.careerNews,el('race-results').querySelector('p').textContent].filter(Boolean).join(' · ');
       el('finish-panel').hidden=el('show-finish').hidden=false;
     } else if (earth?.itinerary && !structuredRide) {
+      if(earth.arrived)routeFinished(earth.itinerary,{stopped:true});
       finishSummary={title:'Route complete · '+(earth.itinerary.name ?? 'Earth ride'),time:ride.time,lapTime:ride.time,
         fullLap:false,distance:ride.travelled,laps:0,ascent:ride.ascent,descent:ride.descent,metrics:{...rideMetrics}};
       paintFinishSummary();
@@ -4706,6 +4730,10 @@
         const {graph,start,itinerary}=uploadedRoutes.world(await earthRoutes.ensureStreets(route));
         if(document.body.dataset.screen!=='setup')return '';
         prepareEarthRide(graph,start,itinerary);
+      }else if(route.granite){
+        const course=route.granite;
+        mountainPacer=0;
+        prepareEarthRide(graniteWorld.get().graph,graniteWorld.start(course.edges[0],course.offset),course);
       }else{
         const graph=await earthUI.florida();
         await graph.loadTiles(route.tiles,{roadsOnly:true});
@@ -5055,8 +5083,8 @@
         ride.time+=tick;ride.phase+=(rpm ?? 0)*Math.PI*2/60*tick;
         if(climbTelemetry){climbTelemetry.moved=progression.distance;summitTimer.observe(earth,tick,climbTelemetry);}
         if(earth.completedCourse){
-          if(inGranite())graniteUI.award(earth.completedCourse,Boolean(historyCapture && trainerInfo && hasFreshPower(now)),now);
-          else showLapToast('Route complete',(earth.completedCourse.name ?? 'Your route')+' · Free ride continues',now);
+          if(inGranite())graniteUI.award(earth.completedCourse,Boolean(historyCapture && trainerInfo && hasFreshPower(now)));
+          if(!routeFinished(earth.completedCourse))showLapToast('Route complete',(earth.completedCourse.name ?? 'Your route')+' · Free ride continues',now);
           earth.completedCourse=null;
           workout?.markLap(now,trainerSample(now));
           dirty=true;
@@ -5147,6 +5175,8 @@
         const travelled = step * fraction;
         ride.distance = stopAtSag ? sagDistance() : heist ? ride.distance + travelled : Math.min(finish,ride.distance + travelled);
         ride.travelled += travelled;
+        // Once round the Saturday loop counts, wherever on it you started.
+        if(mapped && !ride.turned && !ride.preview && freeRide() && ride.travelled-loopFrom.travelled>=currentRoute().length-3)routeFinished({badge:'seminole'});
         const nextPoint = ridePoint(route);
         if(speedGroup){
           groupPlan.draft=draft;

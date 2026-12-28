@@ -1,6 +1,6 @@
 'use strict';
 
-const cacheName='ridge-ride-shell-ride-row-1';
+const cacheName='ridge-ride-shell-badges-1';
 const base=new URL('./',self.registration.scope);
 const index=new URL('index.html',base).href;
 // Chrome refuses to show a page whose stored copy came through a redirect (it reports ERR_FAILED),
@@ -14,7 +14,7 @@ async function precache(){
   if(!page.ok)throw new Error('Ridge Ride page unavailable');
   const cache=await caches.open(cacheName);
   const matches=(await page.clone().text()).matchAll(/(?:src|href)="([^"]+\.(?:css|js|webp|webmanifest)(?:\?[^"]*)?)"/g);
-  const files=[...matches].map(match=>match[1]).concat(...['seminole','granite','granite-city','clermont-hills','st-johns','enterprise','lake-mary','cross-seminole','cocoa-beach','space-coast'].map(n=>'home-img/'+n+'.webp'),'vendor/garmin-fit.min.js','earth-debary.js?v=world-3');
+  const files=[...matches].map(match=>match[1]).concat(...['seminole','granite','granite-city','clermont-hills','st-johns','enterprise','lake-mary','cross-seminole','cocoa-beach','space-coast','climbs','gpx'].map(n=>'home-img/'+n+'.webp'),'vendor/garmin-fit.min.js','earth-debary.js?v=world-3');
   const urls=[...new Set(files.map(file=>new URL(file,base)).filter(url=>url.origin===base.origin).map(url=>url.href))];
   await cache.addAll(urls);
   await cache.put(index,await clean(page));

@@ -98,19 +98,14 @@ const graniteUI=(()=>{
       row.append(name,status);return row;
     }));
   }
-  function award(route,measured,now){
+  // The celebration itself is route-badges.js.
+  function award(route,measured){
     const records=readBadges(),source=measured ? 'trainer' : 'simulator';
     const first=!records[route.id]?.[source];
-    let saved=true;
     if(first){
       records[route.id]={...records[route.id],[source]:Date.now()};
-      try{localStorage.setItem(badgeKey,JSON.stringify(records));}catch{saved=false;}
+      try{localStorage.setItem(badgeKey,JSON.stringify(records));}catch{}
     }
-    el('badge-title').textContent=first && saved ? 'Route badge earned' : 'Route complete';
-    el('badge-route').textContent=route.name;
-    el('badge-detail').textContent=(saved ? (measured ? 'Trainer' : 'Simulator') : 'Badge could not be saved')+' · Free ride continues';
-    badgeUntil=now+8600;
-    el('badge-toast').hidden=false;
   }
   function paintNavigation(ride,speed,now,format,progress){
     const notice=ride?.notice(speed),upcoming=progress?.next?.remaining<=300 ? progress.next : null;
