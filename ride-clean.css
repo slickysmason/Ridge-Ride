@@ -193,3 +193,54 @@
   #ride-screen .view[data-look="clean"] .zw-strip { padding:6px 10px 7px; }
   .zw-tile[data-hold] .zw-power small { display:none; }
 }
+
+/* Pop-up boxes (sprint, rest stop, delivery, heist) stack under the speed strip: see dashboard.js. */
+#ride-screen .view[data-look="clean"] .zw-centre > :is(#sprint-hud,#sag-panel,.courier-hud,.heist-hud) {
+  position:static; inset:auto; translate:none; transform:none; width:auto; max-width:none; margin:0; pointer-events:auto;
+  border-radius:12px; background:#101a1fe8;
+}
+#ride-screen .view[data-look="clean"] .zw-centre > #sprint-hud { padding:6px 12px 7px; }
+#ride-screen .view[data-look="clean"] .zw-centre > #sprint-hud h2 { margin:0; font-size:1.05rem; }
+/* While the sprint is on it is one line: name, clock, what's left. */
+#ride-screen .view[data-look="clean"] #sprint-hud[data-phase="race"]:not([hidden]) { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 12px; }
+.view[data-look="clean"] #sprint-hud[data-phase="race"] :is(small,dt,#sprint-clock,#sprint-reference) { display:none; }
+.view[data-look="clean"] #sprint-hud[data-phase="race"] [role=status] { flex:1 1 0; min-width:7em; }
+.view[data-look="clean"] #sprint-hud[data-phase="race"] h2 { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.view[data-look="clean"] #sprint-hud[data-phase="race"] #sprint-live { display:flex; gap:14px; margin:0; padding:0; border:0; }
+.view[data-look="clean"] #sprint-hud[data-phase="race"] #sprint-live dd { font-size:1.05rem; }
+.view[data-look="clean"] #sprint-hud[data-phase="race"] #sprint-remaining::after { content:' left'; color:#c4d4cc; font-weight:650; }
+#ride-screen .view[data-look="clean"] .zw-centre > #sag-panel:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; padding:7px 12px; }
+#sag-panel > div { flex:none; }
+.view[data-look="clean"] #sag-panel #sag-detail { margin:0; flex:1 1 12em; }
+.view[data-look="clean"] #sag-panel button { min-height:40px; }
+.view[data-look="clean"]:not([data-hud="mobile"]) #route-cue { top:118px !important; left:50% !important; translate:-50% 0; }
+@media (max-height:520px), (max-width:760px) {
+  #ride-screen .view[data-look="clean"] .zw-centre > #sprint-hud { padding:4px 9px 5px; }
+  #ride-screen .view[data-look="clean"] .zw-centre > #sprint-hud h2, .view[data-look="clean"] #sprint-hud[data-phase="race"] #sprint-live dd { font-size:.82rem; }
+  .view[data-look="clean"] #sprint-hud[data-phase="race"] #sprint-live { gap:9px; }
+  #ride-screen .view[data-look="clean"] .zw-centre > #sag-panel:not([hidden]) { padding:5px 9px 7px; }
+  .view[data-look="clean"] #sag-title { font-size:.82rem; }
+  .view[data-look="clean"] #sag-panel #sag-detail { display:none; }
+  .view[data-look="clean"] #sag-panel > div { flex:1 0 100%; }
+  .view[data-look="clean"] #sag-panel button { flex:1; padding:4px 8px; font-size:.8rem; white-space:nowrap; }
+}
+/* The top centre column always ends short of the map. */
+@media (min-width:761px) and (min-height:521px) {
+  .view[data-look="clean"] .zw-centre { width:min(520px,max(32.3cqw,100cqw - 880px)); }
+}
+@media (max-height:520px), (max-width:760px) {
+  .view[data-look="clean"] #sprint-hud[data-phase="race"] #sprint-remaining::after { content:none; }
+  /* The result fits on one line too. */
+  #ride-screen .view[data-look="clean"] #sprint-hud[data-phase="finished"]:not([hidden]) { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+  .view[data-look="clean"] #sprint-hud[data-phase="finished"] :is(#sprint-clock,#sprint-reference) { display:none; }
+  .view[data-look="clean"] #sprint-hud[data-phase="finished"]:has(#sprint-standings:not([hidden])) { flex-wrap:wrap; }
+  .view[data-look="clean"] #sprint-hud[data-phase="finished"] #sprint-standings { flex:1 0 100%; margin:0; }
+}
+@media (orientation:landscape) and (max-height:520px) {
+  /* Alerts stay in the road between the power box and the map. */
+  #ride-screen .view[data-look="clean"] :is(.pull-alert,.lap-toast) { min-width:0; width:max-content; max-width:min(34cqw,300px); padding:.35rem .7rem; }
+  #ride-screen .view[data-look="clean"] :is(.pull-alert,.lap-toast) strong { font-size:1rem; line-height:1.15; }
+  #ride-screen .view[data-look="clean"] :is(.pull-alert,.lap-toast) span { font-size:.76rem; }
+  #ride-screen .view[data-look="clean"] .lap-toast { top:24%; }
+  #ride-screen .view[data-look="clean"]:has(#sag-panel:not([hidden])) .saturday-call { bottom:56px; }
+}

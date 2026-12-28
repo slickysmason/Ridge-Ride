@@ -276,6 +276,7 @@ class SpeedGroupRide {
     if(dropped)this.stats.drops++;
     this.say(dropped ? 'You lost contact. Chase back or let another group pick you up.' : 'Riding independently');
     this.lastGroup=this.member;
+    this.member.waiting=false;this.member.settle=0;
     if(!dropped)this.declined.add(this.member.id);
     this.member=null;
     this.onWheel=false;
@@ -356,7 +357,7 @@ class SpeedGroupRide {
   // Lines a group up just ahead of you, you on the last wheel, everyone rolling at your speed.
   place(group,point,rolling) {
     group.speed=rolling;group.cruise=Math.min(group.goal,Math.max(rolling,group.cruise));
-    group.regroup=0;group.sprint=null;group.peeling=null;group.peelers=null;
+    group.regroup=0;group.waiting=false;group.settle=0;group.sprint=null;group.peeling=null;group.peelers=null;
     group.rotationAt=this.config.pull;
     const count=group.bots.length,span=RotatingPaceline.spacing;
     group.bots.forEach((bot,slot)=>{
@@ -436,6 +437,31 @@ class SpeedGroupRide {
     return group.shift;
   }
 
+  /* After a sprint a friendly group soft-pedals until the rider is back on the last wheel, however far
+     off they are: always a few mph slower than the rider, and stopping if they are a long way back.
+     Returns the fastest the group may ride meanwhile. */
+  waitForRider(group,dt,player) {
+    group.settle=Math.max(0,(group.settle ?? 0)-dt);
+    if(!group.waiting)return Infinity;
+    if(group!==this.member || group.sprint){group.waiting=false;return Infinity;}
+    const anchor=group.bots.find(bot=>bot.targetSlot===0) ?? group.bots[0];
+    const off=this.gap(anchor,player.point)+group.position-anchor.distance-this.offset(group.bots.length);
+    group.lost=Number.isFinite(off) ? 0 : group.lost+dt;       // they turned off onto another road
+    group.off=off;
+    if(group.lost>45){group.waiting=false;return Infinity;}
+    if(off<=3 && !this.activeSprint){
+      group.waiting=false;group.regroup=0;
+      group.cruise=Math.min(group.cruise,Math.max(group.speed,player.speed));
+      this.slot=group.bots.length;this.rolling=false;this.recovery=this.config.recovery;this.loss=0;
+      group.rotationAt=this.config.pull;
+      this.say('All back together. Rolling easy, then back up to '+this.label(group)+'.');
+      return Infinity;
+    }
+    group.regroup=1;
+    const closing=Number.isFinite(off) ? groupClamp(off/20,1.2,4.5) : 0;
+    return groupClamp(player.speed-closing,off>120 ? 0 : 2.2,group.goal*.72);
+  }
+
   advanceGroup(group,dt,player) {
     if(this.time<group.launch)return;
     const shift=this.passingShift(group,dt,player);
@@ -449,7 +475,8 @@ class SpeedGroupRide {
       group.goal+=(want-group.goal)*(1-Math.exp(-dt*.6));
       group.mph=Math.round(group.goal/groupMph*10)/10;
     }
-    const target=group.goal*(warmup?.pace ?? 1)+(warmup ? 0 : this.director?.paceOffset(group) ?? 0);
+    const target=group.goal*(warmup?.pace ?? 1)+(warmup ? 0 : this.director?.paceOffset(group) ?? 0)
+      -(group.settle>0 && !group.waiting ? group.goal*.12 : 0);     // an easy minute once everyone is back together
     if(warmup && group.cruise>target)group.cruise=target;
     group.cruise+=(target-group.cruise)*(1-Math.exp(-dt*.28));
     const front=group.bots.reduce((a,b)=>a.distance>b.distance ? a : b);
@@ -461,11 +488,17 @@ class SpeedGroupRide {
     else if(group.sprint && this.rear(group).distance>=group.sprint.finish){
       group.sprint=null;
       group.regroup=this.config.regroup*policy.regroup;
+      // Friendly and no-drop groups don't ride off on a timer: they roll easy until you're back on.
+      if(group===this.member && Number.isFinite(policy.slack)){
+        group.settle=group.regroup;group.waiting=true;group.lost=0;
+        this.say('The group is rolling easy until you’re back on.');
+      }
     }
     const sprint=group.sprint;
     group.regroup=Math.max(0,group.regroup-dt);
     const pickup=this.pickup?.group===group;
     const member=group===this.member;
+    const waitSpeed=this.waitForRider(group,dt,player);
     const rearGap=member ? this.gap(this.rear(group),player.point) : Infinity;
     const cruise=Math.max(0,group.cruise-(pickup ? policy.ease : 0));
     // Groups ride straight through turns at their set speed. Braking for corners is what made a
@@ -528,7 +561,7 @@ class SpeedGroupRide {
       hold=Math.max(Math.min(cruise*(rollout ? 0 : policy.floor),group.speed),player.speed+ease);
     }
     const pace=Math.min(speed,groupBend,cruise+(grade<-.04 ? .35 : .1),hold,
-      group.regroup ? Math.max(3,cruise*.72) : Infinity);
+      group.waiting ? Math.max(waitSpeed,group.speed-1.2*dt) : group.regroup ? Math.max(3,cruise*.72) : Infinity);
     group.speed=pacerWarmupSpeed(warmup,player.speed,rearGap,RotatingPaceline.spacing,pace);
     // Safety net, the same thing as "ride solo, then rejoin": if your group bogs down well under its
     // set speed on road it can hold (a corner, a glitch at a junction) while you are keeping up or

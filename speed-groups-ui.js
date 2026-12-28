@@ -188,7 +188,7 @@ function setupSpeedGroups({read,write,formatDistance,formatTime,units,profile,di
     if(!session || now-lastPaint<200)return;
     lastPaint=now;
     const {weight,ftp,mass}=profile(),group=session.member,offered=session.offer,pickup=session.pickup;
-    const status=group ? label(group)+' · '+(session.director?.neutralNow && !session.warmup ? 'Neutral roll-out' : session.activeSprint ? 'Sprint' : session.openEffort ? 'Open effort' : group.sprint || group.regroup ? 'Regrouping' :
+    const status=group ? label(group)+' · '+(session.activeSprint ? 'Sprint' : session.director?.neutralNow && !session.warmup && !group.waiting ? 'Neutral roll-out' : session.openEffort ? 'Open effort' : group.waiting && Number.isFinite(group.off) ? 'Waiting for you · '+formatDistance(Math.max(0,group.off)) : group.sprint || group.regroup ? 'Regrouping' :
       session.warmup ? 'Rolling out' :
       session.recovery ? 'Recovery' : session.pulling ? 'Your pull · '+Math.max(0,Math.ceil(group.rotationAt))+' s' : session.rolling ? 'Rolling to the back' :
         'Position '+(session.slot+1)+' / '+(group.bots.length+1)) : 'Riding independently';
@@ -215,7 +215,10 @@ function setupSpeedGroups({read,write,formatDistance,formatTime,units,profile,di
     const running=session.sprint;
     const raceLine=running ? running.segment.name+' · '+formatTime(session.time-running.start)+' · '+
       formatDistance(Math.max(0,running.segment.finish-point.distance))+' left' : '';
-    const briefNote=pickupName || recent || raceLine || (ahead ? ahead.name+' in '+formatDistance(remaining) : '');
+    // The sprint box already shows the sprint's name, clock and distance; don't say it twice.
+    const sprintBox=document.getElementById('sprint-hud');
+    const sprintNote=sprintBox && !sprintBox.hidden ? '' : raceLine || (ahead ? ahead.name+' in '+formatDistance(remaining) : '');
+    const briefNote=pickupName || recent || sprintNote;
     el('quick').hidden=!briefNote || hud.open;
     el('quick').textContent=briefNote;
     el('prompt').hidden=!offered && !pickup;
@@ -265,7 +268,7 @@ function setupSpeedGroups({read,write,formatDistance,formatTime,units,profile,di
     const excess=session.optimal ? Math.max(0,Math.round((power ?? 0)-session.optimal.high)) : 0;
     el('saving').textContent=saving+' W saved'+(excess ? ' · '+excess+' W extra' : '');
     const seconds=group ? Math.ceil(session.recovery+group.rotationAt+Math.max(0,session.slot-session.columns)*session.config.pull) : 0;
-    el('pull-clock').textContent=group ? session.warmup ? 'Pulls start after warm-up' : group.regroup ? 'Regroup · '+Math.ceil(group.regroup)+' s' : session.pulling ?
+    el('pull-clock').textContent=group ? session.warmup ? 'Pulls start after warm-up' : group.waiting ? 'The group is waiting for you' : group.regroup ? 'Regroup · '+Math.ceil(group.regroup)+' s' : session.pulling ?
       'Pull ends in '+Math.ceil(group.rotationAt)+' s' : 'Next pull in '+formatTime(seconds) : '—';
     paintRoster(session,group,point,seconds);
     const target=session.chase ?? session.lastGroup;

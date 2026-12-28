@@ -176,7 +176,13 @@ function createRideDashboard(view, saved, persist, refresh) {
     return {input,name,number,unit};
   });
 
+  // In the clean layout everything that pops up top centre stacks under the speed strip, so no two
+  // boxes can ever cover each other. Other layouts keep these panels in their own places.
+  const docked = ['#sprint-hud','.courier-hud','.heist-hud','#sag-panel'].map(sel=>view.querySelector(sel)).filter(Boolean)
+    .map(panel=>{ const home = document.createComment('panel'); panel.before(home); return {panel,home}; });
+
   function apply() {
+    for (const {panel,home} of docked) layout.value === 'clean' ? centre.append(panel) : home.after(panel);
     // Clean builds on the Ride panel layout (same map, elevation strip and controls), restyled.
     view.dataset.dashboard = layout.value === 'clean' ? 'readings' : layout.value;
     view.dataset.look = layout.value === 'clean' ? 'clean' : 'classic';
