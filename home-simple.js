@@ -27,12 +27,16 @@
     '<button type="button" class="sh-row" id="sh-look" aria-haspopup="dialog"><small>Theme</small><strong></strong><span></span><i>Change</i></button>'+
     '<div id="sh-extra"></div><div id="sh-go"></div></div></section>'+
     '<button type="button" class="sh-plan" id="sh-plan" hidden><span></span><i>Open</i></button>'+
-    '<div class="sh-trainer" id="sh-trainer"></div><div id="sh-notes"></div><div id="sh-park" hidden></div>';
+    '<button type="button" class="sh-devices" id="sh-devices" aria-haspopup="dialog">'+
+    [['trainer','🚲','Trainer'],['heart','❤️','Heart rate'],['cadence','🔄','Cadence'],['controls','🎮','Controls']].map(([id,icon,name])=>
+      '<span class="sh-device" data-device="'+id+'"><b aria-hidden="true">'+icon+'</b><strong>'+name+'</strong><small></small></span>').join('')+
+    '<i>Connect devices</i></button><div id="sh-notes"></div><div id="sh-park" hidden></div>';
   screen.prepend(home);
   $('sh-go').append($('open-ride'));
   // The real controls move here, so there is only ever one of each.
   $('sh-extra').append($('arcade-level-picker'),$('workout-loaded'));
-  $('sh-trainer').append(document.querySelector('.setup-device'));
+  $('sh-park').append(document.querySelector('.setup-device'));   // the Devices screen (devices.js) presses its buttons
+  $('sh-devices').addEventListener('click',()=>window.ridgeDevices?.open());
   $('sh-notes').append($('saved-ride-banner'),$('setup-error'));
 
   const set=(id,part,text)=>{const el=$(id).querySelector(part);if(el.textContent!==text)el.textContent=text;};
@@ -222,7 +226,6 @@
       row({title:signed==='Sign in' ? 'Sign in' : 'Account',text:signed==='Sign in' ? 'Keep your rides on every device' : signed,icon:'account',act:go('account-open')}),
       row({title:'Performance',text:'Fitness, records and goals',icon:'chart',act:go('performance-open')}),
       row({title:'Riders',text:'The riders you’ve met',icon:'riders',act:go('riders-open')}),
-      row({title:'Trainer and sensors',text:'Connect and check your devices',icon:'devices',act:go('nav-devices')}),
       row({title:'Connected apps',text:'Strava, Intervals.icu and others',icon:'link',act:go('intervals-open')}),
       ...['install-app','install-android'].filter(id=>$(id) && !$(id).hidden).slice(0,1).map(id=>row({title:'Install the app',text:'Put Ridge Ride on this device',icon:'devices',act:go(id)})),
       ...(live ? [row({title:'Ride with friends',text:'Early test: works between windows on one computer',icon:'riders',act:()=>{more.box.close();friends.open();}})] : []),
@@ -282,6 +285,14 @@
     const route=network() || pending ? featuredRoutes.find(item=>item.name===name) : null;
     const src=game || region()==='Granite Pass World' && !pending ? 'home-img/granite.webp' : route ? picture(route.id) : onSeminole() && !pending ? 'home-img/seminole.webp' : network() || pending ? 'home-img/clermont-hills.webp' : 'home-img/granite.webp';
     if($('sh-image').getAttribute('src')!==src)$('sh-image').src=src;
+    let linked=0;
+    for(const [id,on,reading] of window.ridgeDevices?.state() ?? []){
+      const chip=$('sh-devices').querySelector('[data-device="'+id+'"]'),words=on ? reading || 'Connected' : 'Not connected';
+      if(on)linked++;
+      if(chip.dataset.on!==String(on))chip.dataset.on=String(on);
+      if(chip.lastChild.textContent!==words)chip.lastChild.textContent=words;
+    }
+    set('sh-devices','i',linked ? 'Manage devices' : 'Connect devices');
     const hello=$('home-greeting').textContent;if($('sh-hello').textContent!==hello)$('sh-hello').textContent=hello;
     const rides=$('week-rides').textContent,week=/^[1-9]/.test(rides) ? rides+' · '+$('week-distance').textContent+' this week' : '';
     if($('sh-week').textContent!==week)$('sh-week').textContent=week;

@@ -100,5 +100,12 @@
   setInterval(paint, 500);
   // Top menu Devices (and the other Devices shortcuts) open this screen.
   $('nav-devices').addEventListener('click', event => { event.stopImmediatePropagation(); open(); }, true);
-  window.ridgeDevices = { open };
+  // One line per device for the home screen: [name, connected, live reading].
+  function state() {
+    const live = window.ridgeReadings?.() ?? {}, read = (value, unit) => Number.isFinite(value) ? Math.round(value) + unit : '';
+    const controls = ($('controller-devices')?.childElementCount ?? 0) > 0 || /^(Left|Right) half/.test(text('zwift-play-status'));
+    return [['trainer', connected('trainer'), read(live.power, ' W')], ['heart', connected('device-heart'), read(live.heart, ' bpm')],
+      ['cadence', connected('device-cadence'), read(live.cadence, ' rpm')], ['controls', controls, '']];
+  }
+  window.ridgeDevices = { open, state };
 })();

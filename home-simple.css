@@ -19,10 +19,10 @@ body.simple #setup-screen .sh-row[hidden] { display:none !important; }
 body.simple.dash #setup-screen #open-ride { width:100%; min-height:66px; margin:16px 0 0; border-radius:16px; font-size:1.5rem; font-weight:800; }
 body.simple.dash[data-screen="setup"] #setup-screen .sh-plan { display:flex; justify-content:space-between; gap:12px; align-items:center; min-height:52px; padding:0 18px; border:1px solid #ffffff17; border-radius:14px; background:#13203a; color:#eef3fb; font:inherit; cursor:pointer; }
 body.simple #setup-screen .sh-plan[hidden] { display:none !important; } .sh-plan i { font-style:normal; color:#ff9a4d; font-weight:650; }
-body.simple .sh-trainer .setup-device { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0; padding:10px 10px 10px 18px; border-radius:14px; box-shadow:none; }
-body.simple .sh-trainer .setup-device > div:first-child { min-width:0; } body.simple .sh-trainer #trainer-status { margin:0; font-size:.88rem; color:#a9b8d0; } 
-body.simple .sh-trainer .device-buttons { display:flex; flex:none; gap:8px; margin:0; width:auto; } body.simple .sh-trainer #open-controllers { display:none; }
-body.simple.dash[data-screen="setup"] .sh-trainer #trainer { background:#1f3157; border:1px solid #35507f; color:#fff; min-height:44px; padding:0 16px; border-radius:11px; box-shadow:none; }
+body.simple.dash[data-screen="setup"] #setup-screen .sh-devices { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px 6px; width:100%; padding:14px 12px 12px; border:1px solid #ffffff1c; border-radius:16px; background:#14223fd9; color:#eef3fb; font:inherit; text-align:center; cursor:pointer; }
+.sh-device { display:grid; justify-items:center; gap:1px; min-width:0; } .sh-device b { font-size:1.45rem; line-height:1.2; font-weight:400; opacity:.75; } .sh-device strong { font-size:.9rem; } .sh-device small { color:#93a3bd; font-size:.76rem; }
+.sh-device[data-on=true] b { opacity:1; } .sh-device[data-on=true] small { color:#7af0ad; font-weight:700; }
+.sh-devices > i { grid-column:1 / -1; display:grid; place-items:center; min-height:44px; border:1px solid #35508a; border-radius:12px; background:#1f3157; font-style:normal; font-weight:700; }
 #sh-notes > [hidden] { display:none; }
 
 .setup-dialog.sh-sheet { width:min(560px,calc(100% - 20px)); max-height:min(90dvh,860px); padding:0; overflow:auto; border:1px solid #ffffff1f; border-radius:20px; background:#101b33; color:#eef3fb; }
@@ -62,9 +62,17 @@ body.simple.dash[data-screen="setup"] .sh-trainer #trainer { background:#1f3157;
   body.simple.dash #setup-screen #open-ride { min-height:46px; margin-top:8px; } .sh-body { padding-bottom:9px; }
   .sh-row small,.sh-row strong,.sh-row span,.sh-row i,.sh-row strong:last-of-type:not(:has(+ span:not(:empty))) { grid-row:1; }
   .sh-row strong { white-space:nowrap; } .sh-row span { grid-column:3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .sh-row i { grid-column:4; }
-  .sh-hello { display:none; } body.simple .sh-trainer .setup-device { padding:5px 6px 5px 14px; } body.simple .sh-trainer .setup-device * { line-height:1.25; }
+  .sh-hello { display:none; }
+  body.simple.dash[data-screen="setup"] #setup-screen .sh-devices { grid-template-columns:repeat(4,minmax(0,1fr)) auto; gap:6px; padding:5px 6px 5px 10px; align-items:center; }
+  .sh-device { grid-template-columns:auto auto; justify-content:start; justify-items:start; column-gap:7px; text-align:left; line-height:1.2; } .sh-device b { grid-row:1 / span 2; font-size:1.15rem; align-self:center; } .sh-device strong { font-size:.84rem; } .sh-device small { font-size:.72rem; }
+  .sh-devices > i { grid-column:auto; min-height:40px; padding:0 14px; font-size:.88rem; }
 }
 @media (max-width:700px) and (orientation:portrait) {
   body.simple.dash[data-screen="setup"] .header-actions > .nav-item { flex:1 1 0; font-size:.76rem !important; } body.simple.dash[data-screen="setup"] .header-actions .nav-item::before { width:22px; height:22px; } body.simple .header-actions .nav-spacer { display:none !important; }
 }
-@media (orientation:landscape) and (min-height:521px) and (max-height:800px) { .sh-card > img { max-height:150px; } }
+@media (orientation:landscape) and (min-height:521px) and (max-height:900px) and (min-width:900px) {
+  body.simple.dash[data-screen="setup"] #setup-screen { width:min(1060px,calc(100% - 40px)); max-width:none; }
+  .sh-card { display:grid; grid-template-columns:40% 1fr; } .sh-card > img { height:100%; min-height:0; max-height:none; } .sh-body { padding:10px 26px 24px; }
+  body.simple.dash[data-screen="setup"] #setup-screen .sh-devices { grid-template-columns:repeat(4,minmax(0,1fr)) auto; align-items:center; padding:14px 16px; }
+  .sh-devices > i { grid-column:auto; min-height:52px; padding:0 22px; }
+}

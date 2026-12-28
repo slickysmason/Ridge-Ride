@@ -350,6 +350,6 @@ body.dash #uploaded-route-open, body.dash .featured-local { display:none; }
   .pair-head { padding:10px 14px 6px; } .pair-grid { padding:0 14px; gap:8px; grid-template-columns:repeat(4,minmax(0,1fr)); }
   .pair-tile { padding:10px 8px; } .pair-icon { font-size:1.4rem; } .pair-what { display:none; } .pair-value { font-size:1.2rem; }
   .pair-status { min-height:0; font-size:.7rem; } .pair-button { min-height:42px; font-size:.82rem; }
-  .pair-foot { padding:8px 14px 10px; margin-top:8px; }
+  .pair-foot { padding:6px 14px 8px; margin-top:6px; } .pair-tile { grid-template-rows:auto auto 1fr auto auto auto; gap:2px; } .pair-tile h3 { margin:2px 0 0; } .pair-done { min-height:42px; } .pair-all { min-height:42px; margin-bottom:8px; }
 }
 @media (max-width:520px) and (orientation:portrait) { .pair-grid { grid-template-columns:1fr 1fr; } }
