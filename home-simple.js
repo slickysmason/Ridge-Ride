@@ -92,7 +92,7 @@
     plain();
     if(played){                                           // games have their own place, so go back to the road from before
       const last=store.get(routeKey) ?? 'seminole';
-      if(last==='seminole' || find(last))void pick(last,false);
+      if(isLoop(last) || find(last))void pick(last,false);
     }
     $('pace-mode').value=value;
     $('pace-mode').dispatchEvent(new CustomEvent('change',{bubbles:true,detail:quiet ? 'quiet' : null}));
@@ -151,24 +151,27 @@
   seminoleSetup.append($('seminole-direction-control'),$('seminole-start-control'));
   $('sh-park').append(seminoleSetup);                    // ride.js looks these up at any time, so they never leave the page
   const status=make('p','sh-status');status.setAttribute('role','status');places.list.before(status);
-  const picture=id=>{if(/^(granite|race-stage)-/.test(id))return 'home-img/granite.webp';const name=id.replace('featured-','');return ['clermont-hills','cocoa-beach','cross-seminole','enterprise','lake-mary','space-coast','st-johns','lake-monroe'].includes(name) ? 'home-img/'+(name==='lake-monroe' ? 'st-johns' : name)+'.webp' : 'home-img/clermont-hills.webp';};
+  const picture=raw=>{const id=ridgeBadges.base(raw);if(/^(granite|race-stage)-/.test(id))return 'home-img/granite.webp';const name=id.replace('featured-','');return ['clermont-hills','cocoa-beach','cross-seminole','enterprise','lake-mary','space-coast','st-johns','lake-monroe'].includes(name) ? 'home-img/'+(name==='lake-monroe' ? 'st-johns' : name)+'.webp' : 'home-img/clermont-hills.webp';};
   const find=id=>ridgeBadges.find(id)?.route ?? null;
   let loading=null,pending=null;
   const region=()=>$('setup-route-region').textContent,network=()=>region()==='Granite Pass World' || /Earth|Uploaded/.test(region());
   const onSeminole=()=>!network() && $('route-map').value==='seminole';
+  const isLoop=id=>ridgeBadges.base(id)==='seminole';      // The Saturday Ride's loop, either way round
   function pick(id,remember=true){
-    if(id==='seminole'){
+    if(isLoop(id)){
       pending=null;window.dispatchEvent(new CustomEvent('ridge-choose-map',{detail:'seminole'}));
-      if(remember)store.set(routeKey,'seminole');
+      const way=$('seminole-direction'),want=id==='seminole' ? 'reverse' : 'gpx';
+      if(way.value!==want){way.value=want;way.dispatchEvent(new Event('change',{bubbles:true}));}
+      if(remember)store.set(routeKey,id);
       matchGroup();paint();return Promise.resolve('');
     }
     const route=find(id);
     if(!route || !window.ridgeSetup)return Promise.resolve('That route isn’t on this device.');
-    if(!route.granite && !Array.isArray(route.coordinates) && !route.tiles?.length){void earthUI.show(route);return Promise.resolve('');}
+    if(!route.backwards && !route.granite && !Array.isArray(route.coordinates) && !route.tiles?.length){void earthUI.show(route);return Promise.resolve('');}
     pending=route;paint();
     const job=loading=(async()=>{
       try{
-        window.dispatchEvent(new CustomEvent('ridge-choose-map',{detail:route.granite ? 'granite' : 'earth'}));
+        window.dispatchEvent(new CustomEvent('ridge-choose-map',{detail:(route.backwards ?? route).granite ? 'granite' : 'earth'}));
         const problem=await window.ridgeSetup.pick(route);
         if(!problem && remember)store.set(routeKey,id);
         if(!problem)matchGroup();
@@ -182,7 +185,7 @@
   const mapArt={florida:'home-img/st-johns.webp',granite:'home-img/granite.webp',climbs:'home-img/climbs.webp',gpx:'home-img/gpx.webp'};
   let openMap=null,showing='all';
   const later=act=>()=>{places.box.close();act();};
-  const rideHere=()=>onSeminole() ? 'seminole' : ridgeBadges.named(network() ? $('setup-route-region').dataset.routeName : null)?.id ?? null;
+  const rideHere=()=>onSeminole() ? $('seminole-direction').value==='gpx' ? 'seminole~rev' : 'seminole' : ridgeBadges.named(network() ? $('setup-route-region').dataset.routeName : null)?.id ?? null;
   const bar=({done,of})=>{const track=make('span','sh-bar'),fill=make('b');fill.style.width=(of ? done/of*100 : 0)+'%';track.append(fill);return track;};
   function placeMenu(){
     $('sh-park').append(seminoleSetup);openMap=null;status.textContent='';
@@ -193,7 +196,7 @@
       image.src=mapArt[map.id];image.alt='';
       words.append(make('strong','',map.name),make('small','',map.id==='gpx' && !count.of ? 'Add your first route' : map.text),make('em','',count.of ? count.done+' of '+count.of+(count.of===1 ? ' route' : ' routes')+' ridden' : 'No routes yet'),bar(count));
       card.append(image,words);
-      if(map.routes.some(item=>item.id===here))card.setAttribute('aria-current','true');
+      if(map.routes.some(item=>item.id===ridgeBadges.base(here ?? '')))card.setAttribute('aria-current','true');
       card.addEventListener('click',()=>{showing='all';routeMenu(map.id);places.box.scrollTop=0;});
       return card;
     }));
@@ -203,19 +206,20 @@
     if(!map)return placeMenu();
     $('sh-park').append(seminoleSetup);openMap=id;
     places.name.textContent=map.name;places.back.hidden=false;places.list.className='sh-list sh-routes';
-    const here=rideHere(),count=ridgeBadges.progress(map),done=item=>ridgeBadges.has(item.id);
+    const here=ridgeBadges.base(rideHere() ?? ''),count=ridgeBadges.progress(map),done=item=>ridgeBadges.has(item.id) || ridgeBadges.has(item.id+'~rev');
     const card=item=>{
-      const button=make('button','sh-route'),words=make('span','sh-words'),info=ridgeBadges.info(item.id);
+      const button=make('button','sh-route'),words=make('span','sh-words'),info=ridgeBadges.info(item.id),back=ridgeBadges.backwards(item);
       words.append(make('strong','',item.name),make('small','',[far(item.distance),item.ascent ? Math.round(item.ascent*(imperial() ? 3.28084 : 1)).toLocaleString()+(imperial() ? ' ft up' : ' m up') : '',item.kind,item.place].filter(Boolean).join(' · ')),
-        make('em',info ? 'done' : '',info ? '✓ Ridden'+(info.count>1 ? ' '+info.count+' times' : ' '+new Date(info.first).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})) : 'Not ridden yet'));
+        make('em',done(item) ? 'done' : '',done(item) ? [info ? '✓ Ridden'+(info.count>1 ? ' '+info.count+' times' : ' '+new Date(info.first).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})) : '',back && ridgeBadges.has(back.id) ? '✓ Reverse' : ''].filter(Boolean).join(' · ') : 'Not ridden yet'));
       button.append(ridgeBadges.medal(item),words);
-      if(item.id===here){button.setAttribute('aria-current','true');button.append(make('b','sh-tick','✓'));}
+      if(back){const second=ridgeBadges.medal(back);second.classList.add('rb-second');button.append(second);}
+      if(item.id===here){button.setAttribute('aria-current','true');}
       button.addEventListener('click',()=>routePage(item,id));
       return button;
     };
     const list=[];
     if(count.of){
-      const top=make('div','sh-progress');top.append(make('span','',count.done+' of '+count.of+' badges'),bar(count));list.push(top);
+      const top=make('div','sh-progress');top.append(make('span','',count.badges+' of '+count.ofBadges+' badges'),bar({done:count.badges,of:count.ofBadges}));list.push(top);
     }
     if(count.of>3){
       const tabs=make('div','sh-chips sh-filter');tabs.setAttribute('role','radiogroup');tabs.setAttribute('aria-label','Show');
@@ -237,11 +241,11 @@
   }
   // One route: its map, its hills and what you've done on it. Ride sets off; Cancel goes back to the list.
   let leavePage=null;
-  function routePage(item,mapId){
-    const at=places.box.scrollTop,before=rideHere();
-    let gone=false;
-    const info=ridgeBadges.info(item.id),look=ridgeBadges.course(item),up=imperial() ? 3.28084 : 1,unit=imperial() ? ' ft' : ' m';
-    status.textContent='';openMap=null;places.name.textContent=item.name;places.back.hidden=false;places.list.className='sh-list sh-page';
+  function routePage(plain,mapId){
+    const at=places.box.scrollTop,before=rideHere(),other=ridgeBadges.backwards(plain);
+    let gone=false,item=other && before===other.id ? other : plain;
+    const up=imperial() ? 3.28084 : 1,unit=imperial() ? ' ft' : ' m';
+    status.textContent='';openMap=null;places.name.textContent=plain.name;places.back.hidden=false;places.list.className='sh-list sh-page';
     const back=()=>{
       if(gone)return;
       gone=true;leavePage=null;
@@ -249,23 +253,39 @@
       routeMenu(mapId);places.box.scrollTop=at;
     };
     leavePage=back;
-    // The Saturday loop's direction and start only exist while it's the road that's set up.
-    if(item.id==='seminole' && !onSeminole())void pick('seminole',false);
     const picture=make('div','sh-page-map'),hills=make('div','sh-page-hills'),facts=make('dl','sh-page-facts'),side=make('div','sh-page-side');
-    picture.innerHTML=ridgeBadges.mapPicture(item,look);
-    const fact=(name,value)=>{const box=make('div');box.append(make('dt','',name),make('dd','',value));facts.append(box);return box;};
-    const minutes=Math.max(1,Math.round(item.distance/480+(item.ascent ?? 0)*.045)),clock=seconds=>{const s=Math.round(seconds),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h ? h+':'+String(m).padStart(2,'0') : m)+':'+String(s%60).padStart(2,'0');};
-    fact('Distance',far(item.distance));
-    if(item.ascent)fact('Climbing',Math.round(item.ascent*up).toLocaleString()+unit);
-    fact('About',minutes>=60 ? Math.floor(minutes/60)+' h '+(minutes%60 ? minutes%60+' min' : '') : minutes+' min');
-    fact('Type',item.kind==='loop' ? 'Loop' : 'One way');
-    if(info){fact('Ridden',info.count+(info.count===1 ? ' time' : ' times'));if(Number.isFinite(info.best))fact('Your best',clock(info.best));}
-    const badge=make('div','sh-page-badge');
-    badge.append(ridgeBadges.medal(item),make('span','',info ? 'Badge earned '+new Date(info.first).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}) : 'Finish this route to earn its badge'));
-    side.append(badge,...(item.blurb ? [make('p','sh-note',item.blurb)] : item.place ? [make('p','sh-note',item.place)] : []),facts,...(item.id==='seminole' ? [seminoleSetup] : []));
+    const fact=(name,value)=>{const box=make('div');box.append(make('dt','',name),make('dd','',value));facts.append(box);};
+    const clock=seconds=>{const s=Math.round(seconds),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h ? h+':'+String(m).padStart(2,'0') : m)+':'+String(s%60).padStart(2,'0');};
+    // One badge for each way round: tap the one you want to ride for.
+    const ways=make('div','sh-ways');ways.setAttribute('role','radiogroup');ways.setAttribute('aria-label','Which way');
+    for(const way of [plain,other].filter(Boolean)){
+      const info=ridgeBadges.info(way.id),button=make('button','sh-way'),words=make('span');
+      button.setAttribute('role','radio');button.dataset.way=way.id;
+      words.append(make('strong','',way.reverse ? 'Reverse' : other ? 'Normal' : 'Route badge'),make('small',info ? 'done' : '',info ? '✓ '+new Date(info.first).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}) : 'Badge to earn'));
+      button.append(ridgeBadges.medal(way),words);button.addEventListener('click',()=>{item=way;show();});ways.append(button);
+    }
+    side.append(ways,...(plain.blurb ? [make('p','sh-note',plain.blurb)] : plain.place ? [make('p','sh-note',plain.place)] : []),facts,...(plain.id==='seminole' ? [seminoleSetup] : []));
+    function show(){
+      const way=item,look=ridgeBadges.course(way),info=ridgeBadges.info(way.id),minutes=Math.max(1,Math.round(way.distance/480+(way.ascent ?? 0)*.045));
+      status.textContent='';
+      for(const button of ways.children)button.setAttribute('aria-checked',String(button.dataset.way===way.id));
+      // The Saturday loop's start only exists while it's the road that's set up.
+      if(isLoop(way.id) && rideHere()!==way.id)void pick(way.id,false);
+      picture.innerHTML=ridgeBadges.mapPicture(way,look);
+      facts.replaceChildren();
+      fact('Distance',far(way.distance));
+      if(way.ascent)fact('Climbing',Math.round(way.ascent*up).toLocaleString()+unit);
+      fact('About',minutes>=60 ? Math.floor(minutes/60)+' h '+(minutes%60 ? minutes%60+' min' : '') : minutes+' min');
+      fact('Type',way.kind==='loop' ? 'Loop' : 'One way');
+      if(info){fact('Ridden',info.count+(info.count===1 ? ' time' : ' times'));if(Number.isFinite(info.best))fact('Your best',clock(info.best));}
+      void ridgeBadges.heightsFor(way,look).then(rows=>{
+        if(!rows || !hills.isConnected || item!==way)return;
+        hills.innerHTML=ridgeBadges.hillPicture(rows);hills.append(make('span','','Highest point '+Math.round(Math.max(...rows.map(row=>row[1]))*up).toLocaleString()+unit));hills.hidden=false;
+      });
+    }
     const ride=make('button','sh-page-ride','Ride'),cancel=make('button','sh-page-cancel','Cancel'),bottom=make('div','sh-page-bar');
     // Who you'll ride with there: the regulars on the Saturday loop, a steady group elsewhere, or as you last chose.
-    const now=current(),kept=store.get(groupKey)?.[item.id==='seminole' ? 'saturday' : 'road'],type=groupNames[kept] ? kept : item.id==='seminole' ? 'club' : 'group';
+    const now=current(),kept=store.get(groupKey)?.[plain.id==='seminole' ? 'saturday' : 'road'],type=groupNames[kept] ? kept : plain.id==='seminole' ? 'club' : 'group';
     bottom.append(make('p','',[now.name,now.kind==='group' ? groupNames[type] : '',$('sh-look').querySelector('strong').textContent].filter(Boolean).join(' · ')),cancel,ride);
     cancel.addEventListener('click',back);
     ride.addEventListener('click',async()=>{
@@ -273,23 +293,13 @@
       const problem=rideHere()===item.id && !loading ? '' : await pick(item.id);
       if(gone)return;
       if(problem){ride.disabled=false;ride.textContent='Ride';status.textContent=problem;return;}
-      if(item.id==='seminole')store.set(routeKey,'seminole');
+      if(isLoop(item.id))store.set(routeKey,item.id);
       gone=true;leavePage=null;places.box.close();
       $('open-ride').click();
     });
     const board=make('div','sh-page-pictures');board.append(picture,hills);
     places.list.replaceChildren(board,side,bottom);places.box.scrollTop=0;
-    hills.hidden=true;
-    if(item.id==='seminole')$('seminole-direction').onchange=()=>setTimeout(()=>{        // turned round: redraw the arrows and the hills
-      if(!picture.isConnected)return;
-      const turned=ridgeBadges.course(item);picture.innerHTML=ridgeBadges.mapPicture(item,turned);
-      hills.querySelector('svg')?.replaceWith(document.createRange().createContextualFragment(ridgeBadges.hillPicture(turned.heights)));
-    });
-    void ridgeBadges.heightsFor(item,look).then(rows=>{
-      if(!rows || !hills.isConnected)return;
-      const all=rows.map(row=>row[1]);
-      hills.innerHTML=ridgeBadges.hillPicture(rows);hills.append(make('span','','Highest point '+Math.round(Math.max(...all)*up).toLocaleString()+unit));hills.hidden=false;
-    });
+    hills.hidden=true;show();
   }
   places.back.addEventListener('click',()=>leavePage ? leavePage() : placeMenu());
   places.box.addEventListener('close',()=>leavePage?.());            // × or a tap outside is a Cancel too
@@ -317,7 +327,7 @@
       row({title:'Rider profile',text:'Name, weight, FTP and jersey',icon:'account',act:go('profile-open')}),
       row({title:signed==='Sign in' ? 'Sign in' : 'Account',text:signed==='Sign in' ? 'Keep your rides on every device' : signed,icon:'account',act:go('account-open')}),
       row({title:'Performance',text:'Fitness, records and goals',icon:'chart',act:go('performance-open')}),
-      row({title:'Badges',text:(count=>count.done+' of '+count.of+' routes ridden')(ridgeBadges.maps().map(ridgeBadges.progress).reduce((a,b)=>({done:a.done+b.done,of:a.of+b.of}))),icon:'trophy',act:()=>{more.box.close();badgeMenu();cases.open();}}),
+      row({title:'Badges',text:(rows=>rows.reduce((sum,row)=>sum+row.badges,0)+' of '+rows.reduce((sum,row)=>sum+row.ofBadges,0)+' earned')(ridgeBadges.maps().map(ridgeBadges.progress)),icon:'trophy',act:()=>{more.box.close();badgeMenu();cases.open();}}),
       row({title:'Riders',text:'The riders you’ve met',icon:'riders',act:go('riders-open')}),
       row({title:'Connected apps',text:'Strava, Intervals.icu and others',icon:'link',act:go('intervals-open')}),
       ...['install-app','install-android'].filter(id=>$(id) && !$(id).hidden).slice(0,1).map(id=>row({title:'Install the app',text:'Put Ridge Ride on this device',icon:'devices',act:go(id)})),
@@ -331,8 +341,10 @@
   function badgeMenu(){
     cases.list.replaceChildren(...ridgeBadges.maps().filter(map=>map.routes.length).flatMap(map=>{
       const count=ridgeBadges.progress(map),grid=make('div','sh-case');
-      grid.append(...map.routes.map(item=>{const cell=make('div',ridgeBadges.has(item.id) ? 'on' : '');cell.append(ridgeBadges.medal(item),make('span','',item.name));return cell;}));
-      return [make('h3','',map.name+' · '+count.done+' of '+count.of),grid];
+      grid.append(...map.routes.map(item=>{
+        const ways=[item,ridgeBadges.backwards(item)].filter(Boolean),cell=make('div',ways.some(way=>ridgeBadges.has(way.id)) ? 'on' : ''),pair=make('span','sh-pair');
+        pair.append(...ways.map(way=>ridgeBadges.medal(way)));cell.append(pair,make('span','',item.name));return cell;}));
+      return [make('h3','',map.name+' · '+count.badges+' of '+count.ofBadges),grid];
     }));
   }
 
@@ -379,12 +391,12 @@
     const now=current(),game=now.kind==='game';
     set('sh-type','strong',now.name);set('sh-type','span',now.kind==='group' ? [now.setup,now.detail].filter(Boolean).join(' · ') : '');
     const name=pending?.name ?? $('home-route-name').textContent,unset=!pending && !$('home-route-pending').hidden;
-    set('sh-where','strong',unset ? 'Choose a route' : onSeminole() && !pending ? saturday : name);
+    set('sh-where','strong',unset ? 'Choose a route' : onSeminole() && !pending ? saturday+($('seminole-direction').value==='gpx' ? ' · Reverse' : '') : name);
     set('sh-where','span',pending ? 'Loading…' : unset ? '' : $('setup-route-stats').textContent);
     $('sh-where').hidden=game;
     set('sh-look','strong',window.ridgeThemes?.list.find(([id])=>id===theme())?.[1] ?? 'No theme');
     set('sh-look','span',[theme()==='halloween' ? 'Night' : lights.find(([id])=>id===$('lighting').value)?.[1],skyName($('weather').value)].filter(Boolean).join(' · '));
-    const route=network() || pending ? featuredRoutes.find(item=>item.name===name) : null;
+    const route=network() || pending ? featuredRoutes.find(item=>item.name===name.replace(' · Reverse','')) : null;
     const src=game || region()==='Granite Pass World' && !pending ? 'home-img/granite.webp' : route ? picture(route.id) : onSeminole() && !pending ? 'home-img/seminole.webp' : network() || pending ? 'home-img/clermont-hills.webp' : 'home-img/granite.webp';
     if($('sh-image').getAttribute('src')!==src)$('sh-image').src=src;
     let linked=0;
@@ -414,7 +426,7 @@
   const last=store.get(routeKey) ?? 'seminole';
   setTimeout(()=>{
     if(document.body.dataset.screen!=='setup' || loading || network() || current().kind==='game')return;
-    void pick(last==='seminole' || find(last) ? last : 'seminole',false);
-  },last==='seminole' ? 0 : 900);
+    void pick(isLoop(last) || find(last) ? last : 'seminole',false);
+  },isLoop(last) ? 0 : 900);
   window.ridgeHome={pick,paint};
 })();

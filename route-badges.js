@@ -51,12 +51,42 @@ const ridgeBadges=(()=>{
       {id:'gpx',name:'My GPX',text:'Routes from Strava, Garmin and others',routes:uploaded}];
   }
   const all=()=>maps().flatMap(map=>map.routes);
-  const find=id=>fixedMaps().flatMap(map=>map.routes).find(item=>item.id===id) ?? all().find(item=>item.id===id);
-  const named=name=>name ? fixedMaps().flatMap(map=>map.routes).find(item=>item.name===name || item.title===name) ?? all().find(item=>item.name===name) : null;
+  const {suffix,word}=ridgeReverse,base=text=>text.endsWith(suffix) ? text.slice(0,-suffix.length) : text;
+  const find=id=>{
+    const plain=base(id),item=fixedMaps().flatMap(map=>map.routes).find(entry=>entry.id===plain) ?? all().find(entry=>entry.id===plain);
+    return item && plain!==id ? backwards(item) : item;
+  };
+  const named=name=>{
+    if(!name)return null;
+    const back=name.endsWith(word),plain=back ? name.slice(0,-word.length) : name;
+    const item=fixedMaps().flatMap(map=>map.routes).find(entry=>entry.name===plain || entry.title===plain) ?? all().find(entry=>entry.name===plain);
+    return item && back ? backwards(item) : item;
+  };
+  // Every route has a second badge for riding it the other way. The exception is a road that only climbs:
+  // backwards that's a free ride down.
+  const both=new Map();
+  function canReverse(item){
+    if(!both.has(item.id)){
+      let ok=true;
+      if(item.kind!=='loop' && (item.route?.granite || Array.isArray(item.route?.coordinates))){
+        const heights=course(item).heights;
+        if(heights?.length && heights.at(-1)[1]-heights[0][1]>100)ok=false;
+      }
+      both.set(item.id,ok);
+    }
+    return both.get(item.id);
+  }
+  const backwards=item=>!canReverse(item) ? null : {...item,id:item.id+suffix,name:item.name+word,reverse:true,forward:item,ascent:null,
+    route:item.route ? {id:item.id+suffix,name:item.name+word,backwards:item.route} : null};
 
   // ---------- Earned ----------
   const info=id=>earned[id] ?? null,has=id=>Boolean(earned[id]);
-  function progress(map){return {done:map.routes.filter(item=>has(item.id)).length,of:map.routes.length};}
+  // Routes ridden on a map (either way round counts), and badges won (each way is its own).
+  function progress(map){
+    let badges=0,ofBadges=0;
+    for(const item of map.routes){badges+=has(item.id);ofBadges++;if(canReverse(item)){badges+=has(item.id+suffix);ofBadges++;}}
+    return {done:map.routes.filter(item=>has(item.id) || has(item.id+suffix)).length,of:map.routes.length,badges,ofBadges};
+  }
   // Rides already in the history count too: ones saved with the routes they finished, and older ones that
   // rode a route by name for its whole length.
   async function refresh(){
@@ -129,22 +159,29 @@ const ridgeBadges=(()=>{
   }
   let serial=0;
   function medal(item,{on=has(item.id)}={}){
-    const [picture,light,dark]=art[item.id] ?? [null,'#ba9bff','#4a2f9e'],id='rb'+(++serial),hill=item.id.startsWith('granite-') || item.id.startsWith('race-stage-');
+    // The reverse badge is the same picture in silver, with its colors swapped and a turn-around arrow.
+    const back=Boolean(item.reverse),[picture,first,second]=art[base(item.id)] ?? [null,'#ba9bff','#4a2f9e'],[light,dark]=back ? [second,first] : [first,second];
+    const id='rb'+(++serial),hill=item.id.startsWith('granite-') || item.id.startsWith('race-stage-');
     // Florida wears a round badge, the mountains a shield.
     const edge=hill ? 'M50 4 88 16v34c0 24-16 38-38 46C28 88 12 74 12 50V16Z' : 'M50 4a46 46 0 1 1 0 92 46 46 0 0 1 0-92Z';
     const box=document.createElement('span');box.className='rb'+(on ? ' on' : '');box.setAttribute('aria-hidden','true');
     box.innerHTML=`<svg viewBox="0 0 100 100"><defs><linearGradient id="${id}a" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="${on ? light : '#33415f'}"/><stop offset="1" stop-color="${on ? dark : '#1a2540'}"/></linearGradient>`+
-      `<linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${on ? '#fff3c4' : '#4a5a7c'}"/><stop offset=".5" stop-color="${on ? '#e9a820' : '#34425f'}"/><stop offset="1" stop-color="${on ? '#fff0b3' : '#4a5a7c'}"/></linearGradient></defs>`+
-      `<path d="${edge}" fill="url(#${id}b)"/><path d="${edge}" transform="translate(50 50) scale(.88) translate(-50 -50)" fill="url(#${id}a)"/><g opacity="${on ? 1 : .32}">${motif[picture] ?? shape(item.route ?? item)}</g></svg>`;
+      `<linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${on ? back ? '#ffffff' : '#fff3c4' : '#4a5a7c'}"/><stop offset=".5" stop-color="${on ? back ? '#8fa3bd' : '#e9a820' : '#34425f'}"/><stop offset="1" stop-color="${on ? back ? '#f4f8ff' : '#fff0b3' : '#4a5a7c'}"/></linearGradient></defs>`+
+      `<path d="${edge}" fill="url(#${id}b)"/><path d="${edge}" transform="translate(50 50) scale(.88) translate(-50 -50)" fill="url(#${id}a)"/><g opacity="${on ? 1 : .32}">${motif[picture] ?? shape(item.forward?.route ?? item.route ?? item)}</g>`+
+      (back ? `<g transform="translate(78 80)"><circle r="17" fill="${on ? '#fff' : '#56678a'}"/><path d="M8-3A8.500 8.500 0 1 0 8 4M9-10v8H1" fill="none" stroke="${on ? '#1a2b4d' : '#1a2540'}" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></g>` : '')+`</svg>`;
     return box;
   }
 
   // ---------- A look at the route before you ride it ----------
   // Its line on the map, and its heights where they're known: {line:[[x,y]], heights:[[metres,height]], place(x,y)}.
   function course(item){
+    if(item.reverse && item.id!=='seminole'+suffix){
+      const {line,heights,place}=course(item.forward),long=heights?.at(-1)[0] ?? 0;
+      return {line:[...line].reverse(),heights:heights ? [...heights].reverse().map(([d,h])=>[long-d,h]) : null,place};
+    }
     const route=item.route,cos=Math.cos(28.8722*Math.PI/180)*111195.08;
     if(!route){
-      const line=[],heights=[],way=document.getElementById('seminole-direction')?.value==='gpx' ? SeminoleRoute : ReverseSeminoleRoute;
+      const line=[],heights=[],way=item.reverse ? SeminoleRoute : ReverseSeminoleRoute;   // the Saturday ride goes round against the original GPX
       for(let i=0;i<=320;i++){const d=Math.min(SeminoleRoute.length-.1,SeminoleRoute.length*i/320),at=way.at(d);line.push([at.x,at.z]);heights.push([d,at.y]);}
       return {line,heights};
     }
@@ -234,7 +271,7 @@ const ridgeBadges=(()=>{
   const el=(tag,name,text)=>{const node=document.createElement(tag);if(name)node.className=name;if(text!==undefined)node.textContent=text;return node;};
   function celebrate(item,{fresh,counted,stats,stopped,best}){
     hide();
-    const map=maps().find(entry=>entry.routes.some(route=>route.id===item.id)),count=map ? progress(map) : null;
+    const map=maps().find(entry=>entry.routes.some(route=>route.id===base(item.id))),count=map ? progress(map) : null;
     banner=el('section','rb-finish');banner.setAttribute('role','status');banner.dataset.stopped=String(Boolean(stopped));
     const paper=el('canvas','rb-confetti'),card=el('div','rb-card'),words=el('div','rb-words'),medalBox=medal(item,{on:counted});
     medalBox.classList.add('rb-big');
@@ -243,7 +280,7 @@ const ridgeBadges=(()=>{
     for(const [name,value] of stats){const box=el('div');box.append(el('dt','',name),el('dd','',value));list.append(box);}
     words.append(list);
     const times=info(item.id)?.count ?? 0;
-    words.append(el('p','rb-note',!counted ? 'Ride it on your trainer to earn this badge.' : fresh ? (count ? map.name+': '+count.done+' of '+count.of+' badges'+(count.done===count.of ? '. You’ve got them all!' : '') : '') :
+    words.append(el('p','rb-note',!counted ? 'Ride it on your trainer to earn this badge.' : fresh ? (count ? map.name+': '+count.badges+' of '+count.ofBadges+' badges'+(count.badges===count.ofBadges ? '. You’ve got them all!' : !item.reverse && canReverse(item) && !has(item.id+suffix) ? '. Ride it in reverse for another!' : '') : '') :
       (best ? 'Your fastest yet! ' : '')+'That’s '+times+' times now.'));
     card.append(medalBox,words);
     if(stopped){const go=el('button','rb-go','Continue');go.type='button';go.addEventListener('click',hide);words.append(go);}
@@ -268,6 +305,6 @@ const ridgeBadges=(()=>{
     return item;
   }
   setTimeout(refresh,1500);
-  return {maps,find,named,info,has,progress,medal,course,heightsFor,mapPicture,hillPicture,finish,hide,refresh};
+  return {maps,find,named,base,canReverse,backwards,info,has,progress,medal,course,heightsFor,mapPicture,hillPicture,finish,hide,refresh};
 })();
 window.ridgeBadges=ridgeBadges;

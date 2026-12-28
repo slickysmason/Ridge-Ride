@@ -4726,12 +4726,14 @@
   window.ridgeSetup={
     async pick(route){
       if(benchmarkPage || userConnecting() || document.body.dataset.screen!=='setup')return 'Finish the ride you’re on first.';
+      const other=Boolean(route.backwards);              // the same road, the other way round (route-reverse.js)
+      if(other)route=route.backwards;
       if(Array.isArray(route.coordinates)){
-        const {graph,start,itinerary}=uploadedRoutes.world(await earthRoutes.ensureStreets(route));
+        const named=await earthRoutes.ensureStreets(route),{graph,start,itinerary}=uploadedRoutes.world(other ? ridgeReverse.gpx(named) : named);
         if(document.body.dataset.screen!=='setup')return '';
         prepareEarthRide(graph,start,itinerary);
       }else if(route.granite){
-        const course=route.granite;
+        const course=other ? ridgeReverse.course(route.granite) : route.granite;
         mountainPacer=0;
         prepareEarthRide(graniteWorld.get().graph,graniteWorld.start(course.edges[0],course.offset),course);
       }else{
@@ -4739,7 +4741,12 @@
         await graph.loadTiles(route.tiles,{roadsOnly:true});
         const planned=earthPlanner.restore(graph,route);
         if(document.body.dataset.screen!=='setup')return '';
-        prepareEarthRide(graph,planned.start,planned.itinerary);
+        if(other){
+          let itinerary;
+          try{itinerary=ridgeReverse.road(graph,planned.itinerary);}catch(error){return error.message;}
+          const edge=itinerary.edges[0];
+          prepareEarthRide(graph,{edge,at:itinerary.offset,point:edge.at(itinerary.offset),gap:0},itinerary);
+        }else prepareEarthRide(graph,planned.start,planned.itinerary);
       }
       window.dispatchEvent(new Event('ridge-uploaded-route-selected'));
       return '';
@@ -5176,7 +5183,7 @@
         ride.distance = stopAtSag ? sagDistance() : heist ? ride.distance + travelled : Math.min(finish,ride.distance + travelled);
         ride.travelled += travelled;
         // Once round the Saturday loop counts, wherever on it you started.
-        if(mapped && !ride.turned && !ride.preview && freeRide() && ride.travelled-loopFrom.travelled>=currentRoute().length-3)routeFinished({badge:'seminole'});
+        if(mapped && !ride.turned && !ride.preview && freeRide() && ride.travelled-loopFrom.travelled>=currentRoute().length-3)routeFinished({badge:reverseMap ? 'seminole' : 'seminole'+ridgeReverse.suffix});
         const nextPoint = ridePoint(route);
         if(speedGroup){
           groupPlan.draft=draft;

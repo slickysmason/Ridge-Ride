@@ -136,3 +136,11 @@ body.simple.dash[data-screen="setup"] #setup-screen .sh-devices { display:grid; 
 .sh-sheet .sh-page-bar button { min-height:54px; border-radius:15px; font:inherit; font-size:1.1rem; font-weight:750; cursor:pointer; } .sh-sheet .sh-page-cancel { border:1px solid #35508a; background:#1f3157; color:#fff; } .sh-sheet .sh-page-ride { border:0; background:linear-gradient(#ff8f3a,#f26a0c); color:#1d0f04; } .sh-page-ride:disabled { opacity:.65; }
 @media (min-width:700px) { .sh-page { grid-template-columns:1.1fr 1fr; gap:14px 20px; } .sh-page-bar { grid-column:1 / -1; grid-template-columns:1fr 9rem 14rem; align-items:center; } .sh-page-bar p { grid-column:auto; text-align:left; } }
 @media (orientation:landscape) and (max-height:520px) { .sh-page-map svg { max-height:126px; } .sh-page-hills { height:50px; margin-top:6px; } .sh-page-bar { padding:7px 16px 9px; } .sh-sheet .sh-page-bar button { min-height:46px; } .sh-page .rb { width:46px; height:46px; } .sh-page-side { gap:8px; } }
+
+/* Two badges a route: normal and reverse. */
+.sh-route .sh-words { flex:1; } .rb-second { width:46px; height:46px; }
+.sh-ways { display:grid; grid-template-columns:repeat(auto-fit,minmax(0,1fr)); grid-auto-flow:column; gap:10px; } .sh-sheet .sh-way { display:flex; align-items:center; gap:10px; min-height:72px; padding:8px 10px; border:2px solid #ffffff1c; border-radius:15px; background:#17274a; color:#eef3fb; text-align:left; font:inherit; cursor:pointer; }
+.sh-sheet .sh-way[aria-checked=true] { border-color:#ff7a1a; background:#ff7a1a26; } .sh-way:only-child { cursor:default; } .sh-way .rb { width:52px; height:52px; } .sh-way strong,.sh-way small { display:block; } .sh-way small { color:#a9b8d0; font-size:.8rem; } .sh-way small.done { color:#7af0ad; }
+#sh-places #seminole-direction-control { display:none !important; } .sh-page .sh-seminole { grid-template-columns:1fr; }
+@media (orientation:landscape) and (max-height:520px) { .sh-way .rb,.sh-page .sh-way .rb { width:42px; height:42px; } .sh-sheet .sh-way { min-height:56px; padding:5px 9px; } }
+.sh-pair { display:flex; justify-content:center; gap:6px; } .sh-case { grid-template-columns:repeat(auto-fill,minmax(136px,1fr)); gap:18px 10px; } .sh-case .rb { width:62px; height:62px; } .sh-way small { font-size:.76rem; white-space:nowrap; } .sh-way { padding-right:6px; }
