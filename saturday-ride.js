@@ -27,7 +27,19 @@ const saturdayCast=[
   {name:'Holly E.',type:'steady',pull:1.1,pace:.05,kick:.85,voice:1.3},
   {name:'Luis A.',type:'sprinter',pull:.8,pace:0,kick:1.12,voice:.98},
   {name:'Greg F.',type:'cracker',pull:.75,pace:-.1,kick:.7,voice:.85},
-  {name:'Kim S.',type:'steady',pull:1,pace:0,kick:.85,voice:1.42}
+  {name:'Kim S.',type:'steady',pull:1,pace:0,kick:.85,voice:1.42},
+  // The bigger bunch, when you ask for one.
+  {name:'Carlos M.',type:'climber',pull:1.05,pace:.1,kick:.92,voice:.88},
+  {name:'Erin L.',type:'steady',pull:1,pace:0,kick:.82,voice:1.38},
+  {name:'Walt N.',type:'sitter',pull:.25,pace:0,kick:.8,voice:.76},
+  {name:'Nina V.',type:'sprinter',pull:.8,pace:0,kick:1.1,voice:1.32},
+  {name:'Sam J.',type:'talker',pull:.9,pace:0,kick:.78,voice:1.04},
+  {name:'Tara O.',type:'diesel',pull:1.35,pace:.15,kick:.72,voice:1.28},
+  {name:'Hank P.',type:'cracker',pull:.7,pace:-.1,kick:.68,voice:.82},
+  {name:'Beth N.',type:'steady',pull:1.05,pace:0,kick:.86,voice:1.36},
+  {name:'Omar D.',type:'climber',pull:1,pace:.1,kick:.94,voice:.92},
+  {name:'Rosa G.',type:'steady',pull:1,pace:.05,kick:.88,voice:1.4},
+  {name:'Vic H.',type:'cracker',pull:.75,pace:-.05,kick:.74,voice:.86}
 ];
 const saturdayLines={
   surge:['Easy, {who}!','{who}, steady! Hold the speed!','There goes {who} again.','Whoa, ease it up, {who}!'],

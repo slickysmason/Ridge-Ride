@@ -162,7 +162,7 @@ class SpeedGroupRide {
         const offset=initial+(item.id==='selected' || initial ? space : 0);
         const path=graphRide?.fork();
         if(path)path.advance(offset);
-        return {number:index*8+slot+1,groupId:item.id,groupColor:group.color,name:groupNames()[(index*8+slot)%groupNames().length],
+        return {number:index*config.count+slot+1,groupId:item.id,groupColor:group.color,name:groupNames()[(index*config.count+slot)%groupNames().length],
           slot,distance:path?.distance ?? start+offset,path,phase:slot,speed:group.speed,lane:this.lane(slot)};
       });
       group.position=group.bots[0].distance;

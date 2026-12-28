@@ -82,7 +82,7 @@
   function groupSetup(type){
     if(type==='pacers')return 'Riders and power';
     const count=$('groups-count').value,band=$('groups-band'),speed=$('groups-custom').closest('label').hidden ? band.selectedOptions[0]?.textContent : $('groups-custom').value+' '+$('groups-custom-unit').textContent;
-    return [type==='traditional' ? $('groups-pullWkg').value+' W/kg pulls' : speed,count ? count+' riders' : '',$('groups-sitIn').checked ? 'sitting in' : ''].filter(Boolean).join(' · ');
+    return [type==='traditional' ? $('groups-pullWkg').value+' W/kg pulls' : speed,count ? count+' riders + you' : '',$('groups-sitIn').checked ? 'sitting in' : ''].filter(Boolean).join(' · ');
   }
   function plain(){                                       // back to an ordinary ride from a race, workout or game
     if(['mode-courier','mode-heist','mode-outbreak','mode-buckets','mode-race'].some(pressed))$('mode-ride').click();
@@ -133,7 +133,7 @@
   $('company-setup-help').before(kinds);
   const expect=make('p','sh-expect');$('company-setup-host').after(expect);
   // The questions that matter stay in view; the rest go under More options.
-  const extra=$('groups-formation').closest('.group-fields');
+  const extra=$('groups-interval').closest('.group-fields');
   extra.prepend(...['pull','policy','clubCalls','clubCoach','clubCars'].map(id=>$('groups-'+id).closest('label')),$('groups-club-credit'));
   $('groups-estimate').hidden=true;
   function paintGroup(){

@@ -1073,8 +1073,10 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
   const riderDetail=new WeakMap();
   let drawnLast=new WeakSet(), detailSwaps=0;
   if(new URLSearchParams(location.search).get('debug-frames')==='1')window.__detailSwaps=()=>detailSwaps;
+  let bunchSize=0;
   function wantsDetailedRider(bot,gap){
-    const threshold=quality==='low' ? 33 : quality==='medium' ? 50 : 64;
+    // In a big bunch only the riders near you are drawn in full, so phones keep up.
+    const threshold=bunchSize>13 ? (quality==='low' ? 13 : quality==='medium' ? 22 : 36) : quality==='low' ? 33 : quality==='medium' ? 50 : 64;
     const buffer=riderDetail.get(bot)===true ? 8 : riderDetail.has(bot) ? -4 : 0;
     return gap<=threshold+buffer;
   }
@@ -1151,6 +1153,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
   }
   function drawRideBots(models,makeRider,bots,helpers,route,botRoute,point,mapped=false,sprinters=[],makeDistant=null) {
     for (const model of models.values()) model.group.visible=false;
+    bunchSize=bots.length;
     const leaders=riderCues([...bots,...sprinters]);
     const earth=route.earth;
     if(earth){
@@ -1169,7 +1172,7 @@ function createWorld(container, invalidate = () => {}, compatibility = false) {
       // Rivals are always drawn when they're on screen, even deep in a big bunch.
       for(let i=0;i<roster.length;i++)if(roster[i].bot.rival)roster.unshift(...roster.splice(i,1));
       // A race draws a real bunch: most riders as light distant models, the nearest in full.
-      const racing=roster.some(item=>item.bot.race);
+      const racing=roster.some(item=>item.bot.race) || roster.reduce((sum,item)=>sum+(item.bot.groupId ? 1 : 0),0)>10;
       const limit=racing ? (quality==='low' ? 24 : quality==='medium' ? 36 : 50) : quality==='low' ? 10 : quality==='medium' ? 16 : 22;
       const shown=roster.slice(0,limit);
       drawnLast=new WeakSet(shown.map(item=>item.bot));

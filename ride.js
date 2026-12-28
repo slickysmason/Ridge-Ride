@@ -52,7 +52,7 @@
   groupSettings.warmupMode=['time','distance'].includes(savedGroups?.warmupMode) ? savedGroups.warmupMode : 'none';
   groupSettings.warmupMinutes=Number.isFinite(savedGroups?.warmupMinutes) ? range(savedGroups.warmupMinutes,1,60) : 5;
   groupSettings.warmupMetres=Number.isFinite(savedGroups?.warmupMetres) ? range(savedGroups.warmupMetres,100,50000) : 1609.344;
-  for(const [key,low,high] of [['band',-1,4],['custom',8,34],['count',2,8],['pull',10,180],['interval',0,300],
+  for(const [key,low,high] of [['band',-1,4],['custom',8,34],['count',2,24],['pull',10,180],['interval',0,300],
     ['recovery',0,120],['regroup',5,120],['catchTime',15,300]]){
     const value=savedGroups?.[key];
     if(Number.isFinite(value) && value>=low && value<=high)groupSettings[key]=key==='custom' ? value : Math.round(value);
@@ -66,7 +66,7 @@
   // The Saturday Ride (saturday-ride.js): a group ride with characters, calls, wind, cars and a story.
   // It keeps its own group size and formation, so your normal Group Ride stays as you set it.
   groupSettings.club=savedGroups?.club===true;
-  groupSettings.clubCount=Number.isFinite(savedGroups?.clubCount) ? Math.round(range(savedGroups.clubCount,4,13)) : 11;
+  groupSettings.clubCount=Number.isFinite(savedGroups?.clubCount) ? Math.round(range(savedGroups.clubCount,4,24)) : 11;
   groupSettings.clubFormation=savedGroups?.clubFormation==='single' ? 'single' : 'double';
   groupSettings.clubCars=savedGroups?.clubCars!==false;
   groupSettings.clubCalls=savedGroups?.clubCalls!==false;
@@ -104,7 +104,8 @@
   let coolDown=null, warmupRace=null, raceEntry=null, race=null, raceHudKey='', racePreparing=false, raceCoach=null, radioTimer=0, raceYouWkg=null, nearbyAt=0;
   const useSpeedGroups=()=>groupMode==='speed' || groupMode==='saturday';
   const clubRide=()=>groupMode==='speed' && groupSettings.club && groupSettings.pace!=='power' && !benchmarkPage;
-  const groupConfig=()=>clubRide() ? {...groupSettings,count:groupSettings.clubCount,formation:groupSettings.clubFormation} : groupSettings;
+  const groupConfig=()=>clubRide() ? {...groupSettings,count:groupSettings.clubCount,formation:groupSettings.clubFormation} :
+    groupMode==='saturday' ? {...groupSettings,count:Math.min(8,groupSettings.count)} : groupSettings;   // several groups on the road at once stay small
   let saturday=null, skyAt=0, saturdayCoach=null, seasonToday=null, lastWon=null, revengeTaken=false, storm=null, stormFlash=0, boltAt=0, skyWeather=null, skyPlan=null, skyShown='', rainTold=false, rideDark=false;
   const legacyMass = savedSettings?.units === undefined;
   const units = () => unitSystems[settings.units];
