@@ -125,7 +125,10 @@
 .zw-zone-mark { position:absolute; top:-3px; bottom:-3px; width:4px; margin-left:-2px; background:#fff; border-radius:2px; box-shadow:0 0 4px #000; transition:left .3s; }
 .zw-zone-mark[hidden] { display:none; }
 /* In a group the power box shows how hard to ride to hold your place (effort-bar.js). */
-.zw-hold,.zw-hold-word { display:none; }
+.zw-hold,.zw-hold-word,.zw-hold-range { display:none; }
+.zw-tile[data-hold] .zw-hold-range { display:block; position:relative; height:12px; margin-top:4px; color:#d9f7c6; font-size:.78rem; font-weight:800; line-height:12px; font-variant-numeric:tabular-nums; }
+.zw-hold-range span { position:absolute; left:30%; translate:-50% 0; } .zw-hold-range span + span { left:70%; }
+#ride-screen .zw-tile[data-hold] .zw-grid { padding-top:3px; }
 .zw-tile[data-hold] .zw-zones { height:9px; } .zw-tile[data-hold] .zw-zones > :not(.zw-hold) { visibility:hidden; }
 .zw-tile[data-hold] .zw-hold { display:block; position:absolute; inset:0; }
 .zw-hold b { position:absolute; top:-3px; bottom:-3px; width:5px; margin-left:-2.5px; border-radius:3px; background:#fff; box-shadow:0 0 4px #000; transition:left .25s linear; }

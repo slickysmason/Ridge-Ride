@@ -48,6 +48,12 @@ class EffortBar {
       strip.className='zw-hold';
       strip.innerHTML='<b></b>';
       tile.querySelector('.zw-zones').append(strip);
+      // The watts where green starts and ends, right under those two points on the strip.
+      const range=document.createElement('div');
+      range.className='zw-hold-range';
+      range.innerHTML='<span></span><span></span>';
+      tile.querySelector('.zw-zones').after(range);
+      this.ends=[...range.children];
       const word=document.createElement('span');
       word.className='zw-hold-word';
       tile.querySelector('.zw-power').append(word);
@@ -66,6 +72,7 @@ class EffortBar {
     this.filtered=null;
     this.target=null;
     this.last=null;
+    this.shown=[null,null];
     this.hide();
   }
 
@@ -76,7 +83,7 @@ class EffortBar {
     if(!target || !Number.isFinite(watts)){this.hide();return;}
     const blend=tau=>1-Math.exp(-dt/tau);
     this.filtered=this.filtered===null ? watts : this.filtered+(watts-this.filtered)*blend(2.4);
-    if(!this.target || this.target.mode!==target.mode)this.target={...target};
+    if(!this.target || this.target.mode!==target.mode){this.target={...target};this.shown=[null,null];}
     else{
       // A steady target is easier to ride to than one that twitches with every bump.
       this.target.low+=(target.low-this.target.low)*blend(3);
@@ -95,6 +102,13 @@ class EffortBar {
     this.root.dataset.state=state;
     if(this.tile && this.tile.dataset.hold!==state)this.tile.dataset.hold=state;
     for(const mark of this.marks)if(mark.style.left!==left)mark.style.left=left;
+    // In fives, and only once it has really moved, so the numbers hold still while you ride to them.
+    this.ends?.forEach((end,i)=>{
+      const value=i ? high : low;
+      if(this.shown[i]===null || Math.abs(value-this.shown[i])>=4)this.shown[i]=Math.round(value/5)*5;
+      const words=mode==='easy' && !i ? '' : String(this.shown[i]);
+      if(end.textContent!==words)end.textContent=words;
+    });
     for(const label of this.labels)if(label.textContent!==text)label.textContent=text;
   }
 }
