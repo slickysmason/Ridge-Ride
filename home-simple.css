@@ -144,3 +144,4 @@ body.simple.dash[data-screen="setup"] #setup-screen .sh-devices { display:grid; 
 #sh-places #seminole-direction-control { display:none !important; } .sh-page .sh-seminole { grid-template-columns:1fr; }
 @media (orientation:landscape) and (max-height:520px) { .sh-way .rb,.sh-page .sh-way .rb { width:42px; height:42px; } .sh-sheet .sh-way { min-height:56px; padding:5px 9px; } }
 .sh-pair { display:flex; justify-content:center; gap:6px; } .sh-case { grid-template-columns:repeat(auto-fill,minmax(136px,1fr)); gap:18px 10px; } .sh-case .rb { width:62px; height:62px; } .sh-way small { font-size:.76rem; white-space:nowrap; } .sh-way { padding-right:6px; }
+@media (max-width:520px) { .sh-sheet .sh-way { gap:7px; padding:8px 5px 8px 7px; } .sh-way .rb { width:44px; height:44px; } .sh-way small { font-size:.72rem; } }
