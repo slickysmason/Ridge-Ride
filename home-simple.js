@@ -239,7 +239,7 @@
     if(more.length){const box=make('div','sh-wide sh-map-more');box.append(...more);list.push(box);}
     places.list.replaceChildren(...list);
   }
-  // One route: its map, its hills and what you've done on it. Ride sets off; Cancel goes back to the list.
+  // One route: its map, its hills and what you've done on it. Select puts it on the home screen; Cancel goes back to the list.
   let leavePage=null;
   function routePage(plain,mapId){
     const at=places.box.scrollTop,before=rideHere(),other=ridgeBadges.backwards(plain);
@@ -283,19 +283,17 @@
         hills.innerHTML=ridgeBadges.hillPicture(rows);hills.append(make('span','','Highest point '+Math.round(Math.max(...rows.map(row=>row[1]))*up).toLocaleString()+unit));hills.hidden=false;
       });
     }
-    const ride=make('button','sh-page-ride','Ride'),cancel=make('button','sh-page-cancel','Cancel'),bottom=make('div','sh-page-bar');
-    // Who you'll ride with there: the regulars on the Saturday loop, a steady group elsewhere, or as you last chose.
-    const now=current(),kept=store.get(groupKey)?.[plain.id==='seminole' ? 'saturday' : 'road'],type=groupNames[kept] ? kept : plain.id==='seminole' ? 'club' : 'group';
-    bottom.append(make('p','',[now.name,now.kind==='group' ? groupNames[type] : '',$('sh-look').querySelector('strong').textContent].filter(Boolean).join(' · ')),cancel,ride);
+    const select=make('button','sh-page-ride','Select'),cancel=make('button','sh-page-cancel','Cancel'),bottom=make('div','sh-page-bar');
+    bottom.append(cancel,select);
     cancel.addEventListener('click',back);
-    ride.addEventListener('click',async()=>{
-      ride.disabled=true;ride.textContent='Loading…';status.textContent='';
+    // Select sets the route and goes back to the home screen, to carry on setting up the ride.
+    select.addEventListener('click',async()=>{
+      select.disabled=true;select.textContent='Loading…';status.textContent='';
       const problem=rideHere()===item.id && !loading ? '' : await pick(item.id);
       if(gone)return;
-      if(problem){ride.disabled=false;ride.textContent='Ride';status.textContent=problem;return;}
-      if(isLoop(item.id))store.set(routeKey,item.id);
-      gone=true;leavePage=null;places.box.close();
-      $('open-ride').click();
+      if(problem){select.disabled=false;select.textContent='Select';status.textContent=problem;return;}
+      store.set(routeKey,item.id);
+      gone=true;leavePage=null;places.box.close();paint();
     });
     const board=make('div','sh-page-pictures');board.append(picture,hills);
     places.list.replaceChildren(board,side,bottom);places.box.scrollTop=0;
