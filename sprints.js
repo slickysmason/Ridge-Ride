@@ -281,7 +281,7 @@ function createSprintGate(T,point,segment,finish) {
   stripeMap.colorSpace=T.SRGBColorSpace;
   stripeMap.anisotropy=4;
   const line=new T.Mesh(new T.PlaneGeometry(point.width*.99,finish ? 2.2 : 1.35),
-    new T.MeshBasicMaterial({map:stripeMap,polygonOffset:true,polygonOffsetFactor:-2}));
+    new T.MeshBasicMaterial({map:stripeMap,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5}));
   line.name=finish ? 'Checkered finish line' : 'Sprint start line';
   line.rotation.x=-Math.PI/2+Math.atan(point.grade);
   line.position.y=.207;

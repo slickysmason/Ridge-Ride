@@ -101,6 +101,9 @@ function createSeminoleScenery(T,scene,roadTexture,invalidate=()=>{}) {
     treeShade:new T.MeshBasicMaterial({color:0x262c22,alphaMap:surfaceTexture(true),transparent:true,
       opacity:.73,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1}),
     road:new T.MeshStandardMaterial({vertexColors:true,map:roadTexture,roughness:.96,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1}),
+    // The road surface is pulled slightly toward the eye so it never flickers against the ground. The paint
+    // has to be pulled further still, or the asphalt covers its own lines from about 30 m out.
+    lines:new T.MeshStandardMaterial({vertexColors:true,roughness:.79,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),
     wear:createGpxWear(T),
     moss:createGpxMoss(T),
     solid:new T.MeshStandardMaterial({vertexColors:true,roughness:.79,side:T.DoubleSide}),
@@ -525,7 +528,7 @@ function createSeminoleScenery(T,scene,roadTexture,invalidate=()=>{}) {
     }
     road.mesh(group,worldMaterials.road);
     wear.mesh(group,worldMaterials.wear);
-    marks.mesh(group,worldMaterials.solid);
+    marks.mesh(group,worldMaterials.lines);
     deck.mesh(group,worldMaterials.solid);
     scene.add(group);
     return group;
