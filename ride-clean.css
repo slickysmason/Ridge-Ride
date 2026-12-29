@@ -236,11 +236,52 @@
   .view[data-look="clean"] #sprint-hud[data-phase="finished"]:has(#sprint-standings:not([hidden])) { flex-wrap:wrap; }
   .view[data-look="clean"] #sprint-hud[data-phase="finished"] #sprint-standings { flex:1 0 100%; margin:0; }
 }
-@media (orientation:landscape) and (max-height:520px) {
-  /* Alerts stay in the road between the power box and the map. */
-  #ride-screen .view[data-look="clean"] :is(.pull-alert,.lap-toast) { min-width:0; width:max-content; max-width:min(34cqw,300px); padding:.35rem .7rem; }
-  #ride-screen .view[data-look="clean"] :is(.pull-alert,.lap-toast) strong { font-size:1rem; line-height:1.15; }
-  #ride-screen .view[data-look="clean"] :is(.pull-alert,.lap-toast) span { font-size:.76rem; }
-  #ride-screen .view[data-look="clean"] .lap-toast { top:24%; }
-  #ride-screen .view[data-look="clean"]:has(#sag-panel:not([hidden])) .saturday-call { bottom:56px; }
+/* Pull alerts, lap messages, the chase bar and the wind arrow join the same stack. */
+#ride-screen .view[data-look="clean"] .zw-centre > :is(#groups-pull-alert,#lap-toast,#saturday-chase,#saturday-wind) {
+  position:static; inset:auto; translate:none; transform:none; align-self:center; min-width:0; max-width:100%; margin:0; box-sizing:border-box;
 }
+@media (max-height:520px), (max-width:760px) {
+  #ride-screen .view[data-look="clean"] .zw-centre > :is(#groups-pull-alert,#lap-toast) { width:max-content; padding:.3rem .7rem; }
+  #ride-screen .view[data-look="clean"] .zw-centre > :is(#groups-pull-alert,#lap-toast) strong { font-size:1rem; line-height:1.15; }
+  #ride-screen .view[data-look="clean"] .zw-centre > :is(#groups-pull-alert,#lap-toast) span { font-size:.76rem; line-height:1.2; }
+  /* The gear is already on the right, between the shift buttons. */
+  .view[data-look="clean"] .zw-gear { display:none; }
+}
+@media (max-height:350px) { .view[data-look="clean"][data-controls="shown"] #groups-quick { visibility:hidden; } }
+/* Tablets: metrics and full screen join the buttons bottom left; the speed strip needs their old spot. */
+#ride-screen .view[data-look="clean"]:not([data-hud="mobile"]) :is(#open-dashboard,#fullscreen) { top:auto !important; bottom:var(--above-bar) !important; right:auto !important; left:272px !important; }
+#ride-screen .view[data-look="clean"]:not([data-hud="mobile"]) #fullscreen { left:344px !important; }
+
+/* Phones: tapping the screen brings up one row of buttons along the bottom, with pause in the middle,
+   so they never land on the power box, the group label or the sprint and rest stop boxes. */
+#ride-screen .view[data-hud="mobile"] .ride-session-actions {
+  top:auto !important; bottom:var(--m-controls-y) !important; left:var(--m-left); right:var(--m-right); width:auto; max-width:none; height:40px;
+  flex-wrap:nowrap; justify-content:flex-start; padding:0 0 0 88px; pointer-events:none;
+}
+#ride-screen .view[data-hud="mobile"] .ride-session-actions > button { flex:0 0 40px; width:40px; min-width:40px; min-height:40px; pointer-events:auto; }
+#ride-screen .view[data-hud="mobile"] #ride-music::before { content:"♫"; }
+#ride-screen .view[data-hud="mobile"] #fullscreen { left:calc(var(--m-left) + 44px); }
+#ride-screen .view[data-hud="mobile"] .watt-lock-controls { position:absolute; left:auto; right:0; bottom:46px; width:var(--m-map-w); max-width:none; pointer-events:auto; }
+@media (orientation:landscape) {
+  #ride-screen .view.view[data-hud="mobile"] #center-play { top:auto !important; bottom:var(--m-controls-y) !important; width:48px !important; height:48px !important; transform:translate(-50%,0) !important; }
+  #ride-screen .view.view[data-hud="mobile"] #center-play:active { transform:translate(-50%,0) scale(.94) !important; }
+}
+/* Held upright there isn't room for both sets side by side: brake, bell and U-turn go one row up. */
+@media (orientation:portrait) {
+  #ride-screen .view[data-hud="mobile"] .road-controls { bottom:calc(var(--m-controls-y) + 46px); }
+  #ride-screen .view[data-hud="mobile"] .watt-lock-controls { bottom:92px; }
+}
+#ride-screen .view[data-hud="mobile"][data-controls="shown"] .race-radio.show { bottom:104px; }
+#ride-screen .view[data-hud="mobile"][data-controls="shown"]:has(.race-radio.show) .saturday-call { bottom:158px; }
+/* The wind arrow steps aside while something more useful needs the room. */
+.view[data-look="clean"]:has(#sag-panel:not([hidden]),#saturday-chase:not([hidden])) #saturday-wind { display:none; }
+@media (orientation:portrait) {
+  #ride-screen .view.view[data-hud="mobile"] #center-play { top:59% !important; }
+  #ride-screen .view[data-hud="mobile"][data-controls="shown"] .race-radio.show { bottom:196px; }
+}
+@media (min-width:761px) and (min-height:521px) {
+  #ride-screen .view.view[data-look="clean"]:has(#sag-panel:not([hidden])) #center-play { top:60% !important; }
+  .view[data-look="clean"][data-controls="shown"] .race-radio.show { bottom:150px; }
+}
+@media (max-height:350px) { .view[data-look="clean"]:has(#sag-panel:not([hidden])) :is(#groups-pull-alert,#lap-toast) { display:none; } }
+#ride-screen .view[data-hud="mobile"] #watt-down[hidden] + #watt-lock { grid-column:1 / -1; min-height:38px; }

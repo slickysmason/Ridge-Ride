@@ -178,7 +178,7 @@ function createRideDashboard(view, saved, persist, refresh) {
 
   // In the clean layout everything that pops up top centre stacks under the speed strip, so no two
   // boxes can ever cover each other. Other layouts keep these panels in their own places.
-  const docked = ['#sprint-hud','.courier-hud','.heist-hud','#sag-panel'].map(sel=>view.querySelector(sel)).filter(Boolean)
+  const docked = ['#sprint-hud','.courier-hud','.heist-hud','#groups-pull-alert','#lap-toast','#saturday-chase','#sag-panel','#saturday-wind'].map(sel=>view.querySelector(sel)).filter(Boolean)
     .map(panel=>{ const home = document.createComment('panel'); panel.before(home); return {panel,home}; });
 
   function apply() {
